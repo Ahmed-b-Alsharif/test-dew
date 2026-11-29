@@ -33,8 +33,8 @@ const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')wind
   if(recoveryToken){
    try{const recoveryResponse=await fetch("https://dew-orders-api.aalshari.workers.dev/api/cart/recover?token="+encodeURIComponent(recoveryToken),{cache:"no-store"});const recovery=await recoveryResponse.json().catch(()=>({}));if(!recoveryResponse.ok||!recovery.ok)throw Error(recovery.error||"This recovery link is no longer available.");
     const restored={};for(const item of recovery.items||[]){const key=String(item.id)+"::"+String(item.variantId||"");restored[key]=Math.min(99,(restored[key]||0)+Number(item.qty||0));}Cart.set(restored);
-    if(recovery.discountCode){const discount=S.discounts.find(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===String(recovery.discountCode).toUpperCase());if(discount)appliedDiscount=discount;}
-    recoveryNotice="Your saved DEW cart has been restored.";
+    if(recovery.discountCode){const discount=S.discounts.find(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===String(recovery.discountCode).toUpperCase());if(discount&&discountIsLive(discount))appliedDiscount=discount;else recoveryNotice="Your saved cart has been restored, but its discount code is no longer active.";}
+    if(!recoveryNotice)recoveryNotice="Your saved DEW cart has been restored.";
    }catch(error){recoveryToken="";recoveryNotice=error.message||"Could not restore your saved cart.";}
   }
   render();
