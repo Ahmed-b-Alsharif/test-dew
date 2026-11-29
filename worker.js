@@ -321,7 +321,7 @@ async function createCartRecovery(request,env){
  const cart=await env.DB.prepare("SELECT status,customer_phone,items_json FROM dew_carts WHERE cart_id=?").bind(cartId).first();
  if(!cart||cart.status!=="abandoned")return adminJson(request,{ok:false,error:"This cart is no longer available for recovery."},404);
  const phone=String(cart.customer_phone||"").replace(/[^0-9]/g,"");
- if(!/^20?01[0125][0-9]{8}$/.test(phone))return adminJson(request,{ok:false,error:"The customer has not entered a valid phone number at checkout yet."},400);
+ if(!/^(?:0|20)?1[0125][0-9]{8}$/.test(phone))return adminJson(request,{ok:false,error:"The customer has not entered a valid phone number at checkout yet."},400);
  let saved=[];try{saved=JSON.parse(cart.items_json||"[]")}catch{}
  if(!Array.isArray(saved)||!saved.length)return adminJson(request,{ok:false,error:"This cart has no recoverable items."},400);
  if(discountCode){const catalogue=await getProducts(env),discounts=Array.isArray(catalogue.discounts)?catalogue.discounts:[];if(!discounts.some(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===discountCode))return adminJson(request,{ok:false,error:"That discount code is not active."},400);}
