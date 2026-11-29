@@ -1012,7 +1012,7 @@ function catForm(id) {
 }
 
 
-function dewWhatsAppNumber(value){let digits=String(value||"").replace(/[^0-9]/g,"");if(digits.startsWith("0020"))digits="20"+digits.slice(4);else if(digits.startsWith("0"))digits="20"+digits.slice(1);return /^20?1[0125][0-9]{8}$/.test(digits)?digits:"";}
+function dewWhatsAppNumber(value){let digits=String(value||"").replace(/[^0-9]/g,"");if(digits.startsWith("0020"))digits="20"+digits.slice(4);else if(digits.startsWith("0"))digits="20"+digits.slice(1);else if(/^1[0125][0-9]{8}$/.test(digits))digits="20"+digits;return /^201[0125][0-9]{8}$/.test(digits)?digits:"";}
 function dewOpenWhatsApp(phone,message){const digits=dewWhatsAppNumber(phone);if(!digits){toast("No valid WhatsApp number is available for this customer.",true);return;}window.open("https://wa.me/"+digits+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");}
 function dewOrderWhatsApp(o){const c=o.customer||{},name=[c.first,c.last].filter(Boolean).join(" ")||"عميلتنا العزيزة";const lines=(Array.isArray(o.lines)?o.lines:[]).map(x=>"• "+(x.name||"منتج")+" × "+Number(x.qty||0)).join("\n")||"تفاصيل المنتجات غير متاحة";const address=[c.address,o.area].filter(Boolean).join("، ");const message="أهلاً "+name+" 💚\n\nشكراً لطلبك من DEW Skincare! ✨\n\nدي تفاصيل طلبك:\n🧾 رقم الطلب: "+(o.number||"—")+"\n\n🛍️ المنتجات:\n"+lines+"\n\n💰 إجمالي الطلب: "+egp(Number(o.total||0))+"\n📍 عنوان التوصيل: "+(address||"غير مسجل")+"\n\nعلشان نبدأ تجهيز طلبك، ياريت تردّي بكلمة تأكيد 💚\nلو محتاجة تعدّلي أي تفاصيل، ابعتي لنا قبل التأكيد.\n\nشكراً لاختيارك DEW Skincare 🌿";dewOpenWhatsApp(c.whatsapp||c.phone,message);}
 
