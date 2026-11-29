@@ -238,6 +238,79 @@ async function publicInventory(env){
  const catalogue=await getProducts(env);return json({ok:true,items:await readInventory(env,catalogue)});
 }
 
+
+async function ensureAnalyticsTables(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS dew_visitors (visitor_id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, last_path TEXT NOT NULL DEFAULT '')").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS dew_visitor_days (visitor_id TEXT NOT NULL, day TEXT NOT NULL, first_seen INTEGER NOT NULL, PRIMARY KEY(visitor_id,day))").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dew_visitor_days_day ON dew_visitor_days(day)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS dew_page_views (id INTEGER PRIMARY KEY AUTOINCREMENT, visitor_id TEXT NOT NULL, path TEXT NOT NULL, day TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dew_page_views_created ON dew_page_views(created_at)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS dew_carts (cart_id TEXT PRIMARY KEY, visitor_id TEXT NOT NULL, items_json TEXT NOT NULL, cart_value REAL NOT NULL DEFAULT 0, customer_name TEXT NOT NULL DEFAULT '', customer_phone TEXT NOT NULL DEFAULT '', checkout_started INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', first_seen INTEGER NOT NULL, last_activity INTEGER NOT NULL, recovered_order TEXT NOT NULL DEFAULT '')").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dew_carts_activity ON dew_carts(last_activity)").run();
+}
+function validAnalyticsId(value){return /^[a-zA-Z0-9_-]{16,64}$/.test(String(value||''));}
+async function trackAnalytics(request,env){
+ const origin=request.headers.get("Origin")||"";
+ if(origin&&!ADMIN_ORIGINS.has(origin))return json({ok:false,error:"Origin not allowed."},403);
+ if(!await consumeRateLimit(request,env,"analytics-track",180,15*60*1000))return json({ok:false,error:"Tracking rate limit reached."},429);
+ const raw=await request.text();if(raw.length>12000)return json({ok:false,error:"Tracking request too large."},413);
+ let body={};try{body=JSON.parse(raw)}catch{return json({ok:false,error:"Invalid tracking request."},400)}
+ const visitorId=String(body.visitorId||"");
+ if(!validAnalyticsId(visitorId))return json({ok:false,error:"Invalid visitor identifier."},400);
+ const event=String(body.event||""),now=Date.now(),dayParts=cairoNowParts(),day=dayParts.year+"-"+dayParts.month+"-"+dayParts.day;
+ const path=String(body.path||"/").slice(0,300);
+ await ensureAnalyticsTables(env);
+ await env.DB.prepare("INSERT INTO dew_visitors (visitor_id,first_seen,last_seen,last_path) VALUES (?,?,?,?) ON CONFLICT(visitor_id) DO UPDATE SET last_seen=excluded.last_seen,last_path=excluded.last_path").bind(visitorId,now,now,path).run();
+ await env.DB.prepare("INSERT OR IGNORE INTO dew_visitor_days (visitor_id,day,first_seen) VALUES (?,?,?)").bind(visitorId,day,now).run();
+ if(event==="pageview"){
+  await env.DB.prepare("INSERT INTO dew_page_views (visitor_id,path,day,created_at) VALUES (?,?,?,?)").bind(visitorId,path,day,now).run();
+  await env.DB.prepare("DELETE FROM dew_page_views WHERE created_at<?").bind(now-90*86400000).run();
+  return json({ok:true});
+ }
+ if(event==="heartbeat")return json({ok:true});
+ if(!["cart","checkout"].includes(event))return json({ok:false,error:"Unsupported tracking event."},400);
+ const rawCart=body.cart&&typeof body.cart==="object"&&!Array.isArray(body.cart)?body.cart:{};
+ const entries=Object.entries(rawCart).slice(0,40);
+ const catalogue=await getProducts(env),products=(catalogue.products||[]).filter(p=>p.visible);
+ const items=[];let cartValue=0;
+ for(const [key,quantity] of entries){
+  const bits=String(key).split("::"),productId=bits[0],variantId=bits[1]||"",qty=Math.floor(Number(quantity));
+  if(!productId||!Number.isSafeInteger(qty)||qty<1||qty>99)continue;
+  const p=products.find(x=>String(x.id)===productId),v=p?.variants?.find(x=>String(x.id)===variantId);
+  if(!p||(variantId&&!v))continue;
+  const base=Number(v?v.price:p.price)||0,sale=Number(v?v.salePrice:p.salePrice)||0,unit=sale>0&&sale<base?sale:base;
+  const name=String(p.name||"Product")+(v?" · "+Object.values(v.options||{}).join(" / "):"");
+  items.push({id:productId,variantId:variantId||null,name,qty,unit,total:unit*qty});cartValue+=unit*qty;
+ }
+ const cartId=visitorId;
+ if(!items.length){
+  await env.DB.prepare("UPDATE dew_carts SET items_json='[]',cart_value=0,status=CASE WHEN status='recovered' THEN status ELSE 'empty' END,last_activity=? WHERE cart_id=?").bind(now,cartId).run();
+  return json({ok:true});
+ }
+ const name=event==="checkout"?String(body.customerName||"").trim().slice(0,80):"";
+ const phone=event==="checkout"?String(body.customerPhone||"").replace(/\D/g,"").slice(0,15):"";
+ await env.DB.prepare("INSERT INTO dew_carts (cart_id,visitor_id,items_json,cart_value,customer_name,customer_phone,checkout_started,status,first_seen,last_activity) VALUES (?,?,?,?,?,?,?, 'active',?,?) ON CONFLICT(cart_id) DO UPDATE SET items_json=excluded.items_json,cart_value=excluded.cart_value,customer_name=CASE WHEN excluded.customer_name<>'' THEN excluded.customer_name ELSE dew_carts.customer_name END,customer_phone=CASE WHEN excluded.customer_phone<>'' THEN excluded.customer_phone ELSE dew_carts.customer_phone END,checkout_started=MAX(dew_carts.checkout_started,excluded.checkout_started),status=CASE WHEN dew_carts.status='recovered' THEN 'recovered' ELSE 'active' END,last_activity=excluded.last_activity").bind(cartId,visitorId,JSON.stringify(items),cartValue,name,phone,event==="checkout"?1:0,now,now).run();
+ return json({ok:true});
+}
+async function getAdminAnalytics(request,env){
+ if(!await validAdminSession(request,env))return adminJson(request,{ok:false,error:"Unauthorized"},401);
+ await ensureAnalyticsTables(env);
+ const now=Date.now(),todayParts=cairoNowParts(),today=todayParts.year+"-"+todayParts.month+"-"+todayParts.day;
+ const stale=now-30*60*1000,liveCutoff=now-5*60*1000,seriesStart=now-13*86400000;
+ await env.DB.prepare("UPDATE dew_carts SET status='abandoned' WHERE status='active' AND last_activity<?").bind(stale).run();
+ const seriesStartDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(seriesStart));
+ const [todayVisitors,liveVisitors,todayViews,series,carts]=await Promise.all([
+  env.DB.prepare("SELECT COUNT(*) AS count FROM dew_visitor_days WHERE day=?").bind(today).first(),
+  env.DB.prepare("SELECT COUNT(*) AS count FROM dew_visitors WHERE last_seen>=?").bind(liveCutoff).first(),
+  env.DB.prepare("SELECT COUNT(*) AS count FROM dew_page_views WHERE day=?").bind(today).first(),
+  env.DB.prepare("SELECT day,COUNT(*) AS visitors FROM dew_visitor_days WHERE day>=? GROUP BY day ORDER BY day").bind(seriesStartDay).all(),
+  env.DB.prepare("SELECT cart_id,items_json,cart_value,customer_name,customer_phone,checkout_started,status,first_seen,last_activity FROM dew_carts WHERE status IN ('active','abandoned') AND last_activity>=? ORDER BY last_activity DESC LIMIT 100").bind(now-30*86400000).all()
+ ]);
+ const rows=(carts.results||[]).map(x=>({id:x.cart_id,items:(()=>{try{return JSON.parse(x.items_json)}catch{return []}})(),value:Number(x.cart_value)||0,customerName:x.customer_name||"",customerPhone:x.customer_phone||"",checkoutStarted:!!x.checkout_started,status:x.last_activity<stale?"abandoned":"active",firstSeen:x.first_seen,lastActivity:x.last_activity}));
+ const active=rows.filter(x=>x.status==="active"),abandoned=rows.filter(x=>x.status==="abandoned");
+ return adminJson(request,{ok:true,asOf:now,today:{visitors:Number(todayVisitors?.count||0),live:Number(liveVisitors?.count||0),pageViews:Number(todayViews?.count||0)},series:(series.results||[]).map(x=>({day:x.day,visitors:Number(x.visitors||0)})),carts:rows,summary:{activeCarts:active.length,abandonedCarts:abandoned.length,checkoutStarted:rows.filter(x=>x.checkoutStarted).length,abandonedValue:abandoned.reduce((n,x)=>n+x.value,0)}});
+}
+
 async function createOrder(request, env) {
   const rawBody=await request.text();
   if(rawBody.length>32768)return json({ok:false,error:"Your order is too large. Please remove some items and try again."},413);
@@ -351,6 +424,7 @@ async function createOrder(request, env) {
   const inserted=transactionResults?.[transactionResults.length-1]?.results?.[0];
   if(!inserted?.order_number)return json({ok:false,error:"The order could not be confirmed. Please contact Dew before placing it again."},500);
   const number=inserted.order_number;order.number=number;
+  if(validAnalyticsId(body.visitorId)){try{await ensureAnalyticsTables(env);await env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=?,last_activity=? WHERE cart_id=?").bind(number,Date.now(),String(body.visitorId)).run();}catch(e){console.error("Cart recovery tracking failed",e);}}
   try { await notifyTelegram(order,env,settings); } catch(e) { console.error("Telegram notification failed",e); }
   return json({ok:true,order},201);
 }
@@ -419,6 +493,8 @@ export default {
     const url=new URL(request.url), path=url.pathname.replace(/\/$/,"");
     try {
       if (path==="/api/health" && request.method==="GET") return json({ok:true,service:"Dew Orders API"});
+      if(path==="/api/analytics/track"&&request.method==="POST")return await trackAnalytics(request,env);
+      if(path==="/api/admin/analytics"&&request.method==="GET")return await getAdminAnalytics(request,env);
       if (path==="/api/inventory" && request.method==="GET") return await publicInventory(env);
       if (path==="/api/admin/inventory" && ["GET","PUT"].includes(request.method)) {
         const origin=request.headers.get("Origin")||"";
