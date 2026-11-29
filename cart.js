@@ -37,7 +37,7 @@ window.dewTrackCart=()=>dewSendCart(Cart.get());
 window.dewMarkCheckoutStarted=()=>dewSendAnalytics({event:'checkout',cart:Cart.get()});
 window.dewUpdateCheckoutDetails=(name,phone)=>{
   const digits=String(phone||'').replace(/\D/g,'');
-  if(digits.length>=8)dewSendAnalytics({event:'checkout',cart:Cart.get(),customerName:String(name||'').slice(0,80),customerPhone:digits.slice(0,15)});
+  if(digits.length>=11)dewSendAnalytics({event:'checkout',cart:Cart.get(),customerName:String(name||'').slice(0,80),customerPhone:digits.slice(0,15)});
 };
 if(!dewIsAdmin()){
   dewSendAnalytics({event:'pageview'});
