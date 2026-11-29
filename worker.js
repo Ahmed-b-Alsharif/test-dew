@@ -334,7 +334,7 @@ async function getCartRecovery(request,env){
  if(!/^[a-f0-9]{48,128}$/i.test(token))return json({ok:false,error:"This recovery link is invalid or expired."},400);
  await ensureAnalyticsTables(env);
  const row=await env.DB.prepare("SELECT r.cart_id,r.discount_code,r.expires_at,r.used_at,c.items_json,c.status FROM dew_cart_recovery r JOIN dew_carts c ON c.cart_id=r.cart_id WHERE r.token_hash=?").bind(await digest(token)).first();
- if(!row||row.expires_at<Date.now()||row.used_at||!["abandoned","active"].includes(row.status))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},404);
+ if(!row||Number(row.expires_at)<=Date.now()||Number(row.used_at)!==0||!["abandoned","active"].includes(row.status))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},404);
  let saved=[];try{saved=JSON.parse(row.items_json||"[]")}catch{}
  const items=saved.filter(x=>x&&typeof x.id==="string"&&Number.isSafeInteger(Number(x.qty))&&Number(x.qty)>0&&Number(x.qty)<=99).map(x=>({id:x.id,variantId:x.variantId||"",qty:Number(x.qty)}));
  if(!items.length)return json({ok:false,error:"The saved cart is no longer available."},404);
@@ -472,6 +472,13 @@ async function createOrder(request, env) {
   }
   let transactionResults;try{transactionResults=await env.DB.batch(statements);}catch(e){
     console.error("Atomic stock/order transaction failed",e);
+    if(recoveryTokenHash){
+      try{
+        const state=await env.DB.prepare("SELECT r.expires_at,r.used_at,c.status FROM dew_cart_recovery r JOIN dew_carts c ON c.cart_id=r.cart_id WHERE r.token_hash=?").bind(recoveryTokenHash).first();
+        if(!state||Number(state.expires_at)<=Date.now()||Number(state.used_at)!==0||!["abandoned","active"].includes(state.status))
+          return json({ok:false,error:"This recovery link is invalid, expired, or already used. Please contact Dew if you still need help with your cart."},409);
+      }catch(checkError){console.error("Recovery token status check failed",checkError);}
+    }
     return json({ok:false,error:"One or more items were just purchased or no longer have enough stock. Please refresh your cart and try again."},409);
   }
   const inserted=transactionResults?.[orderInsertIndex]?.results?.[0];
