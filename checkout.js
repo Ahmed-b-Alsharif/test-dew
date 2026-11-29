@@ -30,6 +30,8 @@ const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')wind
     if (c) { const parts=String(c.name||'').trim().split(/\s+/).filter(Boolean); $('#firstName').value=parts.shift()||''; $('#lastName').value=parts.join(' '); $('#phone').value=c.phone||''; }
   } catch {}
   render();
+  if(window.dewMarkCheckoutStarted)window.dewMarkCheckoutStarted();
+  ['firstName','lastName','phone'].forEach(id=>{const el=$('#'+id);if(el){const sendDetails=()=>window.dewUpdateCheckoutDetails?.($('#firstName').value.trim()+' '+$('#lastName').value.trim(),$('#phone').value);el.addEventListener('change',sendDetails);el.addEventListener('blur',sendDetails);}});
   const checkoutTotals=totals();
   if(checkoutTotals.ls.length){metaTrack('InitiateCheckout',{content_ids:[...new Set(checkoutTotals.ls.map(line=>String(line.id)))],content_type:'product',contents:checkoutTotals.ls.map(line=>({id:String(line.id),quantity:line.qty,item_price:Number(line.unit)||0})),num_items:checkoutTotals.ls.reduce((n,line)=>n+line.qty,0),value:Number(checkoutTotals.items)||0,currency:'EGP'});}
 })();
@@ -210,7 +212,7 @@ $('#form').onsubmit = async e => {
   button.disabled=true; button.textContent='Placing your order…';
   try {
     const response=await fetch(api+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      lines:t.ls.map(l=>({id:l.id,variantId:l.variantId,qty:l.qty})),area:String(selectedArea.id),areaName:selectedArea.name,paymentMethod,promoCode:appliedDiscount?.code||'',customer:{first,last,phone:normalizedPhone,address,note:$('#customerNote').value.trim()}
+      visitorId:window.dewVisitorId||'',lines:t.ls.map(l=>({id:l.id,variantId:l.variantId,qty:l.qty})),area:String(selectedArea.id),areaName:selectedArea.name,paymentMethod,promoCode:appliedDiscount?.code||'',customer:{first,last,phone:normalizedPhone,address,note:$('#customerNote').value.trim()}
     })});
     const result=await response.json().catch(()=>({}));
     if(!response.ok||!result.ok||!result.order) throw new Error(result.error||'We could not save your order. Please try again.');
