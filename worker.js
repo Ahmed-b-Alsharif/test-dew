@@ -105,6 +105,8 @@ async function getProducts(env) {
   return r.json();
 }
 async function notifyTelegram(order, env, settings) {
+  // Staging must never send real Telegram notifications, even when the live catalogue enables them.
+  if (env.STAGING_MODE === "true") return;
   if (settings?.telegramEnabled && settings?.telegramProxyUrl) {
     if(!env.TELEGRAM_PROXY_SECRET)throw new Error("Telegram proxy secret is not configured");
     const response=await fetch(settings.telegramProxyUrl,{method:"POST",headers:{"Content-Type":"application/json","X-Dew-Proxy-Secret":env.TELEGRAM_PROXY_SECRET},body:JSON.stringify(order)});
