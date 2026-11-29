@@ -324,7 +324,7 @@ async function createCartRecovery(request,env){
  if(!/^(?:0|20)?1[0125][0-9]{8}$/.test(phone))return adminJson(request,{ok:false,error:"The customer has not entered a valid phone number at checkout yet."},400);
  let saved=[];try{saved=JSON.parse(cart.items_json||"[]")}catch{}
  if(!Array.isArray(saved)||!saved.length)return adminJson(request,{ok:false,error:"This cart has no recoverable items."},400);
- if(discountCode){const catalogue=await getProducts(env),discounts=Array.isArray(catalogue.discounts)?catalogue.discounts:[];if(!discounts.some(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===discountCode))return adminJson(request,{ok:false,error:"That discount code is not active."},400);}
+ if(discountCode){const catalogue=await getProducts(env),discounts=Array.isArray(catalogue.discounts)?catalogue.discounts:[];if(!discounts.some(d=>d.active&&d.method!=="automatic"&&discountDateState(d)&&String(d.code||"").toUpperCase()===discountCode))return adminJson(request,{ok:false,error:"That discount code is not currently active. Choose another code or continue without a discount."},400);}
  const token=randomToken(),expires=Date.now()+7*86400000;
  await env.DB.prepare("INSERT INTO dew_cart_recovery (token_hash,cart_id,discount_code,expires_at,used_at) VALUES (?,?,?,?,0)").bind(await digest(token),cartId,discountCode,expires).run();
  return adminJson(request,{ok:true,token,phone,expiresAt:expires});
