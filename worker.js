@@ -347,6 +347,17 @@ async function createOrder(request, env) {
   /** @type {Record<string, any>} */ let body={};try{body=JSON.parse(rawBody)}catch{return json({ok:false,error:"Invalid order request. Please refresh and try again."},400)}
 
   if(!body||typeof body!=="object"||Array.isArray(body))return json({ok:false,error:"Invalid order request. Please refresh and try again."},400);
+  // Validate a supplied recovery link before doing any order work. It is claimed again
+  // conditionally inside the atomic order batch to prevent concurrent reuse.
+  const recoveryToken=typeof body.recoveryToken==="string"?body.recoveryToken:"";
+  let recoveryTokenHash="";
+  if(body.recoveryToken){
+    if(!/^[a-f0-9]{48,128}$/i.test(recoveryToken))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},400);
+    await ensureAnalyticsTables(env);
+    recoveryTokenHash=await digest(recoveryToken);
+    const recovery=await env.DB.prepare("SELECT r.cart_id,r.expires_at,r.used_at,c.status FROM dew_cart_recovery r JOIN dew_carts c ON c.cart_id=r.cart_id WHERE r.token_hash=?").bind(recoveryTokenHash).first();
+    if(!recovery||Number(recovery.expires_at)<=Date.now()||Number(recovery.used_at)!==0||!["abandoned","active"].includes(recovery.status))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},409);
+  }
   const customer = body.customer || {};
   const first=clean(customer.first), last=clean(customer.last), phone=clean(customer.phone), address=clean(customer.address), note=clean(customer.note).slice(0,500);
   if (!first || !last || phone.replace(/\D/g,"").length < 8 || address.length < 6) return json({ok:false,error:"Please check your delivery details."},400);
@@ -439,23 +450,34 @@ async function createOrder(request, env) {
     customer:{first,last,phone,address,note}
   };
   const statements=[];
+  if(recoveryTokenHash){
+    // Claim exactly once inside the same D1 batch as stock deduction and order creation.
+    // The following CHECK-constraint guard aborts the whole batch if another request won.
+    statements.push(env.DB.prepare("UPDATE dew_cart_recovery SET used_at=? WHERE token_hash=? AND expires_at>? AND used_at=0 AND EXISTS (SELECT 1 FROM dew_carts WHERE dew_carts.cart_id=dew_cart_recovery.cart_id AND dew_carts.status IN ('abandoned','active'))")
+      .bind(Date.now(),recoveryTokenHash,Date.now()));
+    statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
+  }
   for(const line of lines){
     statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?")
       .bind(line.qty,now.toISOString(),String(line.id),String(line.variantId||""),line.qty));
     statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
   }
   statements.push(env.DB.prepare("UPDATE order_counter SET last_number=last_number+1 WHERE id=1"));
+  const orderInsertIndex=statements.length;
   statements.push(env.DB.prepare("INSERT INTO orders (order_number,created_at,total,order_json) SELECT 'DEW#'||last_number,?,?,json_set(?, '$.number', 'DEW#'||last_number) FROM order_counter WHERE id=1 RETURNING order_number,order_json")
     .bind(order.date,total,JSON.stringify(order)));
+  if(recoveryTokenHash){
+    statements.push(env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=(SELECT order_number FROM orders WHERE order_number=(SELECT 'DEW#'||last_number FROM order_counter WHERE id=1)),last_activity=? WHERE cart_id=(SELECT cart_id FROM dew_cart_recovery WHERE token_hash=?)")
+      .bind(Date.now(),recoveryTokenHash));
+  }
   let transactionResults;try{transactionResults=await env.DB.batch(statements);}catch(e){
     console.error("Atomic stock/order transaction failed",e);
     return json({ok:false,error:"One or more items were just purchased or no longer have enough stock. Please refresh your cart and try again."},409);
   }
-  const inserted=transactionResults?.[transactionResults.length-1]?.results?.[0];
+  const inserted=transactionResults?.[orderInsertIndex]?.results?.[0];
   if(!inserted?.order_number)return json({ok:false,error:"The order could not be confirmed. Please contact Dew before placing it again."},500);
   const number=inserted.order_number;order.number=number;
   if(validAnalyticsId(body.visitorId)){try{await ensureAnalyticsTables(env);await env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=?,last_activity=? WHERE cart_id=?").bind(number,Date.now(),String(body.visitorId)).run();}catch(e){console.error("Cart recovery tracking failed",e);}}
-  if(body.recoveryToken){try{const tokenHash=await digest(String(body.recoveryToken));await ensureAnalyticsTables(env);const recovery=await env.DB.prepare("SELECT cart_id FROM dew_cart_recovery WHERE token_hash=? AND expires_at>? AND used_at=0").bind(tokenHash,Date.now()).first();if(recovery){await env.DB.batch([env.DB.prepare("UPDATE dew_cart_recovery SET used_at=? WHERE token_hash=? AND used_at=0").bind(Date.now(),tokenHash),env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=?,last_activity=? WHERE cart_id=?").bind(number,Date.now(),recovery.cart_id)]);}}catch(e){console.error("Recovery link completion failed",e);}}
   try { await notifyTelegram(order,env,settings); } catch(e) { console.error("Telegram notification failed",e); }
   return json({ok:true,order},201);
 }
