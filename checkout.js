@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-let S, area = null, appliedDiscount = null, paymentMethod = 'cod', deliveryAreas = [];
+let S, area = null, appliedDiscount = null, paymentMethod = 'cod', deliveryAreas = [], recoveryToken = '';
 const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')window.dewMetaTrack(event,params);else(window.dewMetaPendingEvents||(window.dewMetaPendingEvents=[])).push({event,params:params||{}});};
 
 (async function () {
@@ -29,6 +29,14 @@ const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')wind
     const c = JSON.parse(localStorage.getItem('dew_customer') || 'null');
     if (c) { const parts=String(c.name||'').trim().split(/\s+/).filter(Boolean); $('#firstName').value=parts.shift()||''; $('#lastName').value=parts.join(' '); $('#phone').value=c.phone||''; }
   } catch {}
+  const recoveryParams=new URLSearchParams(location.search);recoveryToken=recoveryParams.get("recover")||"";
+  if(recoveryToken){
+   try{const recoveryResponse=await fetch("https://dew-orders-api.aalshari.workers.dev/api/cart/recover?token="+encodeURIComponent(recoveryToken),{cache:"no-store"});const recovery=await recoveryResponse.json().catch(()=>({}));if(!recoveryResponse.ok||!recovery.ok)throw Error(recovery.error||"This recovery link is no longer available.");
+    const restored={};for(const item of recovery.items||[]){const key=String(item.id)+"::"+String(item.variantId||"");restored[key]=Math.min(99,(restored[key]||0)+Number(item.qty||0));}Cart.set(restored);
+    if(recovery.discountCode){const discount=S.discounts.find(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===String(recovery.discountCode).toUpperCase());if(discount)appliedDiscount=discount;}
+    const note=document.createElement("p");note.className="note";note.style.color="var(--green)";note.textContent="Your saved DEW cart has been restored.";$("#sumBody").prepend(note);
+   }catch(error){recoveryToken="";const note=document.createElement("p");note.className="note";note.style.color="var(--red)";note.textContent=error.message||"Could not restore your saved cart.";$("#sumBody").prepend(note);}
+  }
   render();
   if(window.dewMarkCheckoutStarted)window.dewMarkCheckoutStarted();
   ['firstName','lastName','phone'].forEach(id=>{const el=$('#'+id);if(el){const sendDetails=()=>window.dewUpdateCheckoutDetails?.($('#firstName').value.trim()+' '+$('#lastName').value.trim(),$('#phone').value);el.addEventListener('change',sendDetails);el.addEventListener('blur',sendDetails);}});
@@ -212,7 +220,7 @@ $('#form').onsubmit = async e => {
   button.disabled=true; button.textContent='Placing your order…';
   try {
     const response=await fetch(api+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      visitorId:window.dewVisitorId||'',lines:t.ls.map(l=>({id:l.id,variantId:l.variantId,qty:l.qty})),area:String(selectedArea.id),areaName:selectedArea.name,paymentMethod,promoCode:appliedDiscount?.code||'',customer:{first,last,phone:normalizedPhone,address,note:$('#customerNote').value.trim()}
+      visitorId:window.dewVisitorId||'',recoveryToken,lines:t.ls.map(l=>({id:l.id,variantId:l.variantId,qty:l.qty})),area:String(selectedArea.id),areaName:selectedArea.name,paymentMethod,promoCode:appliedDiscount?.code||'',customer:{first,last,phone:normalizedPhone,address,note:$('#customerNote').value.trim()}
     })});
     const result=await response.json().catch(()=>({}));
     if(!response.ok||!result.ok||!result.order) throw new Error(result.error||'We could not save your order. Please try again.');
