@@ -234,7 +234,7 @@ function render() {
   const names = Object.fromEntries(tabs);
   const mobileNav = `<nav class="app-bottom-nav" aria-label="Main navigation">
     <button class="app-tab ${tab==='overview'?'active':''}" data-t="overview"><span class="app-tab-icon">⌂</span><span>Home</span></button>
-    <button class="app-tab ${tab==='orders'?'active':''}" data-t="orders"><span class="app-tab-icon">▤</span><span>Orders</span>${ordersList.length?`<i>${ordersList.length}</i>`:''}</button>
+    <button class="app-tab ${tab==='orders'?'active':''}" data-t="orders"><span class="app-tab-icon"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span>Orders</span>${ordersList.length?`<i>${ordersList.length}</i>`:''}</button>
     <button class="app-tab ${tab==='products'?'active':''}" data-t="products"><span class="app-tab-icon">◇</span><span>Products</span></button>
     <button class="app-tab ${tab==='more' || !['overview','orders','products'].includes(tab)?'active':''}" data-t="more"><span class="app-tab-icon">☰</span><span>Menu</span></button>
   </nav>`;
@@ -490,10 +490,14 @@ async function loadStoreAnalytics(showLoading=true){
    const waWindow=window.open("about:blank","_blank");if(!waWindow){toast("Please allow pop-ups to open WhatsApp.",true);return;}
    button.disabled=true;button.textContent="Preparing…";
    try{const response=await fetch(ADMIN_API+"/api/admin/carts/recovery",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken()},body:JSON.stringify({cartId,discountCode})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||"Could not prepare the recovery link.");
-    const cart=carts.find(x=>String(x.id)===String(cartId));const items=(cart?.items||[]).map(x=>"• "+x.name+" × "+Number(x.qty||0)).join("\n");const link="https://dewskincaree.com/checkout.html?recover="+encodeURIComponent(result.token);
+    const cart=carts.find(x=>String(x.id)===String(cartId));const items=(cart?.items||[]).map(x=>"• "+x.name+" × "+Number(x.qty||0)).join("\n");const link=new URL("checkout.html",window.location.href).href+"?recover="+encodeURIComponent(result.token);
     const offer=discountCode?"\n🎁 كود الخصم الخاص بيكي: "+discountCode+" (هيتطبق عند فتح الرابط)":"",name=cart?.customerName||"حبيبتي";
     const message="أهلاً "+name+" 💚\n\nلاحظنا إنك سيبتي منتجات في سلة DEW Skincare، وحبينا نسهّل عليكي تكملي طلبك ✨\n\n"+items+"\n\nرابط سلتك لاستكمال الطلب: "+link+offer+"\n\nلو محتاجة أي مساعدة، إحنا هنا ليكي 🌿";
-    const digits=dewWhatsAppNumber(result.phone);if(!digits)throw Error("No valid WhatsApp number is available for this customer.");waWindow.location.href="https://wa.me/"+digits+"?text="+encodeURIComponent(message);button.textContent="WhatsApp opened";
+    const digits=dewWhatsAppNumber(result.phone);if(!digits)throw Error("No valid WhatsApp number is available for this customer.");const whatsappUrl = new URL("https://api.whatsapp.com/send");
+    whatsappUrl.searchParams.set("phone", digits);
+    whatsappUrl.searchParams.set("text", message);
+    waWindow.location.href = whatsappUrl.toString();
+    button.textContent="WhatsApp opened";
    }catch(error){waWindow?.close();toast(error.message||"Could not prepare the WhatsApp message.",true);button.disabled=false;button.textContent="WhatsApp";}
   }));
   $('#refreshStoreAnalytics')?.addEventListener('click',()=>loadStoreAnalytics());
@@ -1013,7 +1017,18 @@ function catForm(id) {
 
 
 function dewWhatsAppNumber(value){let digits=String(value||"").replace(/[^0-9]/g,"");if(digits.startsWith("0020"))digits="20"+digits.slice(4);else if(digits.startsWith("0"))digits="20"+digits.slice(1);else if(/^1[0125][0-9]{8}$/.test(digits))digits="20"+digits;return /^201[0125][0-9]{8}$/.test(digits)?digits:"";}
-function dewOpenWhatsApp(phone,message){const digits=dewWhatsAppNumber(phone);if(!digits){toast("No valid WhatsApp number is available for this customer.",true);return;}window.open("https://wa.me/"+digits+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");}
+function dewOpenWhatsApp(phone, message) {
+    const digits = dewWhatsAppNumber(phone);
+    if (!digits) {
+        toast("No valid WhatsApp number is available for this customer.", true);
+        return;
+    }
+    const url = new URL("https://api.whatsapp.com/send");
+    url.searchParams.set("phone", digits);
+    url.searchParams.set("text", message);
+    window.open(url.toString(), "_blank", "noopener,noreferrer");
+}
+
 function dewOrderWhatsApp(o){const c=o.customer||{},name=[c.first,c.last].filter(Boolean).join(" ")||"عميلتنا العزيزة";const lines=(Array.isArray(o.lines)?o.lines:[]).map(x=>"• "+(x.name||"منتج")+" × "+Number(x.qty||0)).join("\n")||"تفاصيل المنتجات غير متاحة";const address=[c.address,o.area].filter(Boolean).join("، ");const message="أهلاً "+name+" 💚\n\nشكراً لطلبك من DEW Skincare! ✨\n\nدي تفاصيل طلبك:\n🧾 رقم الطلب: "+(o.number||"—")+"\n\n🛍️ المنتجات:\n"+lines+"\n\n💰 إجمالي الطلب: "+egp(Number(o.total||0))+"\n📍 عنوان التوصيل: "+(address||"غير مسجل")+"\n\nعلشان نبدأ تجهيز طلبك، ياريت تردّي بكلمة تأكيد 💚\nلو محتاجة تعدّلي أي تفاصيل، ابعتي لنا قبل التأكيد.\n\nشكراً لاختيارك DEW Skincare 🌿";dewOpenWhatsApp(c.whatsapp||c.phone,message);}
 
 function printCustomerOrder(o){
@@ -1039,29 +1054,96 @@ function nativeOrders(){
  const fulfillment=o=>o.fulfillmentStatus||'Pending',payment=o=>o.paymentStatus||'Unpaid (COD)';
  const fulfilled=o=>['Shipped','Delivered'].includes(fulfillment(o));
  const badge=(v,k)=>'<span class="dew-order-badge '+k+'">'+esc(v)+'</span>';
- let filter='All',term='';
+ let filter='All',term='',range='30 days';
  const filters=['All','Unfulfilled','Unpaid','Paid','COD'];
- function renderList(){
-  const rows=ordersList.map((o,i)=>({o,i})).filter(({o})=>{
-   if(term&&![o.number,customerName(o),o.customer?.phone,o.customer?.note].join(' ').toLowerCase().includes(term))return false;
-   if(filter==='Unfulfilled')return !fulfilled(o)&&fulfillment(o)!=='Cancelled';
-   if(filter==='Unpaid')return payment(o)!=='Paid';
-   if(filter==='Paid')return payment(o)==='Paid';
-   if(filter==='COD')return o.paymentMethod!=='instapay';
-   return true;
+
+function renderList(){
+  const now = new Date();
+  const days = range === 'Today' ? 1 : range === '7 days' ? 7 : 30;
+  const inRange = o => {
+    const d = new Date(o.date || 0);
+    if (isNaN(d.getTime())) return false;
+    if (range === 'Today') return d.toDateString() === now.toDateString();
+    return (now - d) <= days * 86400000 && d <= now;
+  };
+
+  const ranged = ordersList.filter(inRange);
+  const rows = ranged.map((o,i)=>({o,i})).filter(({o})=>{
+    if(term && ![o.number,customerName(o),o.customer?.phone,o.customer?.note].join(' ').toLowerCase().includes(term)) return false;
+    if(filter==='Unfulfilled') return !fulfilled(o)&&fulfillment(o)!=='Cancelled';
+    if(filter==='Unpaid') return payment(o)!=='Paid';
+    if(filter==='Paid') return payment(o)==='Paid';
+    if(filter==='COD') return o.paymentMethod!=='instapay';
+    return true;
   });
-  $('#view').innerHTML='<section class="dew-native-orders"><header class="dew-native-orders-head"><div><span class="admin-eyebrow">STORE MANAGEMENT</span><h2>Orders</h2><p>'+ordersList.length+' orders in your store</p></div><button class="dew-native-refresh" id="dewOrdersRefresh">↻</button></header>'+
-   '<div class="dew-native-order-metrics"><button class="dew-native-order-metric" data-native-filter="All"><span>Total orders</span><b>'+ordersList.length+'</b></button><button class="dew-native-order-metric" data-native-filter="Unfulfilled"><span>Unfulfilled</span><b>'+ordersList.filter(o=>!fulfilled(o)&&fulfillment(o)!=='Cancelled').length+'</b></button><button class="dew-native-order-metric" data-native-filter="Unpaid"><span>Unpaid</span><b>'+ordersList.filter(o=>payment(o)!=='Paid').length+'</b></button></div>'+
-   '<div class="dew-native-order-search"><span>⌕</span><input id="dewNativeOrderSearch" type="search" value="'+esc(term)+'" placeholder="Search orders, customers or phone"></div>'+
-   '<div class="dew-native-order-filters">'+filters.map(f=>'<button class="'+(filter===f?'active':'')+'" data-native-filter="'+f+'">'+f+'</button>').join('')+'</div>'+
-   '<div class="dew-native-order-results"><div class="dew-native-order-results-head"><b>'+rows.length+' '+(rows.length===1?'order':'orders')+'</b><span>Newest first</span></div>'+
-   (rows.length?rows.map(({o,i})=>'<button class="dew-native-order-row" data-native-open="'+i+'"><div class="dew-native-order-row-top"><b>'+esc(o.number||'Order')+'</b><span>'+dateText(o.date)+'</span></div><div class="dew-native-order-row-middle"><span class="dew-native-order-avatar">'+esc((customerName(o).trim()[0]||'G').toUpperCase())+'</span><span class="dew-native-order-customer"><b>'+esc(customerName(o))+'</b><small>'+esc(o.customer?.phone||'No phone number')+'</small></span><strong>'+money(o.total)+'</strong></div>'+(o.customer?.note?'<div class="dew-native-order-customer-note"><b>Customer note:</b> '+esc(o.customer.note)+'</div>':'')+'<div class="dew-native-order-row-bottom">'+badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')+badge(fulfillment(o),fulfilled(o)?'fulfilled':fulfillment(o)==='Cancelled'?'cancelled':'pending')+'<span class="dew-native-order-chevron">›</span></div></button>').join(''):'<div class="dew-native-order-empty"><b>No orders found</b><span>Try changing the search or filter.</span></div>')+'</div></section>';
+
+  const itemCount = ranged.reduce((sum,o)=>sum+(Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0),0);
+  const paymentBadge = o => '<span class="dew-shopify-badge '+(payment(o)==='Paid'?'paid':'unpaid')+'">'+esc(payment(o)==='Paid'?'Paid':'Payment pending')+'</span>';
+  const fulfillmentBadge = o => {
+    const f = fulfillment(o);
+    const cls = fulfilled(o)?'fulfilled':f==='Cancelled'?'cancelled':'pending';
+    return '<span class="dew-shopify-badge '+cls+'">'+esc(f==='Pending'?'Unfulfilled':f)+'</span>';
+  };
+
+  $('#view').innerHTML =
+    '<section class="dew-native-orders dew-shopify-orders">'+
+      '<header class="dew-shopify-heading">'+
+        '<div class="dew-shopify-title"><span class="dew-shopify-orders-icon">▤</span><h2>Orders</h2></div>'+
+        '<button class="dew-native-refresh" id="dewOrdersRefresh">↻</button>'+
+      '</header>'+
+      '<div class="dew-shopify-range">'+
+        ['Today','7 days','30 days'].map(r=>'<button data-native-range="'+r+'" class="'+(range===r?'active':'')+'">'+r+'</button>').join('')+
+      '</div>'+
+      '<div class="dew-shopify-analytics">'+
+        '<div><span>Orders</span><b>'+ranged.length+'</b></div>'+
+        '<div><span>Items ordered</span><b>'+itemCount+'</b></div>'+
+      '</div>'+
+      '<div class="dew-shopify-search"><span class="dew-shopify-search-icon">⌕</span><input id="dewNativeOrderSearch" type="search" value="'+esc(term)+'" placeholder="Search orders">'+
+      (term?'<button id="dewNativeSearchClear">×</button>':'')+'</div>'+
+      '<div class="dew-shopify-status-filters">'+
+        filters.map(f=>'<button class="'+(filter===f?'active':'')+'" data-native-filter="'+f+'">'+f+'</button>').join('')+
+      '</div>'+
+      '<div class="dew-shopify-list">'+
+        '<div class="dew-shopify-list-head"><b>'+rows.length+' '+(rows.length===1?'order':'orders')+'</b><span>Newest first</span></div>'+
+        (rows.length ? rows.map(({o,i})=>{
+          const c=o.customer||{};
+          const qty=Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0;
+          const location=[c.city,c.area,c.governorate].filter(Boolean).join(', ');
+          return '<div class="dew-shopify-order" data-native-open="'+i+'">'+
+            '<div class="dew-shopify-order-main">'+
+              '<input class="dew-shopify-select" type="checkbox" disabled aria-label="Order selection">'+
+              '<div class="dew-shopify-order-content">'+
+                '<div class="dew-shopify-order-top"><div>'+
+                  '<span class="dew-shopify-order-date">'+dateText(o.date)+' · '+timeText(o.date)+'</span>'+
+                  '<b class="dew-shopify-order-number">'+esc(o.number||'Order')+'</b>'+
+                '</div><b class="dew-shopify-order-total">'+money(o.total)+'</b></div>'+
+                '<div class="dew-shopify-badges">'+paymentBadge(o)+fulfillmentBadge(o)+'</div>'+
+                '<div class="dew-shopify-customer">'+esc(customerName(o))+' <span>· '+qty+' '+(qty===1?'item':'items')+'</span></div>'+
+                (location?'<div class="dew-shopify-location">⌖ '+esc(location)+'</div>':'')+
+              '</div>'+
+            '</div>'+
+          '</div>';
+        }).join('') : '<div class="dew-native-order-empty"><b>No orders found</b><span>Try changing the search or date range.</span></div>')+
+      '</div>'+
+    '</section>';
+
+  document.querySelectorAll('[data-native-range]').forEach(b=>b.onclick=()=>{range=b.dataset.nativeRange;renderList();});
   document.querySelectorAll('[data-native-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.nativeFilter;renderList();});
   $('#dewNativeOrderSearch').oninput=e=>{term=e.target.value.trim().toLowerCase();renderList();const x=$('#dewNativeOrderSearch');x.focus();x.setSelectionRange(term.length,term.length);};
+  $('#dewNativeSearchClear')?.addEventListener('click',()=>{term='';renderList();});
   document.querySelectorAll('[data-native-open]').forEach(b=>b.onclick=()=>renderDetail(Number(b.dataset.nativeOpen)));
-  $('#dewOrdersRefresh').onclick=async()=>{const b=$('#dewOrdersRefresh');b.classList.add('loading');try{const response=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()}});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not load orders.');ordersList=result.orders||[];renderList();toast('Orders refreshed.');}catch(e){toast(e.message||'Could not refresh orders.',true);}finally{$('#dewOrdersRefresh')?.classList.remove('loading');}};
- }
- function renderDetail(i){
+  $('#dewOrdersRefresh').onclick=async()=>{
+    const b=$('#dewOrdersRefresh');b.classList.add('loading');
+    try{
+      const response=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()}});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.ok)throw Error(result.error||'Could not load orders.');
+      ordersList=result.orders||[];renderList();toast('Orders refreshed.');
+    }catch(e){toast(e.message||'Could not refresh orders.',true);}
+    finally{$('#dewOrdersRefresh')?.classList.remove('loading');}
+  };
+}
+function renderDetail(i){
   const o=ordersList[i];if(!o)return;const c=o.customer||{},lines=Array.isArray(o.lines)?o.lines:[];
   const items=lines.length?lines.map(l=>'<div class="dew-native-order-item"><div class="dew-native-order-product-thumb">'+esc((l.name||'P').trim()[0]||'P')+'</div><div class="dew-native-order-item-info"><b>'+esc(l.name||'Product')+'</b><small>Qty '+Number(l.qty||0)+' · '+money(l.unit)+' each</small></div><strong>'+money(l.total)+'</strong></div>').join(''):'<p class="note">No item details available.</p>';
   $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span><button type="button" id="dewNativePrintOrder">Print</button><button id="dewNativeCloseOrder">×</button></div>'+
@@ -1070,10 +1152,11 @@ function nativeOrders(){
    '<div class="dew-native-detail-totals"><div><span>Subtotal</span><b>'+money(o.itemsTotal)+'</b></div><div><span>Shipping</span><b>'+money(o.delivery)+'</b></div>'+(Number(o.discount||0)+Number(o.shippingDiscount||0)>0?'<div><span>Discount '+esc(o.promoCode||'')+'</span><b>−'+money(Number(o.discount||0)+Number(o.shippingDiscount||0))+'</b></div>':'')+'<div class="grand"><span>Total</span><b>'+money(o.total)+'</b></div></div></section>'+
    '<section class="dew-native-detail-card"><h3>Customer</h3><b>'+esc(customerName(o))+'</b><p>'+esc(c.phone||'No phone number')+'</p><p>'+esc(c.address||'No address supplied')+'</p>'+(c.whatsapp?'<p>WhatsApp: '+esc(c.whatsapp)+'</p>':'')+'</section>'+
    (c.note?'<section class="dew-native-detail-card"><h3>Customer note</h3><p>'+esc(c.note)+'</p></section>':'')+
+   '<section class="dew-native-detail-card"><h3>Confirmation status</h3><label class="dew-native-order-field">Confirmation<select id="dewOrderConfirmation"><option '+((o.confirmationStatus||'Not confirmed')==='Not confirmed'?'selected':'')+'>Not confirmed</option><option '+(o.confirmationStatus==='Confirmed'?'selected':'')+'>Confirmed</option></select></label></section>'+
    '<section class="dew-native-detail-card"><h3>Payment & fulfilment</h3><label class="dew-native-order-field">Payment status<select id="dewOrderPayment"><option '+(payment(o)==='Unpaid (COD)'?'selected':'')+'>Unpaid (COD)</option><option '+(payment(o)==='Awaiting InstaPay payment'?'selected':'')+'>Awaiting InstaPay payment</option><option '+(payment(o)==='Paid'?'selected':'')+'>Paid</option></select></label><label class="dew-native-order-field">Fulfilment status<select id="dewOrderFulfillment"><option '+(fulfillment(o)==='Pending'?'selected':'')+'>Pending</option><option '+(fulfillment(o)==='Processing'?'selected':'')+'>Processing</option><option '+(fulfillment(o)==='Shipped'?'selected':'')+'>Shipped</option><option '+(fulfillment(o)==='Delivered'?'selected':'')+'>Delivered</option><option '+(fulfillment(o)==='Cancelled'?'selected':'')+'>Cancelled</option></select></label><label class="dew-native-order-field">Tracking number<input id="dewOrderTracking" value="'+esc(o.trackingNumber||'')+'" placeholder="Add tracking number"></label><button class="dew-native-order-primary" id="dewSaveNativeOrder">Save changes</button></section>'+
    '<section class="dew-native-detail-card"><h3>Order notes</h3><p class="note">Private note for your team. Customers cannot see it.</p><textarea id="orderNote" rows="3" placeholder="Add a note about this order...">'+esc(o.note||'')+'</textarea><button class="dew-native-order-secondary" id="saveNativeOrderNote">Save note</button></section><button class="dew-native-order-delete" id="dewDeleteNativeOrder">Delete order</button></section>';
   $('#dewNativeBackOrders').onclick=renderList;$('#dewNativeCloseOrder').onclick=renderList;$('#dewNativePrintOrder').onclick=()=>printCustomerOrder(o);const waButton=document.createElement('button');waButton.type='button';waButton.textContent='WhatsApp';$('#dewNativePrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
-  $('#dewSaveNativeOrder').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();const b=$('#dewSaveNativeOrder');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);toast('Order updated.');renderDetail(i);}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save changes';toast(e.message||'Could not save order.',true);}};
+  $('#dewSaveNativeOrder').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveNativeOrder');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);toast('Order updated.');renderDetail(i);}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save changes';toast(e.message||'Could not save order.',true);}};
   $('#saveNativeOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveNativeOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number);toast('Order note saved.');renderDetail(i);}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
   $('#dewDeleteNativeOrder').onclick=()=>{if(!confirm('Delete this order record?'))return;fetch(ADMIN_API+'/api/orders/'+encodeURIComponent(o.number),{method:'DELETE',headers:{Authorization:'Bearer '+adminToken()}}).then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok||!v.ok)throw Error(v.error||'Could not delete order');ordersList.splice(i,1);toast('Order deleted.');renderList();}).catch(e=>toast(e.message,true));};
  }
@@ -1109,7 +1192,7 @@ function orders() {
       </div>
       <div class="dew-orders-toolbar">
         <div class="dew-orders-search"><span>⌕</span><input id="dewOrderSearch" type="search" placeholder="Search orders or customers"></div>
-        <div class="dew-orders-filters">
+        <button class="btn" type="button" id="dewExportOrders">Export CSV</button><div class="dew-orders-filters">
           <button class="active" data-order-filter="All">All</button>
           <button data-order-filter="Unfulfilled">Unfulfilled</button>
           <button data-order-filter="Paid">Paid</button>
@@ -1126,30 +1209,52 @@ function orders() {
   function drawOrderCards(){
     const term = ($('#dewOrderSearch')?.value || '').trim().toLowerCase();
     const filtered = ordersList.map((o,idx)=>({o,idx})).filter(({o})=>{
-      const text = [o.number,customerName(o),o.customer?.phone].join(' ').toLowerCase();
+      const text = [o.number,customerName(o),o.customer?.phone,o.area,o.areaName].join(' ').toLowerCase();
       if(term && !text.includes(term)) return false;
       if(activeFilter==='Unfulfilled') return !isFulfilled(o)&&fulfillment(o)!=='Cancelled';
       if(activeFilter==='Paid') return payment(o)==='Paid';
       if(activeFilter==='COD') return o.paymentMethod!=='instapay';
       return true;
     });
+    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Total</span><span>Items</span><span>Delivery method</span><span>Tags</span></div>';
     if(!filtered.length){
-      list.innerHTML='<div class="dew-orders-empty"><b>No matching orders</b><span>Try another search or filter.</span></div>';
+      list.innerHTML=tableHead+'<div class="dew-orders-empty"><b>No matching orders</b><span>Try another search or filter.</span></div>';
       return;
     }
-    list.innerHTML=filtered.map(({o,idx})=>`
+    list.innerHTML=tableHead+filtered.map(({o,idx})=>{
+      const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
+      const confirmation=o.confirmationStatus||'Not confirmed';
+      return `
       <article class="dew-order-card" data-open-order="${idx}">
         <div class="dew-order-cell dew-order-number-cell"><span class="dew-order-cell-label">Order</span><b class="dew-order-number">${esc(o.number || 'Order')}</b></div>
         <div class="dew-order-cell dew-order-date-cell"><span class="dew-order-cell-label">Date</span><b class="dew-order-date">${dateText(o.date)}</b><small class="dew-order-time">${timeText(o.date)}</small></div>
         <div class="dew-order-customer"><span class="dew-order-avatar">${esc((customerName(o).trim()[0]||'G').toUpperCase())}</span><div><span class="dew-order-cell-label">Customer</span><b>${esc(customerName(o))}</b><small>${esc(o.customer?.phone || 'No phone number')}</small></div></div>
         <div class="dew-order-cell dew-order-total-cell"><span class="dew-order-cell-label">Total</span><b class="dew-order-total">${money(o.total)}</b></div>
-        <div class="dew-order-cell dew-order-status-cell"><span class="dew-order-cell-label">Status</span><div class="dew-order-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}${badge(fulfillment(o),isFulfilled(o)?'fulfilled':fulfillment(o)==='Cancelled'?'cancelled':'pending')}</div></div>
-        <div class="dew-order-open">View <span>›</span></div>
-        ${o.customer?.note ? '<div class="dew-order-customer-note"><b>Customer note:</b> '+esc(o.customer.note)+'</div>' : ''}
-      </article>`).join('');
+        <div class="dew-order-cell dew-order-items-cell"><span class="dew-order-cell-label">Items</span><b>${itemCount}</b></div>
+        <div class="dew-order-cell dew-order-delivery-cell"><span class="dew-order-cell-label">Delivery method</span><b>${esc(o.area || o.areaName || o.areaId || '—')}</b></div>
+        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Tags</span><div class="dew-order-badges">${badge(confirmation,confirmation==='Confirmed'?'confirmed':'unconfirmed')}</div></div>
+      </article>`;
+    }).join('');
     list.querySelectorAll('[data-open-order]').forEach(card=>card.onclick=()=>openOrder(Number(card.dataset.openOrder)));
   }
   drawOrderCards();
+  $('#dewExportOrders').onclick=()=>{
+    const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+    const rows=[['Order','Date','Customer','Total','Items','Delivery method','Tags']];
+    ordersList.forEach(o=>{
+      const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
+      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),itemCount,o.area||o.areaName||o.areaId||'',o.confirmationStatus||'Not confirmed']);
+    });
+    const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+    const link=document.createElement('a');
+    link.href=url;
+    link.download='dew-orders-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   $('#dewOrderSearch').oninput=drawOrderCards;
   document.querySelectorAll('[data-order-filter]').forEach(btn=>btn.onclick=()=>{
     activeFilter=btn.dataset.orderFilter;
@@ -1169,6 +1274,7 @@ function orders() {
         <div class="dew-order-detail-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}${badge(fulfillment(o),isFulfilled(o)?'fulfilled':fulfillment(o)==='Cancelled'?'cancelled':'pending')}</div>
         <section class="dew-order-detail-section"><h3>Items</h3>${itemsHtml}<div class="dew-order-totals"><div><span>Subtotal</span><b>${money(o.itemsTotal)}</b></div><div><span>Shipping</span><b>${money(o.delivery)}</b></div>${Number(o.discount||0)+Number(o.shippingDiscount||0)>0?'<div><span>Discount '+esc(o.promoCode||'')+'</span><b>−'+money(Number(o.discount||0)+Number(o.shippingDiscount||0))+'</b></div>':''}<div class="grand"><span>Total</span><b>${money(o.total)}</b></div></div></section>
         <section class="dew-order-detail-section"><h3>Customer</h3><b>${esc(customerName(o))}</b><p>${esc(c.phone||'—')} ${c.whatsapp?' · WhatsApp '+esc(c.whatsapp):''}</p><p>${esc(c.address||'No address supplied')}</p><p>${o.area==='alex'?'Alexandria':'Cairo & Giza'}</p></section>${c.note?`<section class="dew-order-detail-section"><h3>Customer note</h3><p>${esc(c.note)}</p></section>`:''}
+        <section class="dew-order-detail-section"><h3>Confirmation status</h3><label class="dew-order-field">Confirmation<select id="dewOrderConfirmation"><option ${ (o.confirmationStatus||'Not confirmed')==='Not confirmed'?'selected':'' }>Not confirmed</option><option ${ o.confirmationStatus==='Confirmed'?'selected':'' }>Confirmed</option></select></label></section>
         <section class="dew-order-detail-section"><h3>Payment & fulfilment</h3><label class="dew-order-field">Payment status<select id="dewOrderPayment"><option ${payment(o)==='Unpaid (COD)'?'selected':''}>Unpaid (COD)</option><option ${payment(o)==='Awaiting InstaPay payment'?'selected':''}>Awaiting InstaPay payment</option><option ${payment(o)==='Paid'?'selected':''}>Paid</option></select></label><label class="dew-order-field">Fulfilment status<select id="dewOrderFulfillment"><option ${fulfillment(o)==='Pending'?'selected':''}>Pending</option><option ${fulfillment(o)==='Processing'?'selected':''}>Processing</option><option ${fulfillment(o)==='Shipped'?'selected':''}>Shipped</option><option ${fulfillment(o)==='Delivered'?'selected':''}>Delivered</option><option ${fulfillment(o)==='Cancelled'?'selected':''}>Cancelled</option></select></label><label class="dew-order-field">Tracking number<input id="dewOrderTracking" value="${esc(o.trackingNumber||'')}" placeholder="Add tracking number"></label><button class="btn" id="dewSaveOrderStatus">Save order updates</button></section>
         <section class="dew-order-detail-section"><h3>Order notes</h3><p class="note">Private notes for your team. Customers cannot see these.</p><textarea id="orderNote" rows="3" placeholder="Add a note about this order...">${esc(o.note||'')}</textarea><button class="btn ghost" id="saveOrderNote">Save note</button></section>
         <button class="btn ghost dew-order-delete" id="dewDeleteOrder">Delete order</button>
@@ -1176,7 +1282,7 @@ function orders() {
     $('#dewPrintOrder').onclick=()=>printCustomerOrder(o);
     const waButton=document.createElement('button');waButton.type='button';waButton.className='btn';waButton.textContent='WhatsApp confirmation';$('#dewPrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
     $('#saveOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number);closeModal();toast('Order note saved.');}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
-    $('#dewSaveOrderStatus').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();const b=$('#dewSaveOrderStatus');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);closeModal();orders();toast('Order updated.');}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save order updates';toast(e.message||'Could not save order.',true);}};
+    $('#dewSaveOrderStatus').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveOrderStatus');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);closeModal();orders();toast('Order updated.');}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save order updates';toast(e.message||'Could not save order.',true);}};
     $('#mCloseBtn').onclick=closeModal;
     $('#dewDeleteOrder').onclick=()=>{
       if(!confirm('Delete this order record?')) return;
