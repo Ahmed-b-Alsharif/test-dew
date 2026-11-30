@@ -281,8 +281,8 @@
     "offer": {
       "show": true,
       "active": true,
-      "startDate": "2026-11-17",
-      "endDate": "2026-11-18",
+      "startDate": "2026-11-30",
+      "endDate": "2026-12-31",
       "title": "A little treat from Dew",
       "message": "Enjoy a special offer on your next order.",
       "type": "promo_code",
@@ -463,7 +463,7 @@
       "seoDescription": "",
       "price": 200,
       "salePrice": 150,
-      "stock": 30,
+      "stock": 25,
       "description": "",
       "howToUse": "",
       "tags": "",
@@ -493,7 +493,7 @@
           },
           "price": 200,
           "salePrice": 150,
-          "stock": 10,
+          "stock": 5,
           "sku": "",
           "barcode": ""
         },
@@ -504,7 +504,7 @@
           },
           "price": 220,
           "salePrice": 170,
-          "stock": 5,
+          "stock": 10,
           "sku": "",
           "barcode": "",
           "image": "images/1795429204492-0311dccd.webp"
@@ -516,7 +516,7 @@
           },
           "price": 180,
           "salePrice": 130,
-          "stock": 15,
+          "stock": 10,
           "sku": "",
           "barcode": ""
         }
