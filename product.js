@@ -39,7 +39,7 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
   setMeta('meta[property="og:title"]','property',seoTitle);
   setMeta('meta[property="og:description"]','property',seoDescription);
   setMeta('meta[name="keywords"]','name',String(p.tags||'').split(',').map(x=>x.trim()).filter(Boolean).join(', '));
-  setMeta('meta[property="og:image"]','property',(p.images||[])[0]||'');
+  setMeta('meta[property="og:image"]','property',(p.images||[])[0]||'');setMeta('meta[property="og:image:alt"]','property',p.imageAltTexts?.[0]||p.name+' product photo');setMeta('meta[name="twitter:image:alt"]','name',p.imageAltTexts?.[0]||p.name+' product photo');
   setMeta('meta[property="og:type"]','property','product');
   setMeta('meta[property="og:url"]','property',canonicalUrl);
   setMeta('meta[name="twitter:card"]','name','summary_large_image');setMeta('meta[name="twitter:title"]','name',seoTitle);setMeta('meta[name="twitter:description"]','name',seoDescription);setMeta('meta[name="twitter:image"]','name',(p.images||[])[0]||'');
