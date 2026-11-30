@@ -2556,6 +2556,7 @@ body{background:var(--dew-cream);color:var(--dew-ink);font-family:"DM Sans",Inte
 .dew-collection-hero-heading{padding:30px clamp(18px,5vw,76px) 22px!important}
 .dew-collection-hero-heading .dew-collection-back{display:inline-block;margin:0 0 13px!important}
 .dew-collection-hero-heading h1{margin:0!important;color:var(--dew-green,#1c524e)!important;font:500 clamp(32px,4.5vw,56px)/1.08 "Playfair Display",Georgia,serif!important}
+.dew-collection-hero-heading .dew-collection-intro{max-width:760px;margin:14px auto 0;color:#65766b;font-size:15px;line-height:1.7;text-align:center}
 .dew-collection-hero-simple .dew-collection-hero-art{width:100vw!important;height:clamp(260px,38vw,520px)!important;min-height:0!important;margin-left:calc(50% - 50vw)!important;overflow:hidden!important;background:#edf1e9!important}
 .dew-collection-hero-simple .dew-collection-responsive-picture{display:block!important;width:100%!important;height:100%!important}
 .dew-collection-hero-simple .dew-collection-hero-art img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center center!important}
