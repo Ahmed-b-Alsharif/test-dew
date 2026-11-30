@@ -32,7 +32,7 @@
     "deliveryAreas": [
       {
         "id": "cairo-giza",
-        "name": "Cairo & Giza",
+        "name": "Cairo",
         "fee": 85,
         "enabled": true
       },
@@ -40,6 +40,90 @@
         "id": "alexandria",
         "name": "Alexandria",
         "fee": 90,
+        "enabled": true
+      },
+      {
+        "id": "giza",
+        "name": "Giza",
+        "fee": 85,
+        "enabled": true
+      },
+      {
+        "id": "beheira",
+        "name": "Beheira",
+        "fee": 95,
+        "enabled": true
+      },
+      {
+        "id": "beni-suef",
+        "name": "Beni Suef",
+        "fee": 110,
+        "enabled": true
+      },
+      {
+        "id": "dakahlia",
+        "name": "Dakahlia",
+        "fee": 95,
+        "enabled": true
+      },
+      {
+        "id": "damietta",
+        "name": "Damietta",
+        "fee": 100,
+        "enabled": true
+      },
+      {
+        "id": "faiyum",
+        "name": "Faiyum",
+        "fee": 110,
+        "enabled": true
+      },
+      {
+        "id": "gharbia",
+        "name": "Gharbia",
+        "fee": 95,
+        "enabled": true
+      },
+      {
+        "id": "ismailia",
+        "name": "Ismailia",
+        "fee": 95,
+        "enabled": true
+      },
+      {
+        "id": "kafr-el-sheikh",
+        "name": "Kafr El Sheikh",
+        "fee": 100,
+        "enabled": true
+      },
+      {
+        "id": "monufia",
+        "name": "Monufia",
+        "fee": 95,
+        "enabled": true
+      },
+      {
+        "id": "port-said",
+        "name": "Port Said",
+        "fee": 110,
+        "enabled": true
+      },
+      {
+        "id": "qalyubia",
+        "name": "Qalyubia",
+        "fee": 95,
+        "enabled": true
+      },
+      {
+        "id": "sharqia",
+        "name": "Sharqia",
+        "fee": 100,
+        "enabled": true
+      },
+      {
+        "id": "suez",
+        "name": "Suez",
+        "fee": 100,
         "enabled": true
       }
     ],
