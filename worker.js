@@ -105,6 +105,8 @@ async function getProducts(env) {
   return r.json();
 }
 async function notifyTelegram(order, env, settings) {
+  // Staging must never send real Telegram notifications, even when the live catalogue enables them.
+  if (env.STAGING_MODE === "true") return;
   if (settings?.telegramEnabled && settings?.telegramProxyUrl) {
     if(!env.TELEGRAM_PROXY_SECRET)throw new Error("Telegram proxy secret is not configured");
     const response=await fetch(settings.telegramProxyUrl,{method:"POST",headers:{"Content-Type":"application/json","X-Dew-Proxy-Secret":env.TELEGRAM_PROXY_SECRET},body:JSON.stringify(order)});
@@ -247,6 +249,7 @@ async function ensureAnalyticsTables(env){
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dew_page_views_created ON dew_page_views(created_at)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS dew_carts (cart_id TEXT PRIMARY KEY, visitor_id TEXT NOT NULL, items_json TEXT NOT NULL, cart_value REAL NOT NULL DEFAULT 0, customer_name TEXT NOT NULL DEFAULT '', customer_phone TEXT NOT NULL DEFAULT '', checkout_started INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', first_seen INTEGER NOT NULL, last_activity INTEGER NOT NULL, recovered_order TEXT NOT NULL DEFAULT '')").run();
  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dew_carts_activity ON dew_carts(last_activity)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS dew_cart_recovery (token_hash TEXT PRIMARY KEY, cart_id TEXT NOT NULL, discount_code TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL, used_at INTEGER NOT NULL DEFAULT 0)").run();
 }
 function validAnalyticsId(value){return /^[a-zA-Z0-9_-]{16,64}$/.test(String(value||''));}
 async function trackAnalytics(request,env){
@@ -311,12 +314,52 @@ async function getAdminAnalytics(request,env){
  return adminJson(request,{ok:true,asOf:now,today:{visitors:Number(todayVisitors?.count||0),live:Number(liveVisitors?.count||0),pageViews:Number(todayViews?.count||0)},series:(series.results||[]).map(x=>({day:x.day,visitors:Number(x.visitors||0)})),carts:rows,summary:{activeCarts:active.length,abandonedCarts:abandoned.length,checkoutStarted:rows.filter(x=>x.checkoutStarted).length,abandonedValue:abandoned.reduce((n,x)=>n+x.value,0)}});
 }
 
+async function createCartRecovery(request,env){
+ if(!await validAdminSession(request,env))return adminJson(request,{ok:false,error:"Unauthorized"},401);
+ let body={};try{body=await request.json()}catch{return adminJson(request,{ok:false,error:"Invalid recovery request."},400)}
+ const cartId=String(body.cartId||"").trim(),discountCode=String(body.discountCode||"").trim().toUpperCase();
+ if(!validAnalyticsId(cartId))return adminJson(request,{ok:false,error:"Invalid cart."},400);
+ await ensureAnalyticsTables(env);
+ const cart=await env.DB.prepare("SELECT status,customer_phone,items_json FROM dew_carts WHERE cart_id=?").bind(cartId).first();
+ if(!cart||cart.status!=="abandoned")return adminJson(request,{ok:false,error:"This cart is no longer available for recovery."},404);
+ const phone=String(cart.customer_phone||"").replace(/[^0-9]/g,"");
+ if(!/^(?:0|20)?1[0125][0-9]{8}$/.test(phone))return adminJson(request,{ok:false,error:"The customer has not entered a valid phone number at checkout yet."},400);
+ let saved=[];try{saved=JSON.parse(cart.items_json||"[]")}catch{}
+ if(!Array.isArray(saved)||!saved.length)return adminJson(request,{ok:false,error:"This cart has no recoverable items."},400);
+ if(discountCode){const catalogue=await getProducts(env),discounts=Array.isArray(catalogue.discounts)?catalogue.discounts:[];if(!discounts.some(d=>d.active&&d.method!=="automatic"&&discountDateState(d)&&String(d.code||"").toUpperCase()===discountCode))return adminJson(request,{ok:false,error:"That discount code is not currently active. Choose another code or continue without a discount."},400);}
+ const token=randomToken(),expires=Date.now()+7*86400000;
+ await env.DB.prepare("INSERT INTO dew_cart_recovery (token_hash,cart_id,discount_code,expires_at,used_at) VALUES (?,?,?,?,0)").bind(await digest(token),cartId,discountCode,expires).run();
+ return adminJson(request,{ok:true,token,phone,expiresAt:expires});
+}
+async function getCartRecovery(request,env){
+ const token=new URL(request.url).searchParams.get("token")||"";
+ if(!/^[a-f0-9]{48,128}$/i.test(token))return json({ok:false,error:"This recovery link is invalid or expired."},400);
+ await ensureAnalyticsTables(env);
+ const row=await env.DB.prepare("SELECT r.cart_id,r.discount_code,r.expires_at,r.used_at,c.items_json,c.status FROM dew_cart_recovery r JOIN dew_carts c ON c.cart_id=r.cart_id WHERE r.token_hash=?").bind(await digest(token)).first();
+ if(!row||Number(row.expires_at)<=Date.now()||Number(row.used_at)!==0||!["abandoned","active"].includes(row.status))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},404);
+ let saved=[];try{saved=JSON.parse(row.items_json||"[]")}catch{}
+ const items=saved.filter(x=>x&&typeof x.id==="string"&&Number.isSafeInteger(Number(x.qty))&&Number(x.qty)>0&&Number(x.qty)<=99).map(x=>({id:x.id,variantId:x.variantId||"",qty:Number(x.qty)}));
+ if(!items.length)return json({ok:false,error:"The saved cart is no longer available."},404);
+ return json({ok:true,items,discountCode:row.discount_code||""});
+}
+
 async function createOrder(request, env) {
   const rawBody=await request.text();
   if(rawBody.length>32768)return json({ok:false,error:"Your order is too large. Please remove some items and try again."},413);
   /** @type {Record<string, any>} */ let body={};try{body=JSON.parse(rawBody)}catch{return json({ok:false,error:"Invalid order request. Please refresh and try again."},400)}
 
   if(!body||typeof body!=="object"||Array.isArray(body))return json({ok:false,error:"Invalid order request. Please refresh and try again."},400);
+  // Validate a supplied recovery link before doing any order work. It is claimed again
+  // conditionally inside the atomic order batch to prevent concurrent reuse.
+  const recoveryToken=typeof body.recoveryToken==="string"?body.recoveryToken:"";
+  let recoveryTokenHash="";
+  if(body.recoveryToken){
+    if(!/^[a-f0-9]{48,128}$/i.test(recoveryToken))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},400);
+    await ensureAnalyticsTables(env);
+    recoveryTokenHash=await digest(recoveryToken);
+    const recovery=await env.DB.prepare("SELECT r.cart_id,r.expires_at,r.used_at,c.status FROM dew_cart_recovery r JOIN dew_carts c ON c.cart_id=r.cart_id WHERE r.token_hash=?").bind(recoveryTokenHash).first();
+    if(!recovery||Number(recovery.expires_at)<=Date.now()||Number(recovery.used_at)!==0||!["abandoned","active"].includes(recovery.status))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},409);
+  }
   const customer = body.customer || {};
   const first=clean(customer.first), last=clean(customer.last), phone=clean(customer.phone), address=clean(customer.address), note=clean(customer.note).slice(0,500);
   if (!first || !last || phone.replace(/\D/g,"").length < 8 || address.length < 6) return json({ok:false,error:"Please check your delivery details."},400);
@@ -409,19 +452,38 @@ async function createOrder(request, env) {
     customer:{first,last,phone,address,note}
   };
   const statements=[];
+  if(recoveryTokenHash){
+    // Claim exactly once inside the same D1 batch as stock deduction and order creation.
+    // The following CHECK-constraint guard aborts the whole batch if another request won.
+    statements.push(env.DB.prepare("UPDATE dew_cart_recovery SET used_at=? WHERE token_hash=? AND expires_at>? AND used_at=0 AND EXISTS (SELECT 1 FROM dew_carts WHERE dew_carts.cart_id=dew_cart_recovery.cart_id AND dew_carts.status IN ('abandoned','active'))")
+      .bind(Date.now(),recoveryTokenHash,Date.now()));
+    statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
+  }
   for(const line of lines){
     statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?")
       .bind(line.qty,now.toISOString(),String(line.id),String(line.variantId||""),line.qty));
     statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
   }
   statements.push(env.DB.prepare("UPDATE order_counter SET last_number=last_number+1 WHERE id=1"));
+  const orderInsertIndex=statements.length;
   statements.push(env.DB.prepare("INSERT INTO orders (order_number,created_at,total,order_json) SELECT 'DEW#'||last_number,?,?,json_set(?, '$.number', 'DEW#'||last_number) FROM order_counter WHERE id=1 RETURNING order_number,order_json")
     .bind(order.date,total,JSON.stringify(order)));
+  if(recoveryTokenHash){
+    statements.push(env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=(SELECT order_number FROM orders WHERE order_number=(SELECT 'DEW#'||last_number FROM order_counter WHERE id=1)),last_activity=? WHERE cart_id=(SELECT cart_id FROM dew_cart_recovery WHERE token_hash=?)")
+      .bind(Date.now(),recoveryTokenHash));
+  }
   let transactionResults;try{transactionResults=await env.DB.batch(statements);}catch(e){
     console.error("Atomic stock/order transaction failed",e);
+    if(recoveryTokenHash){
+      try{
+        const state=await env.DB.prepare("SELECT r.expires_at,r.used_at,c.status FROM dew_cart_recovery r JOIN dew_carts c ON c.cart_id=r.cart_id WHERE r.token_hash=?").bind(recoveryTokenHash).first();
+        if(!state||Number(state.expires_at)<=Date.now()||Number(state.used_at)!==0||!["abandoned","active"].includes(state.status))
+          return json({ok:false,error:"This recovery link is invalid, expired, or already used. Please contact Dew if you still need help with your cart."},409);
+      }catch(checkError){console.error("Recovery token status check failed",checkError);}
+    }
     return json({ok:false,error:"One or more items were just purchased or no longer have enough stock. Please refresh your cart and try again."},409);
   }
-  const inserted=transactionResults?.[transactionResults.length-1]?.results?.[0];
+  const inserted=transactionResults?.[orderInsertIndex]?.results?.[0];
   if(!inserted?.order_number)return json({ok:false,error:"The order could not be confirmed. Please contact Dew before placing it again."},500);
   const number=inserted.order_number;order.number=number;
   if(validAnalyticsId(body.visitorId)){try{await ensureAnalyticsTables(env);await env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=?,last_activity=? WHERE cart_id=?").bind(number,Date.now(),String(body.visitorId)).run();}catch(e){console.error("Cart recovery tracking failed",e);}}
@@ -495,6 +557,8 @@ export default {
       if (path==="/api/health" && request.method==="GET") return json({ok:true,service:"Dew Orders API"});
       if(path==="/api/analytics/track"&&request.method==="POST")return await trackAnalytics(request,env);
       if(path==="/api/admin/analytics"&&request.method==="GET")return await getAdminAnalytics(request,env);
+      if(path==="/api/admin/carts/recovery"&&request.method==="POST")return await createCartRecovery(request,env);
+      if(path==="/api/cart/recover"&&request.method==="GET")return await getCartRecovery(request,env);
       if (path==="/api/inventory" && request.method==="GET") return await publicInventory(env);
       if (path==="/api/admin/inventory" && ["GET","PUT"].includes(request.method)) {
         const origin=request.headers.get("Origin")||"";

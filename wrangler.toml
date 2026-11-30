@@ -5,4 +5,4 @@ compatibility_date = "2026-11-06"
 [[d1_databases]]
 binding = "DB"
 database_name = "dew-orders"
-database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+database_id = "e5dae706-2cb1-4f24-a517-e132b9020322"

@@ -1,0 +1,12 @@
+name = "dew-orders-api-staging"
+main = "worker.js"
+compatibility_date = "2026-11-06"
+workers_dev = true
+
+[vars]
+STAGING_MODE = "true"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dew-orders-staging"
+database_id = "e31c648e-8f2e-4408-aee1-9bdfa0a81159"
