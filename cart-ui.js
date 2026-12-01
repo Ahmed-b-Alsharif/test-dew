@@ -12,5 +12,53 @@
  items.innerHTML=lines.map(x=>{const allocated=Math.max(0,Number(x.discountAmount)||0),hasAutomatic=allocated>0,unit=Number(x.unit)||0,qty=Math.max(1,Number(x.qty)||1),shownUnit=Math.max(0,Math.round((unit-allocated/qty)*100)/100),wasUnit=hasAutomatic?Math.max(Number(x.originalUnit||0),unit):Number(x.originalUnit||unit),priceHtml='<div class="dew-line-price"><div>'+(wasUnit>shownUnit?'<del>'+money(wasUnit)+'</del>':'')+'<strong class="'+(hasAutomatic?'is-discounted':'')+'">'+money(shownUnit)+'</strong><span>each</span></div>'+(hasAutomatic?'<small>'+esc(x.discountLabel||'Automatic discount')+' — Applied</small>':'')+'</div>';return '<div class="dew-line">'+(x.image?'<img src="'+esc(x.image)+'" alt="'+esc(x.name)+'">':'<div class="dew-line-placeholder">DEW</div>')+'<div class="dew-line-info"><b>'+esc(x.name)+'</b>'+priceHtml+'<div class="dew-qty"><button type="button" data-dew-minus="'+esc(x.key)+'" aria-label="Decrease quantity">−</button><span>'+qty+'</span><button type="button" data-dew-plus="'+esc(x.key)+'" aria-label="Increase quantity" '+(qty>=Number(x.max||0)?'disabled':'')+'>+</button></div></div><button class="dew-remove" type="button" data-dew-remove="'+esc(x.key)+'">Remove</button></div>';}).join('')||'<p class="dew-empty">Your cart is empty. Find something lovely for your routine.</p>';
  $('#'+ids.subtotal).textContent=money(o.subtotal);$('#'+ids.total).textContent=money(o.total);$('#'+ids.note).textContent=o.note||'';const checkout=$('#'+ids.checkout),enabled=o.checkoutEnabled!==false;if(checkout){checkout.style.opacity=enabled?'1':'.5';checkout.style.pointerEvents=enabled?'auto':'none';}}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-dew-minus],[data-dew-plus],[data-dew-remove]');if(!b)return;const key=b.dataset.dewMinus||b.dataset.dewPlus||b.dataset.dewRemove;if(b.hasAttribute('data-dew-remove')){config.onRemove?.(key);return;}if(b.hasAttribute('data-dew-minus')){config.onQuantity?.(key,-1);return;}if(!b.disabled)config.onAdd?.(key);});
- window.DewCartUI={markup,init,open,close,render};
+
+ function connect(options){
+  options=options||{};
+  const products=options.products||[],catalogs=options.catalogs||[],discounts=options.discounts||[],offer=options.offer||{};
+  const productFor=id=>products.find(p=>String(p.id)===String(id));
+  const resolve=key=>{
+   const bits=String(key).split('::'),p=productFor(bits[0]),v=bits[1]?(p?.variants||[]).find(x=>String(x.id)===bits[1]):null;
+   if(!p||(bits[1]&&!v))return null;
+   const unit=item=>Number(item?.salePrice)>0&&Number(item.salePrice)<Number(item.price)?Number(item.salePrice):Number(item?.price||0);
+   return {p,v,key,name:p.name+(v?' · '+Object.values(v.options||{}).join(' / '):''),unit:v?unit(v):unit(p),originalUnit:Number((v||p).price||0),max:Math.max(0,Number((v||p).stock||0)),image:v?.image||p.images?.[0]};
+  };
+  function calculate(lines,subtotal){
+   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),values=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value])),now=values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute,day=now.slice(0,10);
+   const live=d=>d.active!==false&&(!d.startsAt||now>=d.startsAt+'T'+(d.startTime||'00:00'))&&(!d.endsAt||now<=d.endsAt+'T'+(d.endTime||'23:59'));
+   const offerLive=offer.show!==false&&offer.active!==false&&(!offer.startDate||day>=offer.startDate)&&(!offer.endDate||day<=offer.endDate),selected=offerLive&&offer.type==='automatic'?discounts.find(d=>String(d.id)===String(offer.automaticDiscountId)&&d.method==='automatic'&&live(d)):null,d=selected||discounts.find(x=>x.method==='automatic'&&live(x)),lineDiscounts=lines.map(()=>0);
+   if(!d)return {amount:0,label:'',lineDiscounts};
+   let amount=0;
+   const hasCollection=(cid,id)=>catalogs.some(c=>String(c.id)===String(cid)&&(c.productIds||[]).map(String).includes(String(id)));
+   if(d.discountKind==='buy_x_get_y'){
+    const buyIds=(d.buyProductIds||[]).map(String),buyCids=(d.buyCollectionIds||[]).map(String),getIds=(d.getProductIds||[]).map(String),getQty=Math.max(1,Number(d.getQuantity||1)),buyOk=l=>(!buyIds.length&&!buyCids.length)||buyIds.includes(String(l.p.id))||buyCids.some(cid=>hasCollection(cid,l.p.id)),buys=lines.map((line,index)=>({line,index})).filter(x=>buyOk(x.line)).sort((a,b)=>Number(getIds.includes(String(a.line.p.id)))-Number(getIds.includes(String(b.line.p.id))));
+    const buyQty=buys.reduce((n,x)=>n+x.line.qty,0),buyAmount=buys.reduce((n,x)=>n+x.line.total,0),mode=d.buyMode||'quantity',reqQty=Math.max(1,Number(d.buyQuantity||1)),reqAmount=Number(d.buyAmount||0),rewardBuy=buys.reduce((n,x)=>n+(!getIds.length||getIds.includes(String(x.line.p.id))?x.line.qty:0),0),rewardOutside=lines.reduce((n,l)=>n+((!getIds.length||getIds.includes(String(l.p.id)))&&!buyOk(l)?l.qty:0),0),rewardQty=rewardBuy+rewardOutside,groups=mode==='amount'?Math.min(Math.floor(buyAmount/Math.max(1,reqAmount)),Math.floor(rewardQty/getQty)):Math.min(Math.floor((rewardBuy>0?buyQty+rewardOutside:buyQty)/(reqQty+getQty)),Math.floor(rewardQty/getQty));
+    if(groups>0){
+     const amountTarget=mode==='amount'?groups*reqAmount:0,slotsInit=mode==='amount'?null:groups*reqQty,consumed=new Map();let slots=slotsInit,counted=0;
+     for(const item of buys){let take=0;for(let i=0;i<item.line.qty;i++){if(mode==='amount'?counted>=amountTarget:slots<=0)break;take++;counted+=item.line.unit;if(mode!=='amount')slots--;}if(take)consumed.set(item.index,take);if(mode==='amount'?counted>=amountTarget:slots<=0)break;}
+     const rewards=lines.flatMap((line,index)=>{const qty=Math.max(0,line.qty-(consumed.get(index)||0));return (!getIds.length||getIds.includes(String(line.p.id)))?Array.from({length:qty},()=>({index,unit:line.unit})):[];}).sort((a,b)=>a.unit-b.unit);let remaining=Number(d.maxUsesPerOrder||0)>0?Math.min(groups*getQty,Number(d.maxUsesPerOrder)):groups*getQty;
+     for(const reward of rewards){if(remaining<=0)break;const v=d.getValue==='free'?reward.unit:d.getValue==='percentage'?reward.unit*Math.min(100,Number(d.getAmount||0))/100:Math.min(reward.unit,Number(d.getAmount||0));lineDiscounts[reward.index]+=v;amount+=v;remaining--;}
+    }
+   }else if(d.discountKind==='amount_off_products'){
+    const eligible=lines.map((line,index)=>({line,index})).filter(({line})=>d.scope!=='products'||(!d.productIds?.length&&!d.collectionIds?.length)||(d.productIds||[]).map(String).includes(String(line.p.id))||(d.collectionIds||[]).some(cid=>String(line.p.catalog)===String(cid)||hasCollection(cid,line.p.id))),base=eligible.reduce((n,x)=>n+x.line.total,0),kind=d.valueType||(d.type==='fixed'?'fixed':'percentage'),value=Math.max(0,Number(d.value||0));
+    amount=kind==='fixed'?Math.min(base,value):Math.round(base*Math.min(100,value)/100);if(base>0)for(const x of eligible)lineDiscounts[x.index]=amount*x.line.total/base;
+   }
+   amount=Math.min(subtotal,Math.round(amount*100)/100);
+   return {amount,label:d.title||d.code||'Automatic discount',lineDiscounts:lineDiscounts.map(v=>Math.round(v*100)/100)};
+  }
+  function refresh(){
+   if(!window.Cart)return;
+   const cart=Cart.get(),ids=Object.keys(cart),valid=ids.filter(key=>!!resolve(key));
+   ids.filter(key=>!valid.includes(key)).forEach(key=>delete cart[key]);
+   if(valid.length!==ids.length)Cart.set(cart);
+   const lines=valid.map(key=>{const x=resolve(key),qty=Math.max(0,Number(cart[key])||0);return {...x,qty,total:x.unit*qty};}),subtotal=lines.reduce((n,x)=>n+x.total,0),discount=calculate(lines,subtotal),total=Math.max(0,Math.round((subtotal-discount.amount)*100)/100);
+   render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:options.optimizeImage?options.optimizeImage(x.image):x.image,qty:x.qty,max:x.max,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label})),subtotal,total});
+  }
+  init({openSelector:options.openSelector,countSelector:options.countSelector,onOpen:refresh,onRemove:key=>{Cart.setQty(key,0);refresh();},onQuantity:(key,delta)=>{Cart.setQty(key,(Number(Cart.get()[key])||1)+delta);refresh();},onAdd:key=>{const x=resolve(key);if(x&&x.max>0){Cart.add(key,1,x.max);options.onAdd?.(x);}refresh();}});
+  refresh();
+  window.DewCartUI.refresh=refresh;
+  return {refresh};
+ }
+
+ window.DewCartUI={markup,init,open,close,render,connect,refresh:()=>{}};
 })();
