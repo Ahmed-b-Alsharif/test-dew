@@ -52,7 +52,7 @@
    ids.filter(key=>!valid.includes(key)).forEach(key=>delete cart[key]);
    if(valid.length!==ids.length)Cart.set(cart);
    const lines=valid.map(key=>{const x=resolve(key),qty=Math.max(0,Number(cart[key])||0);return {...x,qty,total:x.unit*qty};}),subtotal=lines.reduce((n,x)=>n+x.total,0),discount=calculate(lines,subtotal),total=Math.max(0,Math.round((subtotal-discount.amount)*100)/100);
-   render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:options.optimizeImage?options.optimizeImage(x.image):x.image,qty:x.qty,max:x.max,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label})),subtotal,total});
+   render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:x.image?(options.optimizeImage?options.optimizeImage(x.image):x.image):'',qty:x.qty,max:x.max,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label})),subtotal,total});
   }
   init({openSelector:options.openSelector,countSelector:options.countSelector,onOpen:refresh,onRemove:key=>{Cart.setQty(key,0);refresh();},onQuantity:(key,delta)=>{Cart.setQty(key,(Number(Cart.get()[key])||1)+delta);refresh();},onAdd:key=>{const x=resolve(key);if(x&&x.max>0){Cart.add(key,1,x.max);options.onAdd?.(x);}refresh();}});
   refresh();
