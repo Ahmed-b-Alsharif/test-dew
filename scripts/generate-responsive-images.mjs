@@ -17,6 +17,7 @@ for (const entry of files) {
   for (const width of widths) {
     const output = path.join(outputRoot, entry.name.replace(/\.[^.]+$/, "") + "-" + width + ".webp");
     const result = await sharp(input, { failOn: "error" })
+      .keepMetadata()
       .resize({ width, withoutEnlargement: true, fit: "inside" })
       .webp({ quality: 94, effort: 5, alphaQuality: 100, smartSubsample: true })
       .toBuffer();
