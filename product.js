@@ -9,7 +9,7 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
 (async()=>{
  const root=$('#productApp');
  try{
-  const S=await(await fetch('products.json',{cache:'no-cache'})).json();try{const r=await fetch('https://dew-orders-api.aalshari.workers.dev/api/inventory',{cache:'no-store'}),j=await r.json();if(r.ok&&j.ok){const m=new Map(j.items.map(x=>[String(x.productId)+'::'+String(x.variantId||''),Number(x.stock)||0]));for(const p of S.products||[]){if(p.variants?.length){for(const v of p.variants){const k=String(p.id)+'::'+String(v.id);if(m.has(k))v.stock=m.get(k);}p.stock=p.variants.reduce((n,v)=>n+Math.max(0,Number(v.stock)||0),0);}else{const k=String(p.id)+'::';if(m.has(k))p.stock=m.get(k);}}}}catch(e){console.warn('Live inventory could not be refreshed; checkout will verify stock.',e)}
+  const S=await(await fetch('products.json',{cache:'no-cache'})).json();
   const params=new URLSearchParams(location.search),id=params.get('id');
   const pathParts=location.pathname.replace(/\/+$/,'').split('/').filter(Boolean);
   const pathHandle=pathParts.length&&pathParts[pathParts.length-1]!=='product.html'?decodeURIComponent(pathParts[pathParts.length-1]):'';
@@ -141,6 +141,44 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
     updateVariant();
   });
   $('#addProduct').onclick=()=>addToCart(false);$('#buyNow').onclick=()=>addToCart(true);$('#openCart').onclick=open;$('#closeCart').onclick=close;$('#scrim').onclick=close;renderCart();
+  // Refresh live stock after the product UI is visible; inventory latency must not delay page rendering.
+  (async()=>{
+    try{
+      const response=await fetch('https://dew-orders-api.aalshari.workers.dev/api/inventory',{cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok||!data.ok||!Array.isArray(data.items))return;
+      const liveStock=new Map(data.items.map(item=>[String(item.productId)+'::'+String(item.variantId||''),Math.max(0,Number(item.stock)||0)]));
+      for(const product of S.products||[]){
+        if(product.variants?.length){
+          for(const variant of product.variants){
+            const key=String(product.id)+'::'+String(variant.id);
+            if(liveStock.has(key))variant.stock=liveStock.get(key);
+          }
+          product.stock=product.variants.reduce((sum,variant)=>sum+Math.max(0,Number(variant.stock)||0),0);
+        }else{
+          const key=String(product.id)+'::';
+          if(liveStock.has(key))product.stock=liveStock.get(key);
+        }
+      }
+      if(hasMultipleVariantValues(p)){
+        updateVariant();
+      }else{
+        stock=selectedVariant?Number(selectedVariant.stock||0):(p.variants?.length?totalVariantStock:Number(p.stock||0));
+        if(selectedVariant&&p.variants?.length)stock=Number(selectedVariant.stock||0);
+        available=stock>0;
+        updateProductSchema();
+        $('#productSoldOutBadge').hidden=available;
+        $('#productStock').className='product-stock '+(available?'in-stock':'out-stock');
+        $('#productStock').innerHTML='<i></i>'+(available?(selectedVariant?'In stock · '+stock+' available':'In stock'):'Sold out');
+        qtyInput.max=Math.max(1,stock);
+        if(Number(qtyInput.value)>stock)qtyInput.value=Math.max(1,stock);
+        $('#addProduct').disabled=$('#buyNow').disabled=!available;
+      }
+      renderCart();
+    }catch(error){
+      console.warn('Live inventory refresh failed; checkout will verify stock.',error);
+    }
+  })();
   if(!document.querySelector('link[rel~="icon"]')){const icon=document.createElement('link');icon.rel='icon';icon.type='image/png';icon.href='favicon.png?v=20261118-product-page-fix-2';document.head.appendChild(icon);}
   if(![...document.scripts].some(script=>script.src.includes('storefront-ui.js'))){const storefrontUI=document.createElement('script');storefrontUI.src='storefront-ui.js?v=20261118-product-page-fix-2';document.body.appendChild(storefrontUI);}
  }catch(e){console.error(e);root.innerHTML='<main class="product-page"><h2>Could not load this product.</h2><p>Please refresh and try again.</p><a href="./#shop">Back to shop</a></main>';}
