@@ -163,7 +163,7 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
       if(hasMultipleVariantValues(p)){
         updateVariant();
       }else{
-        stock=selectedVariant?Number(selectedVariant.stock||0):(p.variants?.length?totalVariantStock:Number(p.stock||0));
+        stock=selectedVariant?Number(selectedVariant.stock||0):(p.variants?.length?p.variants.reduce((sum,variant)=>sum+Math.max(0,Number(variant.stock)||0),0):Number(p.stock||0));
         if(selectedVariant&&p.variants?.length)stock=Number(selectedVariant.stock||0);
         available=stock>0;
         updateProductSchema();
