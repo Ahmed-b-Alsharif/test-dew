@@ -3873,3 +3873,6 @@ html,body{color-scheme:only light!important}
  .dew-line-price>div>span{font-size:9px}
  .dew-line-price small{font-size:9px;overflow-wrap:anywhere}
 }
+
+/* Keep cart summary amounts in one clean, right-aligned column. */
+.dew-cart-summary{display:grid;gap:7px;margin-bottom:8px}.dew-cart-summary .dew-total{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}.dew-cart-summary .dew-total>b{min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
