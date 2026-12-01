@@ -6,7 +6,6 @@ const root = process.cwd();
 const imageRoot = path.join(root, "images");
 const supported = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const ignored = new Set([".git", "node_modules", "dist"]);
-const MAX_EDGE = 2200;
 
 async function walk(dir) {
   const out = [];
@@ -29,27 +28,21 @@ const report = [];
 for (const file of files) {
   const original = await fs.readFile(file);
   before += original.length;
-  const metadata = await sharp(original, { failOn: "error" }).metadata();
-  let pipeline = sharp(original, { failOn: "error" }).rotate();
-  if ((metadata.width || 0) > MAX_EDGE || (metadata.height || 0) > MAX_EDGE) {
-    pipeline = pipeline.resize({
-      width: MAX_EDGE,
-      height: MAX_EDGE,
-      fit: "inside",
-      withoutEnlargement: true
-    });
+  const ext = path.extname(file).toLowerCase();
+
+  // JPEGs are left byte-for-byte unchanged: re-encoding them would be lossy.
+  if (ext === ".jpg" || ext === ".jpeg") {
+    after += original.length;
+    skipped++;
+    continue;
   }
 
-  const ext = path.extname(file).toLowerCase();
-  let result;
-  if (ext === ".jpg" || ext === ".jpeg") {
-    result = await pipeline.jpeg({ quality: 88, mozjpeg: true, progressive: true }).toBuffer();
-  } else if (ext === ".webp") {
-    result = await pipeline.webp({ quality: 88, effort: 5 }).toBuffer();
-  } else {
-    // Keep PNG lossless; never quantize product colors or transparency.
-    result = await pipeline.png({ compressionLevel: 9, adaptiveFiltering: true, palette: false }).toBuffer();
-  }
+  // Preserve the decoded pixels, embedded colour profile and metadata.
+  // No rotation, resizing, colour conversion or lossy quantization is applied.
+  const pipeline = sharp(original, { failOn: "error" }).keepMetadata();
+  const result = ext === ".webp"
+    ? await pipeline.webp({ lossless: true, effort: 6 }).toBuffer()
+    : await pipeline.png({ compressionLevel: 9, adaptiveFiltering: true, palette: false }).toBuffer();
 
   if (result.length < original.length) {
     await fs.writeFile(file, result);
@@ -70,11 +63,14 @@ for (const file of files) {
 console.log(JSON.stringify({
   imageFilesScanned: files.length,
   filesReduced: optimized,
-  filesUnchangedBecauseAlreadySmaller: skipped,
+  filesUnchanged: skipped,
   totalBeforeMB: Number((before / 1024 / 1024).toFixed(2)),
   totalAfterMB: Number((after / 1024 / 1024).toFixed(2)),
   totalSavedMB: Number(((before - after) / 1024 / 1024).toFixed(2)),
   imagePathsAndExtensionsPreserved: true,
-  pngCompression: "lossless",
+  jpegPolicy: "unchanged byte-for-byte",
+  pngPolicy: "lossless pixel-preserving compression",
+  webpPolicy: "lossless pixel-preserving recompression",
+  metadata: "preserved; no EXIF rotation or resizing",
   report
 }, null, 2));
