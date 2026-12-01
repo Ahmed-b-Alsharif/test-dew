@@ -13,7 +13,12 @@
  $('#'+ids.subtotal).textContent=money(o.subtotal);$('#'+ids.total).textContent=money(o.total);$('#'+ids.note).textContent=o.note||'';const checkout=$('#'+ids.checkout),enabled=o.checkoutEnabled!==false;if(checkout){checkout.style.opacity=enabled?'1':'.5';checkout.style.pointerEvents=enabled?'auto':'none';}}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-dew-minus],[data-dew-plus],[data-dew-remove]');if(!b)return;const key=b.dataset.dewMinus||b.dataset.dewPlus||b.dataset.dewRemove;if(b.hasAttribute('data-dew-remove')){config.onRemove?.(key);return;}if(b.hasAttribute('data-dew-minus')){config.onQuantity?.(key,-1);return;}if(!b.disabled)config.onAdd?.(key);});
 
+ function mount(){
+  if($('#'+ids.drawer)&&$('#'+ids.scrim))return;
+  document.body.insertAdjacentHTML('beforeend',markup());
+ }
  function connect(options){
+  mount();
   options=options||{};
   const products=options.products||[],catalogs=options.catalogs||[],discounts=options.discounts||[],offer=options.offer||{};
   const productFor=id=>products.find(p=>String(p.id)===String(id));
