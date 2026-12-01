@@ -111,7 +111,7 @@ function automaticCartDiscount(cartLines,subtotal){
 }
 function renderCart(){
  const c=Cart.get(),ids=Object.keys(c),valid=ids.filter(id=>!!cartProduct(id));ids.filter(id=>!valid.includes(id)).forEach(id=>delete c[id]);if(ids.length!==valid.length)Cart.set(c);
- const lines=valid.map(id=>{const x=cartProduct(id);if(!x)return null;const qty=Math.max(0,Number(c[id])||0);return {...x,qty,total:x.unit*qty};}).filter(Boolean),subtotal=lines.reduce((n,x)=>n+x.total,0),discount=automaticCartDiscount(lines,subtotal),total=Math.max(0,Math.round((subtotal-discount.amount)*100)/100),minimum=Number(S.settings.minOrder||0);
- DewCartUI.render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:x.p.images?.[0]?optimizedImage(x.p.images[0],240):'',qty:x.qty,max:x.stock,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label})),subtotal,total,note:subtotal>=minimum&&valid.length?'Delivery calculated at checkout':'Minimum order: '+money(minimum),checkoutEnabled:subtotal>=minimum&&valid.length>0});
+ const lines=valid.map(id=>{const x=cartProduct(id);if(!x)return null;const qty=Math.max(0,Number(c[id])||0);return {...x,qty,total:x.unit*qty};}).filter(Boolean),subtotal=lines.reduce((n,x)=>n+x.total,0),discount=automaticCartDiscount(lines,subtotal),total=Math.max(0,Math.round((subtotal-discount.amount)*100)/100);
+ DewCartUI.render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:x.p.images?.[0]?optimizedImage(x.p.images[0],240):'',qty:x.qty,max:x.stock,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label})),subtotal,total});
 }
 }boot();
