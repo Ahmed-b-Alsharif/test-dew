@@ -3859,3 +3859,17 @@ html,body{color-scheme:only light!important}
 .abandoned-cart-delete{margin-left:auto!important;background:#fff!important;border:1px solid #e6c9c5!important;color:#a33d34!important}
 @media(max-width:900px){.abandoned-cart-list{grid-template-columns:1fr}}
 @media(max-width:600px){.abandoned-cart-card{padding:13px}.abandoned-cart-actions select{flex:1;max-width:none}.abandoned-cart-actions .btn{min-height:36px}.abandoned-cart-meta{gap:6px 12px}}
+
+/* Shared cart price layout: original and reduced prices stay side by side on every screen. */
+.dew-line-price>div{display:flex;align-items:baseline;justify-content:flex-start;flex-wrap:nowrap;gap:7px;min-width:0;white-space:nowrap}
+.dew-line-price del{color:#858d86;font-size:12px;font-weight:400;white-space:nowrap}
+.dew-line-price strong.is-discounted{color:#c62828;font-size:15px;font-weight:750;white-space:nowrap}
+.dew-line-price>div>span{font-size:10px;color:#737b75;white-space:nowrap}
+.dew-line-price small{display:block;margin-top:3px;font-size:10px;line-height:1.3;color:#c62828;font-weight:700}
+@media(max-width:760px){
+ .dew-line-price>div{gap:5px}
+ .dew-line-price del{font-size:11px}
+ .dew-line-price strong.is-discounted{font-size:14px}
+ .dew-line-price>div>span{font-size:9px}
+ .dew-line-price small{font-size:9px;overflow-wrap:anywhere}
+}
