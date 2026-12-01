@@ -1,0 +1,49 @@
+name: Optimize Dew image assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dew-image-optimization
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: performance/optimize-product-images
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install image optimizer
+        run: npm install --no-save sharp
+
+      - name: Compress existing images without changing paths
+        run: node scripts/optimize-images.mjs
+
+      - name: Open review pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: performance/optimized-image-assets
+          delete-branch: true
+          commit-message: "Optimize existing image assets"
+          title: "Optimize product image loading without changing URLs"
+          body: |
+            This pull request recompresses existing image assets while preserving every image path and extension.
+
+            - JPEG and WebP files are recompressed only when the result is smaller.
+            - PNG files use lossless compression only.
+            - Oversized images are constrained to a maximum 2200px edge without upscaling.
+            - No product data, image references, SEO content, or website URLs are changed.
+            - Review image appearance and the workflow summary before merging.
