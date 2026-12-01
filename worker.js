@@ -272,6 +272,7 @@ async function trackAnalytics(request,env){
  }
  if(event==="heartbeat")return json({ok:true});
  if(!["cart","checkout"].includes(event))return json({ok:false,error:"Unsupported tracking event."},400);
+ if(event==="cart")return json({ok:true});
  const rawCart=body.cart&&typeof body.cart==="object"&&!Array.isArray(body.cart)?body.cart:{};
  const entries=Object.entries(rawCart).slice(0,40);
  const catalogue=await getProducts(env),products=(catalogue.products||[]).filter(p=>p.visible);
@@ -292,6 +293,7 @@ async function trackAnalytics(request,env){
  }
  const name=event==="checkout"?String(body.customerName||"").trim().slice(0,80):"";
  const phone=event==="checkout"?String(body.customerPhone||"").replace(/\D/g,"").slice(0,15):"";
+ if(!name||! /^(?:0|20)?1[0125][0-9]{8}$/.test(phone))return json({ok:true});
  await env.DB.prepare("INSERT INTO dew_carts (cart_id,visitor_id,items_json,cart_value,customer_name,customer_phone,checkout_started,status,first_seen,last_activity) VALUES (?,?,?,?,?,?,?, 'active',?,?) ON CONFLICT(cart_id) DO UPDATE SET items_json=excluded.items_json,cart_value=excluded.cart_value,customer_name=CASE WHEN excluded.customer_name<>'' THEN excluded.customer_name ELSE dew_carts.customer_name END,customer_phone=CASE WHEN excluded.customer_phone<>'' THEN excluded.customer_phone ELSE dew_carts.customer_phone END,checkout_started=MAX(dew_carts.checkout_started,excluded.checkout_started),status='active',last_activity=excluded.last_activity").bind(cartId,visitorId,JSON.stringify(items),cartValue,name,phone,event==="checkout"?1:0,now,now).run();
  return json({ok:true});
 }
@@ -300,6 +302,8 @@ async function getAdminAnalytics(request,env){
  await ensureAnalyticsTables(env);
  const now=Date.now(),todayParts=cairoNowParts(),today=todayParts.year+"-"+todayParts.month+"-"+todayParts.day;
  const stale=now-30*60*1000,liveCutoff=now-5*60*1000,seriesStart=now-13*86400000;
+ await env.DB.prepare("DELETE FROM dew_cart_recovery WHERE cart_id IN (SELECT cart_id FROM dew_carts WHERE customer_name='' OR customer_phone='')").run();
+ await env.DB.prepare("DELETE FROM dew_carts WHERE customer_name='' OR customer_phone=''").run();
  await env.DB.prepare("UPDATE dew_carts SET status='abandoned' WHERE status='active' AND last_activity<?").bind(stale).run();
  const seriesStartDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(seriesStart));
  const [todayVisitors,liveVisitors,todayViews,series,carts]=await Promise.all([
@@ -307,11 +311,24 @@ async function getAdminAnalytics(request,env){
   env.DB.prepare("SELECT COUNT(*) AS count FROM dew_visitors WHERE last_seen>=?").bind(liveCutoff).first(),
   env.DB.prepare("SELECT COUNT(*) AS count FROM dew_page_views WHERE day=?").bind(today).first(),
   env.DB.prepare("SELECT day,COUNT(*) AS visitors FROM dew_visitor_days WHERE day>=? GROUP BY day ORDER BY day").bind(seriesStartDay).all(),
-  env.DB.prepare("SELECT cart_id,items_json,cart_value,customer_name,customer_phone,checkout_started,status,first_seen,last_activity FROM dew_carts WHERE status IN ('active','abandoned') AND last_activity>=? ORDER BY last_activity DESC LIMIT 100").bind(now-30*86400000).all()
+  env.DB.prepare("SELECT cart_id,items_json,cart_value,customer_name,customer_phone,checkout_started,status,first_seen,last_activity FROM dew_carts WHERE status IN ('active','abandoned') AND customer_name<>'' AND customer_phone<>'' AND last_activity>=? ORDER BY last_activity DESC LIMIT 100").bind(now-30*86400000).all()
  ]);
  const rows=(carts.results||[]).map(x=>({id:x.cart_id,items:(()=>{try{return JSON.parse(x.items_json)}catch{return []}})(),value:Number(x.cart_value)||0,customerName:x.customer_name||"",customerPhone:x.customer_phone||"",checkoutStarted:!!x.checkout_started,status:x.last_activity<stale?"abandoned":"active",firstSeen:x.first_seen,lastActivity:x.last_activity}));
  const active=rows.filter(x=>x.status==="active"),abandoned=rows.filter(x=>x.status==="abandoned");
  return adminJson(request,{ok:true,asOf:now,today:{visitors:Number(todayVisitors?.count||0),live:Number(liveVisitors?.count||0),pageViews:Number(todayViews?.count||0)},series:(series.results||[]).map(x=>({day:x.day,visitors:Number(x.visitors||0)})),carts:rows,summary:{activeCarts:active.length,abandonedCarts:abandoned.length,checkoutStarted:rows.filter(x=>x.checkoutStarted).length,abandonedValue:abandoned.reduce((n,x)=>n+x.value,0)}});
+}
+
+async function deleteAbandonedCart(request,env){
+ if(!await validAdminSession(request,env))return adminJson(request,{ok:false,error:"Unauthorized"},401);
+ let body={};try{body=await request.json()}catch{return adminJson(request,{ok:false,error:"Invalid cart deletion request."},400)}
+ const cartId=String(body.cartId||"").trim();
+ if(!validAnalyticsId(cartId))return adminJson(request,{ok:false,error:"Invalid cart."},400);
+ await ensureAnalyticsTables(env);
+ const cart=await env.DB.prepare("SELECT status FROM dew_carts WHERE cart_id=?").bind(cartId).first();
+ if(!cart||cart.status!=="abandoned")return adminJson(request,{ok:false,error:"This abandoned cart is no longer available."},404);
+ await env.DB.prepare("DELETE FROM dew_cart_recovery WHERE cart_id=?").bind(cartId).run();
+ await env.DB.prepare("DELETE FROM dew_carts WHERE cart_id=? AND status='abandoned'").bind(cartId).run();
+ return adminJson(request,{ok:true});
 }
 
 async function createCartRecovery(request,env){
@@ -558,6 +575,7 @@ export default {
       if(path==="/api/analytics/track"&&request.method==="POST")return await trackAnalytics(request,env);
       if(path==="/api/admin/analytics"&&request.method==="GET")return await getAdminAnalytics(request,env);
       if(path==="/api/admin/carts/recovery"&&request.method==="POST")return await createCartRecovery(request,env);
+      if(path==="/api/admin/carts"&&request.method==="DELETE")return await deleteAbandonedCart(request,env);
       if(path==="/api/cart/recover"&&request.method==="GET")return await getCartRecovery(request,env);
       if (path==="/api/inventory" && request.method==="GET") return await publicInventory(env);
       if (path==="/api/admin/inventory" && ["GET","PUT"].includes(request.method)) {
