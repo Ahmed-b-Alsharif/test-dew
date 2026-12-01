@@ -543,12 +543,12 @@
       "id": "0d5ccf6a",
       "name": "Dew Gloss 07",
       "shopifyHandle": "dew-gloss-07",
-      "seoTitle": "",
-      "seoDescription": "",
+      "seoTitle": "Dew Gloss 07 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 07 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "description": "",
+      "description": "Gloss 07 Lip Gloss adds a glossy finish to your lip look. Choose from the available shade or format options shown on the product page.",
       "howToUse": "",
       "tags": "",
       "images": [
@@ -604,6 +604,13 @@
           "sku": "",
           "barcode": ""
         }
+      ],
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 07 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري شكل العبوة المتاح على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 07 bright pink lip gloss tube beside a thick pink gloss swatch on an arm",
+        "Close-up of a glossy pink Dew Gloss 07 swatch on skin",
+        "Dew Gloss 07 pink lip gloss bottle held beside a matching pink swatch on an arm",
+        "Close-up of a single glossy pink Dew Gloss 07 swatch on an arm"
       ]
     },
     {
@@ -645,8 +652,13 @@
       "price": 550,
       "salePrice": 490,
       "stock": 2,
-      "seoTitle": "Fluffy Kashmir Pouch Set | Dew Egypt",
-      "seoDescription": "Shop the Fluffy Kashmir beauty gift set in Egypt with a pouch, body butter, lip balm and gloss. A cute makeup and skincare gift set for everyday use."
+      "seoTitle": "Fluffy Kashmir Beauty Gift Set | Dew Egypt",
+      "seoDescription": "Shop Dew Fluffy Kashmir Beauty Gift Set in Egypt for a beauty gift set with a pouch, body butter, lip balm and gloss. طقم هدايا ميكب وعناية.",
+      "descriptionAr": "طقم Fluffy Kashmir هدية لطيفة لمحبات الجمال، بيضم شنطة فرو ومعاها سبلاش 60 مل، زبدة جسم Orchid بحجم 30 مل، مرطب Macaron وملمع شفاه Strawberry. مناسب للهدايا أو للسفر، وتقدري تختاري الريحة أو النكهة المتاحة بالتواصل معانا.",
+      "imageAltTexts": [
+        "Open pink Fluffy Kashmir pouch with Dew perfume spray, body butter, lip balm and lip gloss set",
+        "Pink Fluffy Kashmir beauty pouch displayed with Dew perfume spray, body butter and macaron lip balm"
+      ]
     },
     {
       "id": "5302dec3",
@@ -689,7 +701,13 @@
       "salePrice": 310,
       "stock": 4,
       "seoTitle": "Fluffy Kashmir Beauty Pouch | Dew Egypt",
-      "seoDescription": "Shop a soft fluffy makeup and skincare pouch in Egypt. Keep your beauty essentials organised at home, in your handbag or while travelling."
+      "seoDescription": "Shop Dew Fluffy Kashmir Beauty Pouch in Egypt for a soft pouch for makeup and skincare essentials. شنطة ميكب.",
+      "descriptionAr": "شنطة Fluffy Kashmir خفيفة وسهلة الحمل، تقدري ترتبي فيها أساسيات المكياج والعناية بالبشرة وتحطيها في شنطتك أو تاخديها معاكي في السفر. المقاس: 7 × 15 × 8 سم.",
+      "imageAltTexts": [
+        "Pink Fluffy Kashmir beauty pouch shown from the front on a light background",
+        "Pink Fluffy Kashmir pouch photographed on a sandy beach beneath a striped umbrella",
+        "Pink Fluffy Kashmir beauty pouch displayed on a vanity table"
+      ]
     },
     {
       "id": "6590f759",
@@ -755,7 +773,15 @@
       ],
       "price": 200,
       "salePrice": 150,
-      "stock": 0
+      "stock": 0,
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Lip Gloss جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري اللون المتاح على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew lip gloss tubes arranged in a circle for a shade collection photo",
+        "Dew lip gloss applicator showing a warm rosy-brown gloss swatch",
+        "Single Dew lip gloss capsule tube with pink cap on a black-and-white background"
+      ],
+      "seoTitle": "Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف."
     },
     {
       "id": "02155935",
@@ -794,9 +820,13 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 01 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 01 in Egypt for a glossy lip finish and a touch of colour. Explore shade 01 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-01"
+      "seoTitle": "Dew Gloss 01 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 01 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "shopifyHandle": "dew-gloss-01",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 01 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري الدرجة المتاحة على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 01 rosy-red lip gloss in a pink-capped capsule tube on a black-and-white background"
+      ]
     },
     {
       "id": "53e00483",
@@ -835,8 +865,12 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 10 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 10 in Egypt for a glossy lip finish and a touch of colour. Explore shade 10 in Dew's everyday lip gloss range."
+      "seoTitle": "Dew Gloss 10 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 10 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 10 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري الدرجة المتاحة على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 10 coral lip gloss in a pink-capped capsule tube on a black-and-white background"
+      ]
     },
     {
       "id": "5f537094",
@@ -903,9 +937,15 @@
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "seoTitle": "Dew Gloss 09 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 09 in Egypt for a glossy lip finish and a touch of colour. Explore shade 09 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-09"
+      "seoTitle": "Dew Gloss 09 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 09 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "shopifyHandle": "dew-gloss-09",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 09 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري شكل العبوة المتاح على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 09 lip gloss product photo",
+        "Dew Gloss 09 warm red lip gloss in a pink-capped capsule tube on a black-and-white background",
+        "Dew Gloss 09 lip gloss product photo"
+      ]
     },
     {
       "id": "7aa07c64",
@@ -972,9 +1012,15 @@
       "price": 200,
       "salePrice": 150,
       "stock": 35,
-      "seoTitle": "Dew Gloss 06 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 06 in Egypt for a glossy lip finish and a touch of colour. Explore shade 06 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-06"
+      "seoTitle": "Dew Gloss 06 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 06 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "shopifyHandle": "dew-gloss-06",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 06 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري شكل العبوة المتاح على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 06 lip gloss product photo",
+        "Dew Gloss 06 warm bronze lip gloss in a pink-capped capsule tube on a black-and-white background",
+        "Dew Gloss 06 lip gloss product photo"
+      ]
     },
     {
       "id": "daaa60ff",
@@ -1041,9 +1087,16 @@
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "seoTitle": "Dew Gloss 05 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 05 in Egypt for a glossy lip finish and a touch of colour. Explore shade 05 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-05"
+      "seoTitle": "Dew Gloss 05 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 05 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "shopifyHandle": "dew-gloss-05",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 05 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري شكل العبوة المتاح على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 05 lip gloss product photo",
+        "Dew Gloss 05 bright red lip gloss in a pink-capped capsule tube on a black-and-white background",
+        "Dew Gloss 05 lip gloss product photo",
+        "Dew Gloss 05 lip gloss product photo"
+      ]
     },
     {
       "id": "9fd72a4a",
@@ -1082,8 +1135,12 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 04 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 04 in Egypt for a glossy lip finish and a touch of colour. Explore shade 04 in Dew's everyday lip gloss range."
+      "seoTitle": "Dew Gloss 04 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 04 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 04 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري الدرجة المتاحة على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 04 brown-toned lip gloss in a pink-capped capsule tube on a black-and-white background"
+      ]
     },
     {
       "id": "12724006",
@@ -1122,8 +1179,12 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 03 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 03 in Egypt for a glossy lip finish and a touch of colour. Explore shade 03 in Dew's everyday lip gloss range."
+      "seoTitle": "Dew Gloss 03 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 03 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 03 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري الدرجة المتاحة على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 03 brown-toned lip gloss in a pink-capped capsule tube on a black-and-white background"
+      ]
     },
     {
       "id": "97518fd3",
@@ -1162,8 +1223,12 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 02 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 02 in Egypt for a glossy lip finish and a touch of colour. Explore shade 02 in Dew's everyday lip gloss range."
+      "seoTitle": "Dew Gloss 02 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 02 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 02 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري الدرجة المتاحة على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 02 copper-toned lip gloss in a pink-capped capsule tube on a black-and-white background"
+      ]
     },
     {
       "id": "b2518901",
@@ -1230,9 +1295,15 @@
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "seoTitle": "Dew Gloss 00 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 00 in Egypt for a glossy lip finish and a touch of colour. Explore shade 00 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-00"
+      "seoTitle": "Dew Gloss 00 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Dew Gloss 00 Lip Gloss in Egypt for glossy shine and a touch of colour for lips. جلوس شفايف.",
+      "shopifyHandle": "dew-gloss-00",
+      "descriptionAr": "لو بتحبي اللمعة اللي تكمل لوكك، Dew Gloss 00 جلوس شفايف بيدي مظهر لامع ولمسة لون حلوة. استخدميه لوحده أو فوق لون الشفايف المفضل عندك، واختاري شكل العبوة المتاح على صفحة المنتج.",
+      "imageAltTexts": [
+        "Dew Gloss 00 lip gloss product photo",
+        "Dew Gloss 00 rosy lip gloss in a pink-capped capsule tube on a black-and-white background",
+        "Dew Gloss 00 lip gloss product photo"
+      ]
     },
     {
       "id": "95e54cca",
@@ -1298,7 +1369,13 @@
       "stock": 10,
       "shopifyHandle": "whitening-creamy-roll-on-deodorant",
       "seoTitle": "Whitening Roll-On Deodorant | Dew Egypt",
-      "seoDescription": "Shop Dew creamy roll-on deodorant in Egypt for everyday underarm care and a fresh scent. Available in women's and men's fragrance options."
+      "seoDescription": "Shop Dew Whitening Creamy Roll-On Deodorant in Egypt for creamy roll-on care for everyday underarm freshness. مزيل عرق رول أون.",
+      "descriptionAr": "Whitening Creamy Roll-On Deodorant مزيل عرق رول أون بتركيبة كريمية وريحة منعشة للعناية اليومية بمنطقة تحت الإبط. اختاري الريحة المناسبة ليكي من الاختيارات المتاحة على صفحة المنتج. ",
+      "imageAltTexts": [
+        "Dew roll-on deodorants in Dream, Frost and Sunset scents arranged on a wooden display",
+        "Three Dew roll-on deodorants in Sunset, Frost and Dream scents against a blue background",
+        "Dew Dream brightening roll-on deodorant 50 ml bottle on a wooden display"
+      ]
     },
     {
       "id": "95b42b11",
@@ -1340,7 +1417,13 @@
       "salePrice": 230,
       "stock": 5,
       "seoTitle": "Mini Lip Gloss Set 6 x 1.5ml | Dew Egypt",
-      "seoDescription": "Shop Dew's set of six mini lip glosses in Egypt. Six 1.5 ml glosses in assorted shades and scents, easy to carry and try different lip looks."
+      "seoDescription": "Shop Dew Mini Lip Gloss Set 6 x 1.5ml in Egypt for six scented mini glosses, 1.5 ml each. مجموعة جلوس شفايف.",
+      "descriptionAr": "ست ملمعات شفاه صغيرة، كل واحدة بحجم 1.5 مل، بألوان وروائح متنوعة تقدري تجربي بيها أكتر من لوك. حجمها العملي يخليها سهلة تتحط في الشنطة وتاخديها معاكي في أي وقت.",
+      "imageAltTexts": [
+        "Mini Dew lip gloss tubes in assorted shades arranged on a wooden surface",
+        "Close-up of assorted Dew lip gloss shades swatched on skin",
+        "Five Dew mini lip gloss tubes in different shades against a pink background"
+      ]
     },
     {
       "id": "757414b0",
@@ -1382,7 +1465,13 @@
       "stock": 50,
       "shopifyHandle": "lip-balm-candy",
       "seoTitle": "Candy Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Candy Lip Balm in Egypt for everyday lip care. This sweet candy-scented lip moisturizer helps lips feel soft. مرطب شفاه للاستخدام اليومي."
+      "seoDescription": "Shop Dew Candy Lip Balm in Egypt for everyday lip care with a candy scent. مرطب شفايف.",
+      "descriptionAr": "Lip Balm Candy مرطب شفايف للاستخدام اليومي، بيساعد شفايفك تفضل ناعمة ومريحة بريحة الكاندي. خليه في شنطتك وجدديه وقت ما تحتاجي لمسة ترطيب.",
+      "imageAltTexts": [
+        "Dew Candy lip balm stick displayed among colourful sweets",
+        "Dew Candy lip balm stick photographed upright against a blue sky",
+        "Open Dew macaron-style lip balm with the balm surface visible beside its mint-green lid"
+      ]
     },
     {
       "id": "af73e68b",
@@ -1422,7 +1511,15 @@
       ],
       "price": 550,
       "salePrice": 0,
-      "stock": 10
+      "stock": 10,
+      "descriptionAr": "باكدج Dew بيسمحلك تختاري المنتجات والاختيارات المتاحة وتجمعيها في مجموعة عناية تناسب احتياجاتك. راجعي الاختيارات الموجودة على صفحة المنتج قبل الإضافة للسلة.",
+      "imageAltTexts": [
+        "Dew Bundle product photo",
+        "Dew Bundle product photo",
+        "Dew Bundle selection with shower gel, moisturizer, lip balm and lip scrub displayed together"
+      ],
+      "seoTitle": "Dew Self-Care Bundle | Dew Egypt",
+      "seoDescription": "Shop Dew Self-Care Bundle in Egypt for a flexible self-care set with your chosen Dew favourites. باكدج عناية."
     },
     {
       "id": "b7b6c660",
@@ -1463,8 +1560,14 @@
       "salePrice": 200,
       "stock": 50,
       "shopifyHandle": "lipbalm-x3",
-      "seoTitle": "Lip Balm Set of 3 | Dew Skincare Egypt",
-      "seoDescription": "Shop a set of 3 Dew lip balms in Egypt and keep one wherever you need it. Everyday lip moisturizers in your favourite available flavours. مجموعة مرطب شفاه."
+      "seoTitle": "Lip Balm Set of 3 | Dew Egypt",
+      "seoDescription": "Shop Dew Lip Balm Set of 3 in Egypt for three lip balms in Strawberry, Coconut and Chocolate flavours. مجموعة 3 مرطبات شفايف.",
+      "descriptionAr": "مجموعة فيها 3 مرطبات شفايف بنكهات الفراولة وجوز الهند والشوكولاتة. اختاريها لو بتحبي يكون معاكي مرطب في الشنطة، جنب السرير، أو في أي مكان تحتاجي فيه لمسة ترطيب.",
+      "imageAltTexts": [
+        "Dew lip balm tubes in Strawberry, Coconut and Chocolate flavours arranged on a wooden surface",
+        "Three Dew lip balm sticks in Strawberry, Coconut and Chocolate flavours against a red textured background",
+        "Three Dew lip balm sticks in Strawberry, Coconut and Chocolate flavours arranged on tree bark"
+      ]
     },
     {
       "id": "561a22fa",
@@ -1505,7 +1608,12 @@
       "salePrice": 290,
       "stock": 4,
       "seoTitle": "Sunblock SPF 50+ 100ml | Dew Egypt",
-      "seoDescription": "Shop Dew Sunblock SPF 50+ 100ml in Egypt for daily sun protection. Apply before sun exposure and reapply regularly. واقي شمس SPF 50 للوجه والجسم."
+      "seoDescription": "Shop Dew Sunblock SPF 50+ 100ml in Egypt for daily SPF 50+ sun protection. واقي شمس SPF 50.",
+      "descriptionAr": "Sunblock SPF 50++ واقي شمس بمعامل حماية SPF 50+ للاستخدام اليومي. وزعيه بكمية مناسبة على البشرة قبل التعرض للشمس، وجددي الاستخدام بانتظام. الحجم: 100 ml.",
+      "imageAltTexts": [
+        "Dew SPF 50+ sunscreen 100 ml pump bottle",
+        "Dew SPF 50+ sunscreen 100 ml pump bottle"
+      ]
     },
     {
       "id": "1bd5e3ce",
@@ -1584,7 +1692,13 @@
       "stock": 40,
       "shopifyHandle": "cookie-lipbalm",
       "seoTitle": "Cookie Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Cookie Lip Balm in Egypt, available in chocolate, strawberry, candy and coconut flavours. A cute everyday lip moisturizer. مرطب شفاه."
+      "seoDescription": "Shop Dew Cookie Lip Balm in Egypt for four lip balm flavours: Chocolate, Strawberry, Candy and Coconut. مرطب شفايف.",
+      "descriptionAr": "مرطب شفايف Cookie LipBalm بتصميم كوكيز لطيف، متاح بنكهات الشوكولاتة والفراولة والكاندي وجوز الهند. اختاري النكهة اللي بتحبيها وخليه معاكي لترطيب الشفايف خلال اليوم.",
+      "imageAltTexts": [
+        "Dew macaron lip balm pots in Strawberry, Chocolate and Candy styles with fresh fruit and cocoa accents",
+        "Open Dew macaron lip balm pots showing the colourful balm inside",
+        "Hand holding an open mint-green Dew Macaron Candy lip balm with other colourful balm pots in the background"
+      ]
     },
     {
       "id": "d4ef44f1",
@@ -1625,8 +1739,14 @@
       "price": 110,
       "salePrice": 90,
       "stock": 10,
-      "seoTitle": "Micellar Water Makeup Remover 80ml | Dew",
-      "seoDescription": "Shop Dew Micellar Water in Egypt to remove makeup and everyday impurities. An easy cleansing step for your skincare routine. ماء ميسيلار ومزيل مكياج."
+      "seoTitle": "Micellar Water Makeup Remover 80ml | Dew Egypt",
+      "seoDescription": "Shop Dew Micellar Water Makeup Remover 80ml in Egypt for micellar water to help remove makeup and daily impurities. مياه ميسيلار لإزالة المكياج.",
+      "descriptionAr": "Micellar Water - Makeup remover مياه ميسيلار لإزالة المكياج وتنظيف البشرة من بقايا المكياج والشوائب اليومية. استخدميها بقطنة وامسحي البشرة برفق ضمن روتين التنظيف. الحجم: 80 ml.",
+      "imageAltTexts": [
+        "Two Dew Micellar Cleansing Water spray bottles displayed on a wooden slice",
+        "Dew Micellar Cleansing Water spray bottle photographed with a water splash",
+        "Two Dew Micellar Cleansing Water bottles arranged on a wooden surface"
+      ]
     },
     {
       "id": "58806ff3",
@@ -1666,8 +1786,13 @@
       "salePrice": 310,
       "stock": 1,
       "seoTitle": "Rosemary Shampoo & Conditioner Kit | Dew Egypt",
-      "seoDescription": "Shop the Dew Rosemary Hair Kit in Egypt with shampoo and conditioner for a simple wash-day routine. مجموعة شامبو وبلسم روزماري للعناية بالشعر.",
-      "shopifyHandle": "dew-hair-kit"
+      "seoDescription": "Shop Dew Rosemary Shampoo & Conditioner Kit in Egypt for a rosemary shampoo and conditioner duo for wash day. طقم شامبو وبلسم روزماري.",
+      "shopifyHandle": "dew-hair-kit",
+      "descriptionAr": "لو عايزة روتين شعر بسيط، طقم Dew بيجمع شامبو روزماري وبلسم روزماري في مجموعة واحدة. استخدمي الشامبو للتنظيف وبعده البلسم للعناية بالشعر وتسهيل التسريح.",
+      "imageAltTexts": [
+        "Dew Rosemary Shampoo and Conditioner pump bottles displayed together in a woven basket",
+        "Dew Rosemary Shampoo and Conditioner bottles arranged on dark hair in a lifestyle photo"
+      ]
     },
     {
       "id": "3744b4c0",
@@ -1708,7 +1833,12 @@
       "salePrice": 200,
       "stock": 5,
       "seoTitle": "Orchid Body Butter 192ml | Dew Egypt",
-      "seoDescription": "Shop Dew Orchid Body Butter 192ml in Egypt. Its rich creamy texture helps moisturise and soften skin with a delicate orchid-inspired scent. زبدة جسم."
+      "seoDescription": "Shop Dew Orchid Body Butter in Egypt for rich, creamy body moisturising for soft-feeling skin. زبدة جسم.",
+      "descriptionAr": "Orchid Body Butter زبدة جسم بملمس كريمي غني، بتساعد على ترطيب البشرة وتنعيمها بريحة الأوركيد. دلكيها على الجسم وقت ما تحبي تضيفي خطوة ترطيب واهتمام لروتينك. الحجم: 192 ml.",
+      "imageAltTexts": [
+        "Dew Orchid Body Butter tub held up in a skincare lifestyle photo",
+        "Close-up of Dew Orchid Body Butter tub held in front of the camera"
+      ]
     },
     {
       "id": "ab8882b2",
@@ -1749,7 +1879,12 @@
       "salePrice": 200,
       "stock": 9,
       "seoTitle": "Honey & Milk Body Butter 192ml | Dew",
-      "seoDescription": "Shop Dew Honey & Milk Body Butter 192ml in Egypt for moisturised, soft-feeling skin and a warm comforting scent. زبدة الجسم بالعسل واللبن."
+      "seoDescription": "Shop Dew Honey & Milk Body Butter in Egypt for rich, creamy body moisturising for soft-feeling skin. زبدة جسم.",
+      "descriptionAr": "Honey & Milk Body Butter زبدة جسم بملمس كريمي غني، بتساعد على ترطيب البشرة وتنعيمها بريحة العسل واللبن. دلكيها على الجسم وقت ما تحبي تضيفي خطوة ترطيب واهتمام لروتينك. الحجم: 192 ml.",
+      "imageAltTexts": [
+        "Dew Honey and Milk Body Butter tub held beside a smiling woman",
+        "Dew Honey and Milk Body Butter product photo"
+      ]
     },
     {
       "id": "928936b1",
@@ -1791,7 +1926,12 @@
       "stock": 4,
       "shopifyHandle": "rosemary-conditioner",
       "seoTitle": "Rosemary Conditioner | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Rosemary Conditioner in Egypt to moisturise hair and make it easier to detangle and manage. بلسم روزماري للشعر for your wash-day routine."
+      "seoDescription": "Shop Dew Rosemary Conditioner in Egypt for hair conditioning to help moisturise and detangle. بلسم روزماري.",
+      "descriptionAr": "Rosemary Conditioner بلسم روزماري بيساعد يرطب الشعر ويخليه أسهل في فك التشابك والتسريح. استخدميه بعد الشامبو ووزعيه على الشعر، ثم اشطفيه كويس. الحجم: 450 ml.",
+      "imageAltTexts": [
+        "Dew Rosemary Conditioner pump bottle held in a lifestyle photo",
+        "Close-up of Dew Rosemary Conditioner 450 ml bottle held in front of the camera"
+      ]
     },
     {
       "id": "6c043d33",
@@ -1832,7 +1972,12 @@
       "salePrice": 260,
       "stock": 2,
       "seoTitle": "Rosemary Shampoo | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Rosemary Shampoo in Egypt for a fresh-feeling cleanse. Pair with Dew Rosemary Conditioner for your hair routine. شامبو روزماري للشعر."
+      "seoDescription": "Shop Dew Rosemary Shampoo in Egypt for a fresh-feeling cleanse for hair and scalp. شامبو روزماري.",
+      "descriptionAr": "Rosemary Shampoo شامبو روزماري لتنظيف الشعر وفروة الرأس ضمن روتين الغسيل. استخدميه لتنظيف الشعر، وبعده كمّلي روتينك ببلسم روزماري. الحجم: 450 ml.",
+      "imageAltTexts": [
+        "Dew Rosemary Shampoo 450 ml pump bottle held in a lifestyle photo",
+        "Close-up of Dew Rosemary Shampoo 450 ml bottle held in front of the camera"
+      ]
     },
     {
       "id": "4ae993e5",
@@ -1873,7 +2018,12 @@
       "salePrice": 85,
       "stock": 20,
       "seoTitle": "Coconut Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Coconut Lip Balm in Egypt for everyday lip care and a creamy coconut scent. Helps lips feel soft and smooth. مرطب شفاه بجوز الهند."
+      "seoDescription": "Shop Dew Coconut Lip Balm in Egypt for everyday lip care with a coconut scent. مرطب شفايف.",
+      "descriptionAr": "Lip Balm Coconut مرطب شفايف للاستخدام اليومي، بيساعد شفايفك تفضل ناعمة ومريحة بريحة جوز الهند. خليه في شنطتك وجدديه وقت ما تحتاجي لمسة ترطيب.",
+      "imageAltTexts": [
+        "Dew Coconut lip balm tubes held together in a lifestyle photo",
+        "Dew Coconut lip balm tube held beside a woman's face"
+      ]
     },
     {
       "id": "3280bf12",
@@ -1896,7 +2046,13 @@
       "stock": 20,
       "shopifyHandle": "lip-balm-chocolate",
       "seoTitle": "Chocolate Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Chocolate Lip Balm in Egypt for everyday lip care with a chocolate-inspired scent. Keep lips feeling soft and cared for. مرطب شفاه بالشوكولاتة."
+      "seoDescription": "Shop Dew Chocolate Lip Balm in Egypt for everyday lip care with a chocolate scent. مرطب شفايف.",
+      "descriptionAr": "Lip Balm Chocolate مرطب شفايف للاستخدام اليومي، بيساعد شفايفك تفضل ناعمة ومريحة بريحة الشوكولاتة. خليه في شنطتك وجدديه وقت ما تحتاجي لمسة ترطيب.",
+      "imageAltTexts": [
+        "Dew Chocolate Lip Balm stick and tube held up together by a woman",
+        "Dew Chocolate Lip Balm stick displayed with chocolate pieces on a wooden surface",
+        "Dew Chocolate Lip Balm tube held beside a woman's face"
+      ]
     },
     {
       "id": "2aece5ff",
@@ -1938,7 +2094,12 @@
       "stock": 5,
       "shopifyHandle": "strawberry-shower-gel",
       "seoTitle": "Strawberry Shower Gel 480ml | Dew Egypt",
-      "seoDescription": "Shop Dew Strawberry Shower Gel 480ml in Egypt for a fruity, fresh-feeling daily cleanse. جل استحمام برائحة الفراولة للعناية اليومية بالجسم."
+      "seoDescription": "Shop Dew Strawberry Shower Gel in Egypt for daily body cleansing with a strawberry fragrance. شاور جل.",
+      "descriptionAr": "Strawberry Shower Gel شاور جل للتنظيف اليومي بريحة الفراولة، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Strawberry Shower Gel 480 ml held beside a woman in a skincare lifestyle photo",
+        "Close-up of Dew Strawberry Shower Gel 480 ml pump bottle held in a hand"
+      ]
     },
     {
       "id": "289d19e5",
@@ -1980,7 +2141,12 @@
       "stock": 0,
       "shopifyHandle": "tropical-shower-gel",
       "seoTitle": "Tropical Shower Gel 480ml | Dew Skincare",
-      "seoDescription": "Shop Dew Tropical Shower Gel 480ml in Egypt for a refreshing daily shower. Enjoy a bright tropical scent with your body wash routine. شاور جل."
+      "seoDescription": "Shop Dew Tropical Shower Gel in Egypt for daily body cleansing with a tropical fragrance. شاور جل.",
+      "descriptionAr": "Tropical Shower Gel شاور جل للتنظيف اليومي بريحة تروبيكال، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Tropical Shower Gel 480 ml held beside a woman in a skincare lifestyle photo",
+        "Close-up of Dew Tropical Shower Gel 480 ml pump bottle held in a hand"
+      ]
     },
     {
       "id": "b8b23b95",
@@ -2019,7 +2185,14 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "descriptionAr": "Sunshine Splash Shower Gel شاور جل للتنظيف اليومي بريحة Girl of Now، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Sunshine Splash Shower Gel 480 ml held beside a woman in a skincare lifestyle photo",
+        "Close-up of Dew Sunshine Splash Shower Gel 480 ml pump bottle held in a hand"
+      ],
+      "seoTitle": "Sunshine Splash Shower Gel 480ml | Dew Egypt",
+      "seoDescription": "Shop Dew Sunshine Splash Shower Gel in Egypt for daily body cleansing with a soft floral fragrance. شاور جل."
     },
     {
       "id": "c7793f18",
@@ -2060,7 +2233,12 @@
       "salePrice": 180,
       "stock": 5,
       "seoTitle": "Kiwi Shower Gel 480ml | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Kiwi Shower Gel 480ml in Egypt for a fresh-feeling daily cleanse with a bright kiwi scent. شاور جل كيوي للعناية بالجسم."
+      "seoDescription": "Shop Dew Kiwi Shower Gel in Egypt for daily body cleansing with a kiwi fragrance. شاور جل.",
+      "descriptionAr": "Kiwi Shower Gel شاور جل للتنظيف اليومي بريحة الكيوي، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Kiwi Frost Shower Gel 480 ml held beside a woman in a skincare lifestyle photo",
+        "Close-up of Dew Kiwi Frost Shower Gel 480 ml pump bottle held in a hand"
+      ]
     },
     {
       "id": "70424d62",
@@ -2099,7 +2277,14 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "descriptionAr": "Harmony Shower Gel شاور جل للتنظيف اليومي بريحة Dylan Blue، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Harmony pink shower gel 480 ml bottle held beside a woman",
+        "Dew Harmony pink shower gel 480 ml pump bottle held in a hand against a white cushioned background"
+      ],
+      "seoTitle": "Harmony Shower Gel 480ml | Dew Egypt",
+      "seoDescription": "Shop Dew Harmony Shower Gel in Egypt for daily body cleansing with a fresh fragrance. شاور جل."
     },
     {
       "id": "3aa54356",
@@ -2138,7 +2323,14 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "descriptionAr": "Freshly Squeezed Shower Gel شاور جل للتنظيف اليومي بريحة Y، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Freshly Squeezed green shower gel 480 ml bottle held beside a woman",
+        "Dew Freshly Squeezed green shower gel 480 ml pump bottle held in a hand against a white cushioned background"
+      ],
+      "seoTitle": "Freshly Squeezed Shower Gel 480ml | Dew Egypt",
+      "seoDescription": "Shop Dew Freshly Squeezed Shower Gel in Egypt for daily body cleansing with a fresh fragrance. شاور جل."
     },
     {
       "id": "7797d362",
@@ -2177,7 +2369,14 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "descriptionAr": "Fresh Mint Shower Gel شاور جل للتنظيف اليومي بريحة النعناع، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Fresh Mint blue shower gel 480 ml bottle held beside a woman",
+        "Dew Fresh Mint blue shower gel 480 ml pump bottle held in a hand against a white cushioned background"
+      ],
+      "seoTitle": "Fresh Mint Shower Gel 480ml | Dew Egypt",
+      "seoDescription": "Shop Dew Fresh Mint Shower Gel in Egypt for daily body cleansing with a mint fragrance. شاور جل."
     },
     {
       "id": "3a057abb",
@@ -2216,7 +2415,14 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "descriptionAr": "Fresh Breeze Shower Gel شاور جل للتنظيف اليومي بريحة Stronger With You، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Fresh Breeze pink shower gel 480 ml bottle held beside a woman",
+        "Dew Fresh Breeze pink shower gel 480 ml pump bottle held in a hand against a white cushioned background"
+      ],
+      "seoTitle": "Fresh Breeze Shower Gel 480ml | Dew Egypt",
+      "seoDescription": "Shop Dew Fresh Breeze Shower Gel in Egypt for daily body cleansing with a warm fragrance. شاور جل."
     },
     {
       "id": "44ce24bf",
@@ -2255,7 +2461,14 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "descriptionAr": "Crystal Waves Shower Gel شاور جل للتنظيف اليومي بريحة Gentleman، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Crystal Waves shower gel bottle held beside a woman in a lifestyle photo",
+        "Dew Crystal Waves shower gel pump bottle held upright in a hand against a white cushioned background"
+      ],
+      "seoTitle": "Crystal Waves Shower Gel 480ml | Dew Egypt",
+      "seoDescription": "Shop Dew Crystal Waves Shower Gel in Egypt for daily body cleansing with a clean, fresh fragrance. شاور جل."
     },
     {
       "id": "24ce557b",
@@ -2296,7 +2509,12 @@
       "salePrice": 180,
       "stock": 0,
       "seoTitle": "Coconut Shower Gel 480ml | Dew Egypt",
-      "seoDescription": "Shop Dew Coconut Shower Gel 480ml in Egypt for a daily cleanse with a creamy coconut scent. شاور جل جوز الهند للعناية بالجسم."
+      "seoDescription": "Shop Dew Coconut Shower Gel in Egypt for daily body cleansing with a coconut fragrance. شاور جل.",
+      "descriptionAr": "Coconut Shower Gel شاور جل للتنظيف اليومي بريحة جوز الهند، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew Coconut Dreams shower gel being dispensed from its pump bottle into an open palm",
+        "Dew Coconut Dreams shower gel 480 ml pump bottle held upright in a hand against a white cushioned background"
+      ]
     },
     {
       "id": "484027a5",
@@ -2337,7 +2555,12 @@
       "salePrice": 170,
       "stock": 3,
       "seoTitle": "Vanilla Moisturizer Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Vanilla Moisturizer Cream 150ml in Egypt to moisturise and soften skin with a warm vanilla scent. كريم مرطب للجسم برائحة الفانيليا."
+      "seoDescription": "Shop Dew Vanilla Moisturizer Cream in Egypt for daily body moisturising with a vanilla scent. مرطب جسم.",
+      "descriptionAr": "Vanilla Moisturizer Cream مرطب جسم بيساعد يحافظ على إحساس البشرة بالنعومة والترطيب بريحة الفانيليا. استخدميه بعد الشاور أو وقت ما تحسي إن بشرتك محتاجة ترطيب. الحجم: 150 ml.",
+      "imageAltTexts": [
+        "Dew Vanilla Moisturizer Cream 150 ml jar held close to the camera",
+        "Close-up of Dew Vanilla Moisturizer Cream 150 ml jar held in a hand"
+      ]
     },
     {
       "id": "c7609040",
@@ -2378,7 +2601,12 @@
       "salePrice": 170,
       "stock": 7,
       "seoTitle": "Sunshine Splash Moisturizer 150ml | Dew",
-      "seoDescription": "Shop Dew Sunshine Splash Moisturizer Cream 150ml in Egypt for soft, moisturised-feeling skin and a lovely fresh fragrance. كريم مرطب للجسم."
+      "seoDescription": "Shop Dew Sunshine Splash Moisturizer Cream in Egypt for daily body moisturising with a soft floral scent. مرطب جسم.",
+      "descriptionAr": "Sunshine Splash Moisturizer Cream مرطب جسم بيساعد يحافظ على إحساس البشرة بالنعومة والترطيب بريحة Girl of Now. استخدميه بعد الشاور أو وقت ما تحسي إن بشرتك محتاجة ترطيب. الحجم: 150 ml.",
+      "imageAltTexts": [
+        "Dew Sunshine Splash Moisturizer Cream jar held open beside a woman's face to show the white cream",
+        "A finger dipping into an open Dew Sunshine Splash Moisturizer Cream jar"
+      ]
     },
     {
       "id": "76232b17",
@@ -2419,7 +2647,12 @@
       "salePrice": 170,
       "stock": 1,
       "seoTitle": "Harmony Moisturizer Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Harmony Moisturizer Cream 150ml in Egypt for everyday body moisturising and a fresh Tulip fragrance. كريم ترطيب للجسم."
+      "seoDescription": "Shop Dew Harmony Moisturizer Cream in Egypt for daily body moisturising with a floral scent. مرطب جسم.",
+      "descriptionAr": "Harmony Moisturizer Cream مرطب جسم بيساعد يحافظ على إحساس البشرة بالنعومة والترطيب بريحة التوليب. استخدميه بعد الشاور أو وقت ما تحسي إن بشرتك محتاجة ترطيب. الحجم: 150 ml.",
+      "imageAltTexts": [
+        "Dew Harmony Moisturizer Cream jar held beside a woman with a streak of cream applied to her forearm",
+        "Dew Harmony Moisturizer Cream jar beside a visible moisturizer swatch on an arm"
+      ]
     },
     {
       "id": "9af52287",
@@ -2460,7 +2693,12 @@
       "salePrice": 180,
       "stock": 5,
       "seoTitle": "Sunshine Splash Foot Cream 150ml | Dew",
-      "seoDescription": "Shop Dew Sunshine Splash Foot Cream 150ml in Egypt to moisturise dry-feeling feet and soften rough areas. كريم ترطيب القدمين."
+      "seoDescription": "Shop Dew Sunshine Splash Foot Cream in Egypt for moisturising care for dry-feeling feet. كريم قدمين.",
+      "descriptionAr": "Sunshine Splash Foot Cream كريم للقدمين بيساعد يرطب الجلد الجاف وينعّم المناطق الخشنة بريحة Girl of Now. دلكي كمية مناسبة على القدمين النضاف والجافين. الحجم: 150 ml.",
+      "imageAltTexts": [
+        "Dew Sunshine Splash Foot Cream 150 ml jar held above a denim outfit",
+        "Dew Sunshine Splash Foot Cream 150 ml jar held beside a woman's face"
+      ]
     },
     {
       "id": "3ffd74ff",
@@ -2502,7 +2740,12 @@
       "stock": 0,
       "shopifyHandle": "fresh-mint-foot-cream",
       "seoTitle": "Fresh Mint Foot Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Fresh Mint Foot Cream 150ml in Egypt to moisturise dry feet and soften rough areas with a refreshing mint scent. كريم قدمين بالنعناع."
+      "seoDescription": "Shop Dew Fresh Mint Foot Cream in Egypt for moisturising care for dry-feeling feet. كريم قدمين.",
+      "descriptionAr": "Fresh Mint Foot Cream كريم للقدمين بيساعد يرطب الجلد الجاف وينعّم المناطق الخشنة بريحة النعناع. دلكي كمية مناسبة على القدمين النضاف والجافين. الحجم: 150 ml.",
+      "imageAltTexts": [
+        "Dew Fresh Mint Foot Cream 150 ml jar held in both hands above a denim outfit",
+        "Dew Fresh Mint Foot Cream 150 ml jar held in front of a woman's face"
+      ]
     },
     {
       "id": "0424f67a",
@@ -2543,7 +2786,12 @@
       "salePrice": 110,
       "stock": 10,
       "seoTitle": "Cherry Kiss Red Cheek & Lip Tint | Dew",
-      "seoDescription": "Shop Dew Cherry Kiss red cheek and lip tint in Egypt for an easy pop of colour on lips and cheeks. تنت خدود وشفايف باللون الأحمر."
+      "seoDescription": "Shop Dew Cherry Kiss Cheeks and Lips Tint (Red) in Egypt for easy colour for cheeks and lips in one makeup step. تنت خدود وشفايف.",
+      "descriptionAr": "Cherry Kiss Cheeks and Lips Tint (Red) تنت للخدود والشفايف بيدي لمسة لون أحمر سهلة وحلوة. حطي كمية صغيرة وادمجيها كويس، وزوّدي اللون تدريجيًا لحد ما توصلي للدرجة اللي بتحبيها.",
+      "imageAltTexts": [
+        "Dew Cherry Kiss red cheek and lip tint with four red-pink swatches on a forearm",
+        "Dew Cherry Kiss red cheek and lip tint bottle held beside a woman's face"
+      ]
     },
     {
       "id": "950127fe",
@@ -2585,7 +2833,12 @@
       "stock": 5,
       "shopifyHandle": "apricots-lip-scrub",
       "seoTitle": "Apricot Lip Scrub 20ml | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Apricot Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm for a soft, smooth feel. مقشر شفاه بالمشمش."
+      "seoDescription": "Shop Dew Apricots Lip Scrub in Egypt for a gentle exfoliating step for dry, flaky lips. مقشر شفايف.",
+      "descriptionAr": "Apricots Lip Scrub مقشر شفايف بيساعد يخلّص الشفايف من الجلد الجاف والمتقشر بلطف، ويسيبلها ملمس أنعم بريحة المشمش. دلكي كمية صغيرة برفق على الشفايف واغسليها، وبعدها استخدمي مرطب شفايف. الحجم: 20 ml.",
+      "imageAltTexts": [
+        "Dew Apricots Lip Scrub 20 ml jar held beside the lips with scrub on a fingertip",
+        "Dew Apricots Lip Scrub 20 ml jar held beside a smiling woman's face"
+      ]
     },
     {
       "id": "c2b4ce28",
@@ -2626,7 +2879,12 @@
       "salePrice": 80,
       "stock": 5,
       "seoTitle": "Strawberry Lip Scrub 20ml | Dew Egypt",
-      "seoDescription": "Shop Dew Strawberry Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm for a smooth feel. مقشر شفاه بالفراولة."
+      "seoDescription": "Shop Dew Strawberry Lip Scrub in Egypt for a gentle exfoliating step for dry, flaky lips. مقشر شفايف.",
+      "descriptionAr": "Strawberry Lip Scrub مقشر شفايف بيساعد يخلّص الشفايف من الجلد الجاف والمتقشر بلطف، ويسيبلها ملمس أنعم بريحة الفراولة. دلكي كمية صغيرة برفق على الشفايف واغسليها، وبعدها استخدمي مرطب شفايف. الحجم: 20 ml.",
+      "imageAltTexts": [
+        "Dew Strawberry Lip Scrub 20 ml shown open while being applied to the lips",
+        "Dew Strawberry Lip Scrub 20 ml jar held while applying lip scrub"
+      ]
     },
     {
       "id": "dbb95a5d",
@@ -2667,7 +2925,12 @@
       "salePrice": 80,
       "stock": 10,
       "seoTitle": "Vanilla Lip Scrub 20ml | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Vanilla Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm for a soft finish. مقشر شفاه بالفانيليا."
+      "seoDescription": "Shop Dew Vanilla Lip Scrub in Egypt for a gentle exfoliating step for dry, flaky lips. مقشر شفايف.",
+      "descriptionAr": "Vanilla Lip Scrub مقشر شفايف بيساعد يخلّص الشفايف من الجلد الجاف والمتقشر بلطف، ويسيبلها ملمس أنعم بريحة الفانيليا. دلكي كمية صغيرة برفق على الشفايف واغسليها، وبعدها استخدمي مرطب شفايف. الحجم: 20 ml.",
+      "imageAltTexts": [
+        "Dew Vanilla Lip Scrub 20 ml jar held close to the lips",
+        "Dew Vanilla Lip Scrub 20 ml jar displayed in a woman's hand"
+      ]
     },
     {
       "id": "5082f6d9",
@@ -2690,7 +2953,13 @@
       "stock": 20,
       "shopifyHandle": "lip-balm-strawberry",
       "seoTitle": "Strawberry Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Strawberry Lip Balm in Egypt for everyday lip care and a fruity strawberry scent. Helps lips feel soft and moisturised. مرطب شفاه بالفراولة."
+      "seoDescription": "Shop Dew Strawberry Lip Balm in Egypt for everyday lip care with a strawberry scent. مرطب شفايف.",
+      "descriptionAr": "Lip Balm Strawberry مرطب شفايف للاستخدام اليومي، بيساعد شفايفك تفضل ناعمة ومريحة بريحة الفراولة. خليه في شنطتك وجدديه وقت ما تحتاجي لمسة ترطيب.",
+      "imageAltTexts": [
+        "Dew Candy lip balm stick displayed among colourful sweets",
+        "Dew Strawberry, Coconut and Chocolate lip balm tubes arranged on tree bark",
+        "Three Dew lip balm tubes in Strawberry, Coconut and Chocolate flavours on a red background"
+      ]
     },
     {
       "id": "2cc19e9e",
@@ -2731,7 +3000,12 @@
       "salePrice": 110,
       "stock": 20,
       "seoTitle": "Pink Love Cheek & Lip Tint | Dew Egypt",
-      "seoDescription": "Shop Dew Pink Love cheek and lip tint in Egypt for a soft pink touch of colour. Blend onto cheeks and lips for a fresh makeup look. تنت خدود وشفايف."
+      "seoDescription": "Shop Dew Pink Love Cheeks and Lips Tint in Egypt for easy colour for cheeks and lips in one makeup step. تنت خدود وشفايف.",
+      "descriptionAr": "Pink Love Cheeks and Lips Tint تنت للخدود والشفايف بيدي لمسة لون وردية سهلة وحلوة. حطي كمية صغيرة وادمجيها كويس، وزوّدي اللون تدريجيًا لحد ما توصلي للدرجة اللي بتحبيها.",
+      "imageAltTexts": [
+        "Dew Pink Love cheek and lip tint swatches shown on an arm beside the product",
+        "Dew Pink Love cheek and lip tint held beside a woman's cheek"
+      ]
     },
     {
       "id": "3c5c256b",
@@ -2773,7 +3047,12 @@
       "stock": 0,
       "shopifyHandle": "coconut-dreams-moisturizer-cream",
       "seoTitle": "Coconut Dreams Moisturizer 150ml | Dew",
-      "seoDescription": "Shop Dew Coconut Dreams Moisturizer Cream 150ml in Egypt to moisturise and soften skin with a coconut scent. كريم مرطب للجسم بجوز الهند."
+      "seoDescription": "Shop Dew Coconut Dreams Moisturizer Cream in Egypt for daily body moisturising with a coconut scent. مرطب جسم.",
+      "descriptionAr": "Coconut Dreams Moisturizer Cream مرطب جسم بيساعد يحافظ على إحساس البشرة بالنعومة والترطيب بريحة جوز الهند. استخدميه بعد الشاور أو وقت ما تحسي إن بشرتك محتاجة ترطيب. الحجم: 150 ml.",
+      "imageAltTexts": [
+        "Dew Coconut Dreams Moisturizer Cream 150 ml jar held beside a woman's face",
+        "Close-up of Dew Coconut Dreams Moisturizer Cream 150 ml jar held in a hand"
+      ]
     },
     {
       "id": "3cf25ab8",
@@ -2814,7 +3093,12 @@
       "salePrice": 80,
       "stock": 10,
       "seoTitle": "Coconut Dream Lip Scrub 20ml | Dew Egypt",
-      "seoDescription": "Shop Dew Coconut Dream Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm. مقشر شفاه بجوز الهند."
+      "seoDescription": "Shop Dew Coconut Dream Lip Scrub in Egypt for a gentle exfoliating step for dry, flaky lips. مقشر شفايف.",
+      "descriptionAr": "Coconut Dream Lip Scrub مقشر شفايف بيساعد يخلّص الشفايف من الجلد الجاف والمتقشر بلطف، ويسيبلها ملمس أنعم بريحة جوز الهند. دلكي كمية صغيرة برفق على الشفايف واغسليها، وبعدها استخدمي مرطب شفايف. الحجم: 20 ml.",
+      "imageAltTexts": [
+        "Dew Coconut Dreams Lip Scrub 20 ml jar held close to the lips",
+        "Dew Coconut Dreams Lip Scrub 20 ml jar displayed beside a woman's face"
+      ]
     },
     {
       "id": "e2a1f39f",
@@ -2855,7 +3139,12 @@
       "salePrice": 180,
       "stock": 5,
       "seoTitle": "Fresh Breeze Foot Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Fresh Breeze Foot Cream 150ml in Egypt to moisturise dry-feeling feet and soften rough areas. كريم ترطيب القدمين."
+      "seoDescription": "Shop Dew Fresh Breeze Foot Cream in Egypt for moisturising care for dry-feeling feet. كريم قدمين.",
+      "descriptionAr": "Fresh Breeze Foot Cream كريم للقدمين بيساعد يرطب الجلد الجاف وينعّم المناطق الخشنة بريحة Stronger With You. دلكي كمية مناسبة على القدمين النضاف والجافين. الحجم: 150 ml.",
+      "imageAltTexts": [
+        "Dew Fresh Breeze Foot Cream 150 ml jar held open to show the cream",
+        "Dew Fresh Breeze Foot Cream 150 ml jar held beside a woman's face"
+      ]
     },
     {
       "id": "735c75b6",
@@ -2896,8 +3185,13 @@
       "salePrice": 180,
       "stock": 0,
       "shopifyHandle": "french-lavender-shower-gel",
-      "seoTitle": "",
-      "seoDescription": ""
+      "seoTitle": "French Lavender Shower Gel 480ml | Dew Egypt",
+      "seoDescription": "Shop Dew French Lavender Shower Gel in Egypt for daily body cleansing with a lavender fragrance. شاور جل.",
+      "descriptionAr": "French Lavender Shower Gel شاور جل للتنظيف اليومي بريحة اللافندر، يخلي وقت الشاور ألطف. استخدميه مع الميه على الجسم واشطفيه كويس. الحجم: 480 ml.",
+      "imageAltTexts": [
+        "Dew French Lavender Shower Gel 480 ml held beside a woman in a skincare lifestyle photo",
+        "Close-up of Dew French Lavender Shower Gel 480 ml pump bottle held in a hand"
+      ]
     }
   ],
   "discounts": [
