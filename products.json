@@ -178,8 +178,8 @@
       },
       "hero": {
         "show": true,
-        "title": "",
-        "text": "",
+        "title": "Natural Skincare Made in Egypt",
+        "text": "Shop lip care, body care, rosemary hair care and SPF 50 sun protection. Discover everyday essentials with delivery across Egypt.",
         "button": "Discover the collection",
         "url": "#shop",
         "image": "images/1794398816986-2fc3d035.webp",
@@ -380,7 +380,7 @@
     {
       "id": "a33bf143",
       "name": "Body Care",
-      "description": "",
+      "description": "Shop body care in Egypt, including shower gels, body butters and moisturising creams in a range of scents for everyday care.",
       "image": "",
       "productIds": [
         "95e54cca",
@@ -413,12 +413,14 @@
         "viewAllText": "View all"
       },
       "desktopImageRemoved": false,
-      "mobileImageRemoved": false
+      "mobileImageRemoved": false,
+      "seoTitle": "Body Care Products in Egypt | Dew",
+      "seoDescription": "Shop body care in Egypt, including shower gels, body butters and moisturising creams in a range of scents for everyday care."
     },
     {
       "id": "4569aaa1",
       "name": "Lip Care",
-      "description": "",
+      "description": "Shop lip balm and lip scrubs in Egypt, with everyday lip moisturisers and flavour options to suit your routine.",
       "image": "",
       "productIds": [
         "757414b0",
@@ -441,12 +443,14 @@
         "viewAllText": "View all Lip Care"
       },
       "mobileImageRemoved": false,
-      "desktopImageRemoved": false
+      "desktopImageRemoved": false,
+      "seoTitle": "Lip Care in Egypt: Lip Balm & Scrubs | Dew",
+      "seoDescription": "Shop lip balm and lip scrubs in Egypt, with everyday lip moisturisers and flavour options to suit your routine."
     },
     {
       "id": "06c30362",
       "name": "Foot Care",
-      "description": "",
+      "description": "Shop foot cream in Egypt for everyday foot care. Explore moisturising foot creams in the available fragrance options.",
       "image": "",
       "productIds": [
         "9af52287",
@@ -462,12 +466,14 @@
         "viewAllText": "View all Foot Care"
       },
       "desktopImageRemoved": false,
-      "mobileImageRemoved": false
+      "mobileImageRemoved": false,
+      "seoTitle": "Foot Cream in Egypt | Dew",
+      "seoDescription": "Shop foot cream in Egypt for everyday foot care. Explore moisturising foot creams in the available fragrance options."
     },
     {
       "id": "a775b245",
       "name": "Hair Care",
-      "description": "",
+      "description": "Shop rosemary shampoo and conditioner in Egypt. Explore the hair-care range and build a simple wash-day routine.",
       "image": "",
       "desktopImage": "images/1794403784362-0b273d5d.webp",
       "mobileImage": "images/1794403790741-49705da6.webp",
@@ -483,12 +489,14 @@
         "limit": 5,
         "showViewAll": true,
         "viewAllText": "View all collection"
-      }
+      },
+      "seoTitle": "Rosemary Shampoo & Conditioner Egypt | Dew",
+      "seoDescription": "Shop rosemary shampoo and conditioner in Egypt. Explore the hair-care range and build a simple wash-day routine."
     },
     {
       "id": "af04fb9e",
       "name": "Fluffy Pouch",
-      "description": "",
+      "description": "Shop fluffy beauty pouches and beauty gift sets in Egypt. Keep makeup and skincare essentials together at home or on the go.",
       "image": "",
       "desktopImage": "images/1794405860640-a7e75d90.webp",
       "mobileImage": "images/1794405866029-b37a28ef.webp",
@@ -503,12 +511,14 @@
         "limit": 5,
         "showViewAll": true,
         "viewAllText": "View all collection"
-      }
+      },
+      "seoTitle": "Beauty Pouches & Gift Sets Egypt | Dew",
+      "seoDescription": "Shop fluffy beauty pouches and beauty gift sets in Egypt. Keep makeup and skincare essentials together at home or on the go."
     },
     {
       "id": "e706ce85",
       "name": "Lip Gloss",
-      "description": "",
+      "description": "Shop lip gloss in Egypt, including individual gloss shades and mini lip gloss sets for different everyday looks.",
       "image": "",
       "desktopImage": "images/1794917321934-73d6164c.webp",
       "mobileImage": "images/1794917326641-41a009e6.webp",
@@ -535,7 +545,9 @@
         "limit": 5,
         "showViewAll": true,
         "viewAllText": "View all collection"
-      }
+      },
+      "seoTitle": "Lip Gloss in Egypt | Dew Skincare",
+      "seoDescription": "Shop lip gloss in Egypt, including individual gloss shades and mini lip gloss sets for different everyday looks."
     }
   ],
   "products": [
@@ -543,12 +555,12 @@
       "id": "0d5ccf6a",
       "name": "Dew Gloss 07",
       "shopifyHandle": "dew-gloss-07",
-      "seoTitle": "",
-      "seoDescription": "",
+      "seoTitle": "Gloss 07 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 07 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "description": "",
+      "description": "Gloss 07 Lip Gloss adds a glossy finish to your lip look. Choose from the available shade or format options shown on the product page.",
       "howToUse": "",
       "tags": "",
       "images": [
@@ -604,6 +616,12 @@
           "sku": "",
           "barcode": ""
         }
+      ],
+      "imageAltTexts": [
+        "Gloss 07 Lip Gloss lip gloss",
+        "Gloss 07 Lip Gloss lip gloss",
+        "Gloss 07 Lip Gloss lip gloss",
+        "Gloss 07 Lip Gloss lip gloss"
       ]
     },
     {
@@ -646,7 +664,11 @@
       "salePrice": 490,
       "stock": 2,
       "seoTitle": "Fluffy Kashmir Pouch Set | Dew Egypt",
-      "seoDescription": "Shop the Fluffy Kashmir beauty gift set in Egypt with a pouch, body butter, lip balm and gloss. A cute makeup and skincare gift set for everyday use."
+      "seoDescription": "Shop Fluffy Kashmir Pouch Set in Egypt. Includes a pouch, 60 ml splash perfume, 30 ml Orchid Body Butter, Macaron Lip Balm and Strawberry Lip Gloss.",
+      "imageAltTexts": [
+        "Fluffy Kashmir Pouch Set 60 ml beauty pouch",
+        "Fluffy Kashmir Pouch Set 60 ml beauty pouch"
+      ]
     },
     {
       "id": "5302dec3",
@@ -689,12 +711,17 @@
       "salePrice": 310,
       "stock": 4,
       "seoTitle": "Fluffy Kashmir Beauty Pouch | Dew Egypt",
-      "seoDescription": "Shop a soft fluffy makeup and skincare pouch in Egypt. Keep your beauty essentials organised at home, in your handbag or while travelling."
+      "seoDescription": "Shop Fluffy Kashmir Beauty Pouch in Egypt. A soft, lightweight pouch for carrying makeup and skincare essentials. Size: 7 × 15 × 8 cm.",
+      "imageAltTexts": [
+        "Fluffy Kashmir Beauty Pouch beauty pouch",
+        "Fluffy Kashmir Beauty Pouch beauty pouch",
+        "Fluffy Kashmir Beauty Pouch beauty pouch"
+      ]
     },
     {
       "id": "6590f759",
       "name": "Lip Gloss",
-      "description": "A little shine goes a long way! Dew Lip Gloss adds a glossy finish to your look and glides on smoothly for a lovely, comfortable feel. Wear it on its own for a fresh shine or layer it over your favourite lip colour. Pick your favourite shade and get ready to glow.",
+      "description": "A little shine goes a long way! Lip Gloss adds a glossy finish to your look and glides on smoothly for a lovely, comfortable feel. Wear it on its own for a fresh shine or layer it over your favourite lip colour. Pick your favourite shade and get ready to glow.",
       "catalog": "",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": false,
@@ -755,12 +782,19 @@
       ],
       "price": 200,
       "salePrice": 150,
-      "stock": 0
+      "stock": 0,
+      "seoTitle": "Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Lip Gloss lip gloss",
+        "Lip Gloss lip gloss",
+        "Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "02155935",
       "name": "Dew Gloss 01",
-      "description": "Meet your new everyday shine! Dew Gloss 01 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 01 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": true,
@@ -794,14 +828,17 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 01 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 01 in Egypt for a glossy lip finish and a touch of colour. Explore shade 01 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-01"
+      "seoTitle": "Gloss 01 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 01 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "shopifyHandle": "dew-gloss-01",
+      "imageAltTexts": [
+        "Gloss 01 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "53e00483",
       "name": "Dew Gloss 10",
-      "description": "Meet your new everyday shine! Dew Gloss 10 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 10 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": false,
@@ -835,13 +872,16 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 10 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 10 in Egypt for a glossy lip finish and a touch of colour. Explore shade 10 in Dew's everyday lip gloss range."
+      "seoTitle": "Gloss 10 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 10 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Gloss 10 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "5f537094",
       "name": "Dew Gloss 09",
-      "description": "Meet your new everyday shine! Dew Gloss 09 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 09 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": true,
@@ -903,14 +943,19 @@
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "seoTitle": "Dew Gloss 09 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 09 in Egypt for a glossy lip finish and a touch of colour. Explore shade 09 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-09"
+      "seoTitle": "Gloss 09 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 09 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "shopifyHandle": "dew-gloss-09",
+      "imageAltTexts": [
+        "Gloss 09 Lip Gloss lip gloss",
+        "Gloss 09 Lip Gloss lip gloss",
+        "Gloss 09 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "7aa07c64",
       "name": "Dew Gloss 06",
-      "description": "Meet your new everyday shine! Dew Gloss 06 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 06 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": true,
@@ -972,14 +1017,19 @@
       "price": 200,
       "salePrice": 150,
       "stock": 35,
-      "seoTitle": "Dew Gloss 06 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 06 in Egypt for a glossy lip finish and a touch of colour. Explore shade 06 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-06"
+      "seoTitle": "Gloss 06 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 06 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "shopifyHandle": "dew-gloss-06",
+      "imageAltTexts": [
+        "Gloss 06 Lip Gloss lip gloss",
+        "Gloss 06 Lip Gloss lip gloss",
+        "Gloss 06 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "daaa60ff",
       "name": "Dew Gloss 05",
-      "description": "Meet your new everyday shine! Dew Gloss 05 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 05 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": true,
@@ -1041,14 +1091,20 @@
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "seoTitle": "Dew Gloss 05 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 05 in Egypt for a glossy lip finish and a touch of colour. Explore shade 05 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-05"
+      "seoTitle": "Gloss 05 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 05 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "shopifyHandle": "dew-gloss-05",
+      "imageAltTexts": [
+        "Gloss 05 Lip Gloss lip gloss",
+        "Gloss 05 Lip Gloss lip gloss",
+        "Gloss 05 Lip Gloss lip gloss",
+        "Gloss 05 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "9fd72a4a",
       "name": "Dew Gloss 04",
-      "description": "Meet your new everyday shine! Dew Gloss 04 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 04 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": false,
@@ -1082,13 +1138,16 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 04 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 04 in Egypt for a glossy lip finish and a touch of colour. Explore shade 04 in Dew's everyday lip gloss range."
+      "seoTitle": "Gloss 04 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 04 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Gloss 04 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "12724006",
       "name": "Dew Gloss 03",
-      "description": "Meet your new everyday shine! Dew Gloss 03 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 03 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": false,
@@ -1122,13 +1181,16 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 03 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 03 in Egypt for a glossy lip finish and a touch of colour. Explore shade 03 in Dew's everyday lip gloss range."
+      "seoTitle": "Gloss 03 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 03 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Gloss 03 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "97518fd3",
       "name": "Dew Gloss 02",
-      "description": "Meet your new everyday shine! Dew Gloss 02 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 02 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": true,
@@ -1162,13 +1224,16 @@
       "price": 200,
       "salePrice": 150,
       "stock": 0,
-      "seoTitle": "Dew Gloss 02 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 02 in Egypt for a glossy lip finish and a touch of colour. Explore shade 02 in Dew's everyday lip gloss range."
+      "seoTitle": "Gloss 02 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 02 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Gloss 02 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "b2518901",
       "name": "Dew Gloss 00",
-      "description": "Meet your new everyday shine! Dew Gloss 00 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
+      "description": "Meet your new everyday shine! Gloss 00 gives your lips a glossy finish and a lovely touch of colour. Wear it alone or pair it with your favourite lip liner for an easy, polished look.",
       "catalog": "e706ce85",
       "tags": "beach, Hydrating, Lip Moisturizer, Natural, Smooth Lips, Soft Lips",
       "visible": true,
@@ -1230,14 +1295,19 @@
       "price": 200,
       "salePrice": 150,
       "stock": 25,
-      "seoTitle": "Dew Gloss 00 Lip Gloss | Egypt",
-      "seoDescription": "Shop Dew Gloss 00 in Egypt for a glossy lip finish and a touch of colour. Explore shade 00 in Dew's everyday lip gloss range.",
-      "shopifyHandle": "dew-gloss-00"
+      "seoTitle": "Gloss 00 Lip Gloss | Dew Egypt",
+      "seoDescription": "Shop Gloss 00 Lip Gloss in Egypt. Adds a glossy finish for an easy everyday lip look. Order online from Dew Skincare.",
+      "shopifyHandle": "dew-gloss-00",
+      "imageAltTexts": [
+        "Gloss 00 Lip Gloss lip gloss",
+        "Gloss 00 Lip Gloss lip gloss",
+        "Gloss 00 Lip Gloss lip gloss"
+      ]
     },
     {
       "id": "95e54cca",
       "name": "Whitening Creamy Roll-On Deodorant",
-      "description": "Feel fresh and confident with Dew Whitening Creamy Roll-On Deodorant. Its creamy texture glides on easily, while its fresh scent helps keep you feeling comfortable throughout the day. A simple everyday essential for your underarm-care routine.",
+      "description": "Feel fresh and confident with Whitening Creamy Roll-On Deodorant. Its creamy texture glides on easily, while its fresh scent helps keep you feeling comfortable throughout the day. A simple everyday essential for your underarm-care routine.",
       "catalog": "a33bf143",
       "tags": "all skin types, Hydrating, lacoste fresh, Men, Moisturizing, Natural, Refreshing, Self-care, Tropical, Tulip, underarms, whiten, Whitening, Women",
       "visible": true,
@@ -1297,8 +1367,13 @@
       "salePrice": 170,
       "stock": 10,
       "shopifyHandle": "whitening-creamy-roll-on-deodorant",
-      "seoTitle": "Whitening Roll-On Deodorant | Dew Egypt",
-      "seoDescription": "Shop Dew creamy roll-on deodorant in Egypt for everyday underarm care and a fresh scent. Available in women's and men's fragrance options."
+      "seoTitle": "Whitening Creamy Roll-On Deodorant | Dew Egypt",
+      "seoDescription": "Shop Whitening Creamy Roll-On Deodorant in Egypt. Creamy roll-on texture and a fresh scent for everyday underarm care. 50 ml.",
+      "imageAltTexts": [
+        "Whitening Creamy Roll-On Deodorant 50 ml roll-on deodorant",
+        "Whitening Creamy Roll-On Deodorant 50 ml roll-on deodorant",
+        "Whitening Creamy Roll-On Deodorant 50 ml roll-on deodorant"
+      ]
     },
     {
       "id": "95b42b11",
@@ -1339,8 +1414,13 @@
       "price": 280,
       "salePrice": 230,
       "stock": 5,
-      "seoTitle": "Mini Lip Gloss Set 6 x 1.5ml | Dew Egypt",
-      "seoDescription": "Shop Dew's set of six mini lip glosses in Egypt. Six 1.5 ml glosses in assorted shades and scents, easy to carry and try different lip looks."
+      "seoTitle": "Lip Gloss Set 6 x 1.5ml | Dew Egypt",
+      "seoDescription": "Shop Lip Gloss Set 6 x 1.5ml in Egypt. Includes six scented mini lip glosses, 1.5 ml each. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Lip Gloss Set 6 x 1.5ml 1.5 ml lip gloss",
+        "Lip Gloss Set 6 x 1.5ml 1.5 ml lip gloss",
+        "Lip Gloss Set 6 x 1.5ml 1.5 ml lip gloss"
+      ]
     },
     {
       "id": "757414b0",
@@ -1381,13 +1461,18 @@
       "salePrice": 85,
       "stock": 50,
       "shopifyHandle": "lip-balm-candy",
-      "seoTitle": "Candy Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Candy Lip Balm in Egypt for everyday lip care. This sweet candy-scented lip moisturizer helps lips feel soft. مرطب شفاه للاستخدام اليومي."
+      "seoTitle": "Candy Lip Balm | Dew Egypt",
+      "seoDescription": "Shop Candy Lip Balm in Egypt. Everyday lip care with a candy scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Candy Lip Balm lip balm",
+        "Candy Lip Balm lip balm",
+        "Candy Lip Balm lip balm"
+      ]
     },
     {
       "id": "af73e68b",
       "name": "Dew Bundle",
-      "description": "Build a little self-care moment with the Dew Bundle! Choose the products you love and put together a skincare set that suits your routine. Pick your preferred options before adding the bundle to your cart, then enjoy your Dew favourites together.",
+      "description": "Build a little self-care moment with the Bundle! Choose the products you love and put together a skincare set that suits your routine. Pick your preferred options before adding the bundle to your cart, then enjoy your Dew favourites together.",
       "catalog": "",
       "tags": "all skin types, Cleansing, Daily Lip Care, DailySkincare, Dew, DewSkincare, for all skin types, Lip care, Lip Health, Lip Hydration, Lip Moisturizer, Lip Protection, lip Scrub, Lip treatment, Lips, Moisturizer, Moisturizing, moisturizing shower gel, Natural, Natural Ingredients, NaturalIngredients",
       "visible": false,
@@ -1422,7 +1507,14 @@
       ],
       "price": 550,
       "salePrice": 0,
-      "stock": 10
+      "stock": 10,
+      "seoTitle": "Self-Care Bundle | Dew Egypt",
+      "seoDescription": "Shop Self-Care Bundle in Egypt. Choose from the available products and options to create a self-care set. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Self-Care Bundle self-care bundle",
+        "Self-Care Bundle self-care bundle",
+        "Self-Care Bundle self-care bundle"
+      ]
     },
     {
       "id": "b7b6c660",
@@ -1463,13 +1555,18 @@
       "salePrice": 200,
       "stock": 50,
       "shopifyHandle": "lipbalm-x3",
-      "seoTitle": "Lip Balm Set of 3 | Dew Skincare Egypt",
-      "seoDescription": "Shop a set of 3 Dew lip balms in Egypt and keep one wherever you need it. Everyday lip moisturizers in your favourite available flavours. مجموعة مرطب شفاه."
+      "seoTitle": "Lip Balm Set of 3 | Dew Egypt",
+      "seoDescription": "Shop Lip Balm Set of 3 in Egypt. A set of three lip balms in Strawberry, Coconut and Chocolate flavours. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Lip Balm Set of 3 lip balm",
+        "Lip Balm Set of 3 lip balm",
+        "Lip Balm Set of 3 lip balm"
+      ]
     },
     {
       "id": "561a22fa",
       "name": "Sunblock SPF 50++",
-      "description": "Make sun protection part of your everyday routine with Dew Sunblock SPF 50++. Its SPF 50+ formula is made for daily use, helping protect your skin when you're out and about. Apply generously before sun exposure and reapply regularly. Size: 100 ml.",
+      "description": "Make sun protection part of your everyday routine with Sunblock SPF 50++. Its SPF 50+ formula is made for daily use, helping protect your skin when you're out and about. Apply generously before sun exposure and reapply regularly. Size: 100 ml.",
       "catalog": "a33bf143",
       "tags": "all skin types, beach, Hydrating, Moisturizing, Natural, NaturalIngredients, NaturalSkincare, SPF50++, sunblock, Sunscreen",
       "visible": true,
@@ -1504,13 +1601,17 @@
       "price": 430,
       "salePrice": 290,
       "stock": 4,
-      "seoTitle": "Sunblock SPF 50+ 100ml | Dew Egypt",
-      "seoDescription": "Shop Dew Sunblock SPF 50+ 100ml in Egypt for daily sun protection. Apply before sun exposure and reapply regularly. واقي شمس SPF 50 للوجه والجسم."
+      "seoTitle": "SPF 50+ Sunscreen 100ml | Dew Egypt",
+      "seoDescription": "Shop SPF 50+ Sunscreen 100ml in Egypt. SPF 50+ formula for everyday sun protection. 100 ml. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "SPF 50+ Sunscreen 100ml 100 ml sunscreen",
+        "SPF 50+ Sunscreen 100ml 100 ml sunscreen"
+      ]
     },
     {
       "id": "1bd5e3ce",
       "name": "Cookie LipBalm",
-      "description": "A treat for your lips! This adorable cookie-shaped lip balm helps keep lips soft and moisturized, with a sweet chocolate scent. Cute enough to make you smile and handy enough to take everywhere. Flavour: Chocolate, Strawberry, Candy, Coconut.",
+      "description": "A treat for your lips! This adorable cookie-shaped lip balm helps keep lips soft and moisturised, with a sweet chocolate scent. Cute enough to make you smile and handy enough to take everywhere. Flavour: Chocolate, Strawberry, Candy, Coconut.",
       "catalog": "4569aaa1",
       "tags": "all skin types, Daily Lip Care, Hydrating, Lip care, Lip Health, Lip Hydration, Lip Moisturizer, Lip Protection, Lip treatment, Lips, Moisturizing, Natural, Smooth Lips, Soft Lips",
       "visible": true,
@@ -1583,13 +1684,18 @@
       "salePrice": 110,
       "stock": 40,
       "shopifyHandle": "cookie-lipbalm",
-      "seoTitle": "Cookie Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Cookie Lip Balm in Egypt, available in chocolate, strawberry, candy and coconut flavours. A cute everyday lip moisturizer. مرطب شفاه."
+      "seoTitle": "Cookie Lip Balm | Dew Egypt",
+      "seoDescription": "Shop Cookie Lip Balm in Egypt. Cookie-shaped lip balm with a sweet chocolate scent and four flavour options. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Cookie Lip Balm lip balm",
+        "Cookie Lip Balm lip balm",
+        "Cookie Lip Balm lip balm"
+      ]
     },
     {
       "id": "d4ef44f1",
       "name": "Micellar Water - Makeup remover",
-      "description": "A fresh start for your skin! Dew Micellar Water helps lift away makeup and everyday impurities, leaving your skin feeling clean and refreshed. A handy step for your daily cleansing routine. Size: 80 ml.",
+      "description": "A fresh start for your skin! Micellar Water helps lift away makeup and everyday impurities, leaving your skin feeling clean and refreshed. A handy step for your daily cleansing routine. Size: 80 ml.",
       "catalog": "",
       "tags": "all skin types, Cleansing, Cleansing Water, makeup remover, Micellar, Moisturizing, Natural",
       "visible": true,
@@ -1625,13 +1731,18 @@
       "price": 110,
       "salePrice": 90,
       "stock": 10,
-      "seoTitle": "Micellar Water Makeup Remover 80ml | Dew",
-      "seoDescription": "Shop Dew Micellar Water in Egypt to remove makeup and everyday impurities. An easy cleansing step for your skincare routine. ماء ميسيلار ومزيل مكياج."
+      "seoTitle": "Micellar Water Makeup Remover 80ml | Dew Egypt",
+      "seoDescription": "Shop Micellar Water Makeup Remover 80ml in Egypt. Helps lift away makeup and everyday impurities. 80 ml. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Micellar Water Makeup Remover 80ml 80 ml micellar water",
+        "Micellar Water Makeup Remover 80ml 80 ml micellar water",
+        "Micellar Water Makeup Remover 80ml 80 ml micellar water"
+      ]
     },
     {
       "id": "58806ff3",
       "name": "DEW HAIR KIT",
-      "description": "Give your hair routine a rosemary refresh! The Dew Hair Kit pairs Rosemary Shampoo with Rosemary Conditioner for a simple wash-and-care duo. Cleanse, condition and enjoy hair that feels fresh, soft and easy to manage. Your two-step hair-care set is ready to go.",
+      "description": "Give your hair routine a rosemary refresh! The Hair Kit pairs Rosemary Shampoo with Rosemary Conditioner for a simple wash-and-care duo. Cleanse, condition and enjoy hair that feels fresh, soft and easy to manage. Your two-step hair-care set is ready to go.",
       "catalog": "a775b245",
       "tags": "Chemicals Free, cleans, Cleansing, CrueltyFree, DailyHairCare, DetangleYourHair, Dew, DewSkincare, dryness, EcoFriendlyBeauty, ForAllHairTypes, HairCareRoutine, HairConditioner, HairStrength, HydratingHair, HydratingShampoo, MoisturizingShampoo, Natural, Natural Ingredients, NaturalIngredients, NaturalShampoo, NaturalSkincare, RosemaryConditioner, RosemaryShampoo, Shampoo, ShinyHair, SkincareRoutine, SoftHair, SulfateFree, SulfateFreeConditioner, SulfateFreeShampoo",
       "visible": true,
@@ -1665,9 +1776,13 @@
       "price": 500,
       "salePrice": 310,
       "stock": 1,
-      "seoTitle": "Rosemary Shampoo & Conditioner Kit | Dew Egypt",
-      "seoDescription": "Shop the Dew Rosemary Hair Kit in Egypt with shampoo and conditioner for a simple wash-day routine. مجموعة شامبو وبلسم روزماري للعناية بالشعر.",
-      "shopifyHandle": "dew-hair-kit"
+      "seoTitle": "Rosemary Shampoo & Conditioner Set | Dew Egypt",
+      "seoDescription": "Shop Rosemary Shampoo & Conditioner Set in Egypt. A two-step hair-care set with rosemary shampoo and conditioner.",
+      "shopifyHandle": "dew-hair-kit",
+      "imageAltTexts": [
+        "Rosemary Shampoo & Conditioner Set 480 ml hair care set",
+        "Rosemary Shampoo & Conditioner Set 480 ml hair care set"
+      ]
     },
     {
       "id": "3744b4c0",
@@ -1707,8 +1822,12 @@
       "price": 250,
       "salePrice": 200,
       "stock": 5,
-      "seoTitle": "Orchid Body Butter 192ml | Dew Egypt",
-      "seoDescription": "Shop Dew Orchid Body Butter 192ml in Egypt. Its rich creamy texture helps moisturise and soften skin with a delicate orchid-inspired scent. زبدة جسم."
+      "seoTitle": "Orchid Body Butter | Dew Egypt",
+      "seoDescription": "Shop Orchid Body Butter in Egypt. Rich, creamy body butter helps moisturise and soften skin. 192 ml. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Orchid Body Butter 192 ml body butter",
+        "Orchid Body Butter 192 ml body butter"
+      ]
     },
     {
       "id": "ab8882b2",
@@ -1748,13 +1867,17 @@
       "price": 250,
       "salePrice": 200,
       "stock": 9,
-      "seoTitle": "Honey & Milk Body Butter 192ml | Dew",
-      "seoDescription": "Shop Dew Honey & Milk Body Butter 192ml in Egypt for moisturised, soft-feeling skin and a warm comforting scent. زبدة الجسم بالعسل واللبن."
+      "seoTitle": "Honey & Milk Body Butter | Dew Egypt",
+      "seoDescription": "Shop Honey & Milk Body Butter in Egypt. Rich, creamy body butter helps moisturise and soften skin. 192 ml. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Honey & Milk Body Butter 192 ml body butter",
+        "Honey & Milk Body Butter 192 ml body butter"
+      ]
     },
     {
       "id": "928936b1",
       "name": "Rosemary Conditioner",
-      "description": "Give your hair a softer, smoother finish with Dew Rosemary Conditioner. This rosemary-inspired conditioner helps moisturise your hair and make it easier to detangle and manage. Use after shampooing for a simple, feel-good hair-care routine.",
+      "description": "Give your hair a softer, smoother finish with Rosemary Conditioner. This rosemary-inspired conditioner helps moisturise your hair and make it easier to detangle and manage. Use after shampooing for a simple, feel-good hair-care routine.",
       "catalog": "a775b245",
       "tags": "DailyHairCare, DetangleYourHair, DewSkincare, EcoFriendlyBeauty, ForAllHairTypes, HairConditioner, HealthyHair, HydratingHair, NaturalIngredients, RosemaryConditioner, SoftHair, SulfateFree, SulfateFreeConditioner",
       "visible": true,
@@ -1790,13 +1913,17 @@
       "salePrice": 270,
       "stock": 4,
       "shopifyHandle": "rosemary-conditioner",
-      "seoTitle": "Rosemary Conditioner | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Rosemary Conditioner in Egypt to moisturise hair and make it easier to detangle and manage. بلسم روزماري للشعر for your wash-day routine."
+      "seoTitle": "Rosemary Conditioner | Dew Egypt",
+      "seoDescription": "Shop Rosemary Conditioner in Egypt. Rosemary conditioner helps moisturise hair and make it easier to detangle. 450 ml.",
+      "imageAltTexts": [
+        "Rosemary Conditioner 450 ml conditioner",
+        "Rosemary Conditioner 450 ml conditioner"
+      ]
     },
     {
       "id": "6c043d33",
       "name": "Rosemary Shampoo",
-      "description": "Refresh your wash day with Dew Rosemary Shampoo. It gently cleanses your hair and scalp, leaving your hair feeling fresh and ready for conditioning. Pair it with Dew Rosemary Conditioner for a simple rosemary hair-care routine.",
+      "description": "Refresh your wash day with Rosemary Shampoo. It gently cleanses your hair and scalp, leaving your hair feeling fresh and ready for conditioning. Pair it with Rosemary Conditioner for a simple rosemary hair-care routine.",
       "catalog": "a775b245",
       "tags": "Cleansing, DailyHairCare, ForAllHairTypes, HairCareRoutine, HairStrength, HealthyHair, Hydrating, HydratingShampoo, Moisturizing, MoisturizingShampoo, Natural, NaturalShampoo, RosemaryShampoo, Shampoo, ShinyHair, SulfateFreeShampoo",
       "visible": true,
@@ -1831,13 +1958,17 @@
       "price": 300,
       "salePrice": 260,
       "stock": 2,
-      "seoTitle": "Rosemary Shampoo | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Rosemary Shampoo in Egypt for a fresh-feeling cleanse. Pair with Dew Rosemary Conditioner for your hair routine. شامبو روزماري للشعر."
+      "seoTitle": "Rosemary Shampoo | Dew Egypt",
+      "seoDescription": "Shop Rosemary Shampoo in Egypt. Rosemary shampoo gently cleanses hair and scalp. 450 ml. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Rosemary Shampoo 450 ml shampoo",
+        "Rosemary Shampoo 450 ml shampoo"
+      ]
     },
     {
       "id": "4ae993e5",
       "name": "Lip Balm Coconut",
-      "description": "A little tropical love for your lips! Dew Coconut Lip Balm helps keep lips feeling soft, smooth and moisturised, with a creamy coconut scent. Swipe on whenever your lips need a little care.",
+      "description": "A little tropical love for your lips! Coconut Lip Balm helps keep lips feeling soft, smooth and moisturised, with a creamy coconut scent. Swipe on whenever your lips need a little care.",
       "catalog": "4569aaa1",
       "tags": "Daily Lip Care, Hydrating, Lip care, Lip Health, Lip Hydration, Lip Moisturizer, Lip Protection, Moisturizing, Natural Ingredients, Nourishing, Smooth Lips, Soft Lips",
       "visible": true,
@@ -1872,13 +2003,17 @@
       "price": 100,
       "salePrice": 85,
       "stock": 20,
-      "seoTitle": "Coconut Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Coconut Lip Balm in Egypt for everyday lip care and a creamy coconut scent. Helps lips feel soft and smooth. مرطب شفاه بجوز الهند."
+      "seoTitle": "Coconut Lip Balm | Dew Egypt",
+      "seoDescription": "Shop Coconut Lip Balm in Egypt. Everyday lip care with a coconut scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Coconut Lip Balm lip balm",
+        "Coconut Lip Balm lip balm"
+      ]
     },
     {
       "id": "3280bf12",
       "name": "Lip Balm Chocolate",
-      "description": "Chocolate lovers, this one's for you! Dew Chocolate Lip Balm helps keep your lips feeling soft and moisturised, with a delicious chocolate-inspired scent. A lovely everyday essential to keep close.",
+      "description": "Chocolate lovers, this one's for you! Chocolate Lip Balm helps keep your lips feeling soft and moisturised, with a delicious chocolate-inspired scent. A lovely everyday essential to keep close.",
       "catalog": "4569aaa1",
       "tags": "Daily Lip Care, Hydrating, Lip care, Lip Health, Lip Hydration, Lip Moisturizer, Lip Protection, Moisturizing, Natural Ingredients, Nourishing, Smooth Lips, Soft Lips",
       "visible": true,
@@ -1895,13 +2030,18 @@
       "salePrice": 85,
       "stock": 20,
       "shopifyHandle": "lip-balm-chocolate",
-      "seoTitle": "Chocolate Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Chocolate Lip Balm in Egypt for everyday lip care with a chocolate-inspired scent. Keep lips feeling soft and cared for. مرطب شفاه بالشوكولاتة."
+      "seoTitle": "Chocolate Lip Balm | Dew Egypt",
+      "seoDescription": "Shop Chocolate Lip Balm in Egypt. Everyday lip care with a chocolate scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Chocolate Lip Balm lip balm",
+        "Chocolate Lip Balm lip balm",
+        "Chocolate Lip Balm lip balm"
+      ]
     },
     {
       "id": "2aece5ff",
       "name": "Strawberry Shower Gel",
-      "description": "Make shower time sweeter with Dew Strawberry Shower Gel. Its fruity strawberry scent turns your daily cleanse into a fresh, feel-good moment, leaving your skin feeling clean and refreshed. Size: 480 ml.",
+      "description": "Make shower time sweeter with Strawberry Shower Gel. Its fruity strawberry scent turns your daily cleanse into a fresh, feel-good moment, leaving your skin feeling clean and refreshed. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "all skin types, body wash for all skin types, cleans, Cleansing, Hydrating, Moisturizing, moisturizing shower gel, Natural, Nourishing, refreshes your skin, Refreshing, Self-care, Shower Essentials, Shower Gel, Strawberry",
       "visible": true,
@@ -1937,13 +2077,17 @@
       "salePrice": 180,
       "stock": 5,
       "shopifyHandle": "strawberry-shower-gel",
-      "seoTitle": "Strawberry Shower Gel 480ml | Dew Egypt",
-      "seoDescription": "Shop Dew Strawberry Shower Gel 480ml in Egypt for a fruity, fresh-feeling daily cleanse. جل استحمام برائحة الفراولة للعناية اليومية بالجسم."
+      "seoTitle": "Strawberry Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Strawberry Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing with a strawberry scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Strawberry Shower Gel 480 ml shower gel",
+        "Strawberry Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "289d19e5",
       "name": "Tropical Shower Gel",
-      "description": "Take your senses on a little getaway! Dew Tropical Shower Gel gently cleanses your skin and brings a bright, tropical touch to your shower routine. Enjoy a refreshing start or finish to your day. Size: 480 ml.",
+      "description": "Take your senses on a little getaway! Tropical Shower Gel gently cleanses your skin and brings a bright, tropical touch to your shower routine. Enjoy a refreshing start or finish to your day. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "all skin types, Chemicals Free, Cleansing, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel, Tropical",
       "visible": true,
@@ -1979,13 +2123,17 @@
       "salePrice": 180,
       "stock": 0,
       "shopifyHandle": "tropical-shower-gel",
-      "seoTitle": "Tropical Shower Gel 480ml | Dew Skincare",
-      "seoDescription": "Shop Dew Tropical Shower Gel 480ml in Egypt for a refreshing daily shower. Enjoy a bright tropical scent with your body wash routine. شاور جل."
+      "seoTitle": "Tropical Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Tropical Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Tropical Shower Gel 480 ml shower gel",
+        "Tropical Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "b8b23b95",
       "name": "Sunshine Splash Shower Gel",
-      "description": "A sunny, feel-good shower in a bottle! Dew Sunshine Splash Shower Gel cleanses your skin and leaves behind a lovely Girl of Now-inspired fragrance. Make every shower feel like a little treat. Size: 480 ml.",
+      "description": "A sunny, feel-good shower in a bottle! Sunshine Splash Shower Gel cleanses your skin and leaves behind a lovely Girl of Now-inspired fragrance. Make every shower feel like a little treat. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Girl of Now, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel, Sunshine Splash",
       "visible": false,
@@ -2019,12 +2167,18 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "seoTitle": "Sunshine Splash Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Sunshine Splash Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Sunshine Splash Shower Gel 480 ml shower gel",
+        "Sunshine Splash Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "c7793f18",
       "name": "Kiwi Shower Gel",
-      "description": "A splash of fruity freshness! Dew Kiwi Shower Gel cleanses your skin and leaves it feeling fresh, with a bright kiwi scent you'll love. A lovely pick-me-up for your everyday shower. Size: 480 ml.",
+      "description": "A splash of fruity freshness! Kiwi Shower Gel cleanses your skin and leaves it feeling fresh, with a bright kiwi scent you'll love. A lovely pick-me-up for your everyday shower. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "all skin types, Cleansing, Hydrating, Kiwi, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel",
       "visible": true,
@@ -2059,13 +2213,17 @@
       "price": 220,
       "salePrice": 180,
       "stock": 5,
-      "seoTitle": "Kiwi Shower Gel 480ml | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Kiwi Shower Gel 480ml in Egypt for a fresh-feeling daily cleanse with a bright kiwi scent. شاور جل كيوي للعناية بالجسم."
+      "seoTitle": "Kiwi Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Kiwi Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Kiwi Shower Gel 480 ml shower gel",
+        "Kiwi Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "70424d62",
       "name": "Harmony Shower Gel",
-      "description": "Cleanse with a touch of elegance. Dew Harmony Shower Gel brings a fresh, Dylan Blue-inspired fragrance to your daily shower routine while leaving your skin feeling clean and refreshed. Size: 480 ml.",
+      "description": "Cleanse with a touch of elegance. Harmony Shower Gel brings a fresh, Dylan Blue-inspired fragrance to your daily shower routine while leaving your skin feeling clean and refreshed. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Harmony, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel, Versace Dylan Blue",
       "visible": false,
@@ -2099,12 +2257,18 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "seoTitle": "Harmony Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Harmony Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Harmony Shower Gel 480 ml shower gel",
+        "Harmony Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "3aa54356",
       "name": "Freshly Squeezed Shower Gel",
-      "description": "Start your day on a fresh note! Dew Freshly Squeezed Shower Gel brings a bright, Y-inspired fragrance to your shower while cleansing your skin. A refreshing everyday essential. Size: 480 ml.",
+      "description": "Start your day on a fresh note! Freshly Squeezed Shower Gel brings a bright, Y-inspired fragrance to your shower while cleansing your skin. A refreshing everyday essential. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel",
       "visible": false,
@@ -2138,12 +2302,18 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "seoTitle": "Freshly Squeezed Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Freshly Squeezed Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Freshly Squeezed Shower Gel 480 ml shower gel",
+        "Freshly Squeezed Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "7797d362",
       "name": "Fresh Mint Shower Gel",
-      "description": "Wake up your shower routine with Dew Fresh Mint Shower Gel. Its crisp minty scent brings a refreshing feel while it cleanses your skin. Perfect for a fresh-feeling start to your day. Size: 480 ml.",
+      "description": "Wake up your shower routine with Fresh Mint Shower Gel. Its crisp minty scent brings a refreshing feel while it cleanses your skin. Perfect for a fresh-feeling start to your day. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Fresh Mint, Hydrating, mint scent, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel",
       "visible": false,
@@ -2177,12 +2347,18 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "seoTitle": "Fresh Mint Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Fresh Mint Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing with a mint scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Fresh Mint Shower Gel 480 ml shower gel",
+        "Fresh Mint Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "3a057abb",
       "name": "Fresh Breeze Shower Gel",
-      "description": "Fresh, warm and ready for the day. Dew Fresh Breeze Shower Gel cleanses your skin and leaves it with a Stronger With You-inspired scent. Add a little fragrance to your everyday shower routine. Size: 480 ml.",
+      "description": "Fresh, warm and ready for the day. Fresh Breeze Shower Gel cleanses your skin and leaves it with a Stronger With You-inspired scent. Add a little fragrance to your everyday shower routine. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Dew, Fresh Breeze, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Shower Essentials, Shower Gel, Skin care, Stronger with you",
       "visible": false,
@@ -2216,12 +2392,18 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "seoTitle": "Fresh Breeze Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Fresh Breeze Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Fresh Breeze Shower Gel 480 ml shower gel",
+        "Fresh Breeze Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "44ce24bf",
       "name": "Crystal Waves Shower Gel",
-      "description": "Bring a clean, confident feel to your shower with Dew Crystal Waves Shower Gel. It cleanses your skin and leaves a fresh, Gentleman-inspired fragrance behind. A lovely everyday pick. Size: 480 ml.",
+      "description": "Bring a clean, confident feel to your shower with Crystal Waves Shower Gel. It cleanses your skin and leaves a fresh, Gentleman-inspired fragrance behind. A lovely everyday pick. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Crystal Waves, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel, Y EAU DE PARFUM",
       "visible": false,
@@ -2255,12 +2437,18 @@
       ],
       "price": 220,
       "salePrice": 180,
-      "stock": 0
+      "stock": 0,
+      "seoTitle": "Crystal Waves Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Crystal Waves Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Crystal Waves Shower Gel 480 ml shower gel",
+        "Crystal Waves Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "24ce557b",
       "name": "Coconut Shower Gel",
-      "description": "Enjoy a little tropical comfort with Dew Coconut Shower Gel. Its creamy coconut scent makes every shower feel like a mini escape while it cleanses your skin. A lovely addition to your daily routine. Size: 480 ml.",
+      "description": "Enjoy a little tropical comfort with Coconut Shower Gel. Its creamy coconut scent makes every shower feel like a mini escape while it cleanses your skin. A lovely addition to your daily routine. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Coconut, for all skin types, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel",
       "visible": true,
@@ -2295,13 +2483,17 @@
       "price": 220,
       "salePrice": 180,
       "stock": 0,
-      "seoTitle": "Coconut Shower Gel 480ml | Dew Egypt",
-      "seoDescription": "Shop Dew Coconut Shower Gel 480ml in Egypt for a daily cleanse with a creamy coconut scent. شاور جل جوز الهند للعناية بالجسم."
+      "seoTitle": "Coconut Shower Gel | Dew Egypt",
+      "seoDescription": "Shop Coconut Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing with a coconut scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Coconut Shower Gel 480 ml shower gel",
+        "Coconut Shower Gel 480 ml shower gel"
+      ]
     },
     {
       "id": "484027a5",
       "name": "Vanilla Moisturizer Cream",
-      "description": "Soft skin with a sweet touch of vanilla. Dew Vanilla Moisturizer Cream helps moisturise your skin and leave it feeling smooth, with a warm vanilla scent. Massage in after showering or whenever your skin needs a little care. Size: 150 ml.",
+      "description": "Soft skin with a sweet touch of vanilla. Vanilla Moisturizer Cream helps moisturise your skin and leave it feeling smooth, with a warm vanilla scent. Massage in after showering or whenever your skin needs a little care. Size: 150 ml.",
       "catalog": "a33bf143",
       "tags": "Coconut, Cream, Hand Cream, Harmony, Moisturizer, Sunshine Splash, Vanilla",
       "visible": true,
@@ -2336,13 +2528,17 @@
       "price": 200,
       "salePrice": 170,
       "stock": 3,
-      "seoTitle": "Vanilla Moisturizer Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Vanilla Moisturizer Cream 150ml in Egypt to moisturise and soften skin with a warm vanilla scent. كريم مرطب للجسم برائحة الفانيليا."
+      "seoTitle": "Vanilla Moisturizer Cream | Dew Egypt",
+      "seoDescription": "Shop Vanilla Moisturizer Cream in Egypt. 150 ml body moisturiser to help soften skin with a vanilla scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Vanilla Moisturizer Cream 150 ml body moisturiser",
+        "Vanilla Moisturizer Cream 150 ml body moisturiser"
+      ]
     },
     {
       "id": "c7609040",
       "name": "Sunshine Splash Moisturizer Cream",
-      "description": "Give your skin a little sunshine! Dew Sunshine Splash Moisturizer helps moisturise and soften your skin, finished with a lovely Girl of Now-inspired fragrance. A feel-good step for your everyday body-care routine. Size: 150 ml.",
+      "description": "Give your skin a little sunshine! Sunshine Splash Moisturizer helps moisturise and soften your skin, finished with a lovely Girl of Now-inspired fragrance. A feel-good step for your everyday body-care routine. Size: 150 ml.",
       "catalog": "a33bf143",
       "tags": "Coconut, Cream, Hand Cream, Harmony, Moisturizer, Sunshine Splash, Vanilla",
       "visible": true,
@@ -2377,13 +2573,17 @@
       "price": 200,
       "salePrice": 170,
       "stock": 7,
-      "seoTitle": "Sunshine Splash Moisturizer 150ml | Dew",
-      "seoDescription": "Shop Dew Sunshine Splash Moisturizer Cream 150ml in Egypt for soft, moisturised-feeling skin and a lovely fresh fragrance. كريم مرطب للجسم."
+      "seoTitle": "Sunshine Splash Moisturizer Cream | Dew Egypt",
+      "seoDescription": "Shop Sunshine Splash Moisturizer Cream in Egypt. 150 ml body moisturiser to help soften skin. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Sunshine Splash Moisturizer Cream 150 ml body moisturiser",
+        "Sunshine Splash Moisturizer Cream 150 ml body moisturiser"
+      ]
     },
     {
       "id": "76232b17",
       "name": "Harmony Moisturizer Cream",
-      "description": "A little everyday care with an elegant scent. Dew Harmony Moisturizer Cream helps keep your skin feeling soft and moisturised, with a fresh Tulip fragrance. Smooth it on after a shower or whenever your skin needs a touch of comfort. Size: 150 ml.",
+      "description": "A little everyday care with an elegant scent. Harmony Moisturizer Cream helps keep your skin feeling soft and moisturised, with a fresh Tulip fragrance. Smooth it on after a shower or whenever your skin needs a touch of comfort. Size: 150 ml.",
       "catalog": "a33bf143",
       "tags": "Coconut, Cream, Hand Cream, Harmony, Hydrating, Moisturizer, Moisturizing, Natural, Sunshine Splash, Vanilla, Versace Dylan",
       "visible": true,
@@ -2418,13 +2618,17 @@
       "price": 200,
       "salePrice": 170,
       "stock": 1,
-      "seoTitle": "Harmony Moisturizer Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Harmony Moisturizer Cream 150ml in Egypt for everyday body moisturising and a fresh Tulip fragrance. كريم ترطيب للجسم."
+      "seoTitle": "Harmony Moisturizer Cream | Dew Egypt",
+      "seoDescription": "Shop Harmony Moisturizer Cream in Egypt. 150 ml body moisturiser to help soften skin with a fresh Tulip fragrance.",
+      "imageAltTexts": [
+        "Harmony Moisturizer Cream 150 ml body moisturiser",
+        "Harmony Moisturizer Cream 150 ml body moisturiser"
+      ]
     },
     {
       "id": "9af52287",
       "name": "Sunshine Splash Foot Cream",
-      "description": "Give your feet the care they deserve. Dew Sunshine Splash Foot Cream helps moisturise dry-feeling feet and soften rough areas, with a lovely Girl of Now-inspired scent. Massage into clean, dry feet as part of your self-care routine. Size: 150 ml.",
+      "description": "Give your feet the care they deserve. Sunshine Splash Foot Cream helps moisturise dry-feeling feet and soften rough areas, with a lovely Girl of Now-inspired scent. Massage into clean, dry feet as part of your self-care routine. Size: 150 ml.",
       "catalog": "06c30362",
       "tags": "dryness, Foot care, Foot cream, Fresh Breeze, Mint, Rough Foot, Sunshine Splash",
       "visible": true,
@@ -2459,13 +2663,17 @@
       "price": 220,
       "salePrice": 180,
       "stock": 5,
-      "seoTitle": "Sunshine Splash Foot Cream 150ml | Dew",
-      "seoDescription": "Shop Dew Sunshine Splash Foot Cream 150ml in Egypt to moisturise dry-feeling feet and soften rough areas. كريم ترطيب القدمين."
+      "seoTitle": "Sunshine Splash Foot Cream | Dew Egypt",
+      "seoDescription": "Shop Sunshine Splash Foot Cream in Egypt. 150 ml foot cream to moisturise dry-feeling feet and soften rough areas.",
+      "imageAltTexts": [
+        "Sunshine Splash Foot Cream 150 ml foot cream",
+        "Sunshine Splash Foot Cream 150 ml foot cream"
+      ]
     },
     {
       "id": "3ffd74ff",
       "name": "Fresh Mint Foot Cream",
-      "description": "Freshen up your foot-care routine with Dew Fresh Mint Foot Cream. Its creamy feel helps moisturise dry feet and soften rough areas, while the minty scent leaves a refreshing touch. Massage into clean, dry feet whenever they need care. Size: 150 ml.",
+      "description": "Freshen up your foot-care routine with Fresh Mint Foot Cream. Its creamy feel helps moisturise dry feet and soften rough areas, while the minty scent leaves a refreshing touch. Massage into clean, dry feet whenever they need care. Size: 150 ml.",
       "catalog": "06c30362",
       "tags": "dryness, Foot care, Foot cream, Fresh Breeze, Mint, Rough Foot, Sunshine Splash",
       "visible": true,
@@ -2501,8 +2709,12 @@
       "salePrice": 180,
       "stock": 0,
       "shopifyHandle": "fresh-mint-foot-cream",
-      "seoTitle": "Fresh Mint Foot Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Fresh Mint Foot Cream 150ml in Egypt to moisturise dry feet and soften rough areas with a refreshing mint scent. كريم قدمين بالنعناع."
+      "seoTitle": "Fresh Mint Foot Cream | Dew Egypt",
+      "seoDescription": "Shop Fresh Mint Foot Cream in Egypt. 150 ml foot cream to moisturise dry-feeling feet and soften rough areas. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Fresh Mint Foot Cream 150 ml foot cream",
+        "Fresh Mint Foot Cream 150 ml foot cream"
+      ]
     },
     {
       "id": "0424f67a",
@@ -2542,13 +2754,17 @@
       "price": 120,
       "salePrice": 110,
       "stock": 10,
-      "seoTitle": "Cherry Kiss Red Cheek & Lip Tint | Dew",
-      "seoDescription": "Shop Dew Cherry Kiss red cheek and lip tint in Egypt for an easy pop of colour on lips and cheeks. تنت خدود وشفايف باللون الأحمر."
+      "seoTitle": "Cherry Kiss Red Cheek & Lip Tint | Dew Egypt",
+      "seoDescription": "Shop Cherry Kiss Red Cheek & Lip Tint in Egypt. Adds a touch of colour to cheeks and lips for an easy makeup look.",
+      "imageAltTexts": [
+        "Cherry Kiss Red Cheek & Lip Tint cheek and lip tint",
+        "Cherry Kiss Red Cheek & Lip Tint cheek and lip tint"
+      ]
     },
     {
       "id": "950127fe",
       "name": "Apricots Lip Scrub",
-      "description": "Give your lips a gentle polish with Dew Apricots Lip Scrub. Its apricot-inspired scent makes lip care feel like a treat, while the scrub helps smooth away dry, flaky skin. Massage gently onto damp lips, rinse, then follow with your favourite lip balm. Size: 20 ml.",
+      "description": "Give your lips a gentle polish with Apricots Lip Scrub. Its apricot-inspired scent makes lip care feel like a treat, while the scrub helps smooth away dry, flaky skin. Massage gently onto damp lips, rinse, then follow with your favourite lip balm. Size: 20 ml.",
       "catalog": "4569aaa1",
       "tags": "Apricots, Lip care, lip Scrub, Lip treatment, scrub",
       "visible": true,
@@ -2584,13 +2800,17 @@
       "salePrice": 80,
       "stock": 5,
       "shopifyHandle": "apricots-lip-scrub",
-      "seoTitle": "Apricot Lip Scrub 20ml | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Apricot Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm for a soft, smooth feel. مقشر شفاه بالمشمش."
+      "seoTitle": "Apricots Lip Scrub | Dew Egypt",
+      "seoDescription": "Shop Apricots Lip Scrub in Egypt. 20 ml lip scrub to help exfoliate dry, flaky lips. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Apricots Lip Scrub 20 ml lip scrub",
+        "Apricots Lip Scrub 20 ml lip scrub"
+      ]
     },
     {
       "id": "c2b4ce28",
       "name": "Strawberry Lip Scrub",
-      "description": "Sweet strawberry care for softer-feeling lips! Dew Strawberry Lip Scrub gently exfoliates to help remove dry, flaky skin and leave your lips feeling smooth. Massage lightly onto lips, rinse off and finish with lip balm. Size: 20 ml.",
+      "description": "Sweet strawberry care for softer-feeling lips! Strawberry Lip Scrub gently exfoliates to help remove dry, flaky skin and leave your lips feeling smooth. Massage lightly onto lips, rinse off and finish with lip balm. Size: 20 ml.",
       "catalog": "4569aaa1",
       "tags": "Lip care, lip Scrub, Lip treatment, scrub, Strawberry",
       "visible": true,
@@ -2625,13 +2845,17 @@
       "price": 120,
       "salePrice": 80,
       "stock": 5,
-      "seoTitle": "Strawberry Lip Scrub 20ml | Dew Egypt",
-      "seoDescription": "Shop Dew Strawberry Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm for a smooth feel. مقشر شفاه بالفراولة."
+      "seoTitle": "Strawberry Lip Scrub | Dew Egypt",
+      "seoDescription": "Shop Strawberry Lip Scrub in Egypt. 20 ml lip scrub to help exfoliate dry, flaky lips. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Strawberry Lip Scrub 20 ml lip scrub",
+        "Strawberry Lip Scrub 20 ml lip scrub"
+      ]
     },
     {
       "id": "dbb95a5d",
       "name": "Vanilla Lip Scrub",
-      "description": "A sweet little step for a smoother pout. Dew Vanilla Lip Scrub gently exfoliates dry, flaky skin and leaves lips feeling soft and smooth, with a warm vanilla scent. Massage lightly onto lips, rinse off and follow with lip balm. Size: 20 ml.",
+      "description": "A sweet little step for a smoother pout. Vanilla Lip Scrub gently exfoliates dry, flaky skin and leaves lips feeling soft and smooth, with a warm vanilla scent. Massage lightly onto lips, rinse off and follow with lip balm. Size: 20 ml.",
       "catalog": "4569aaa1",
       "tags": "Daily Lip Care, Lip care, lip Scrub, Lip treatment, scrub, Vanilla",
       "visible": true,
@@ -2666,13 +2890,17 @@
       "price": 120,
       "salePrice": 80,
       "stock": 10,
-      "seoTitle": "Vanilla Lip Scrub 20ml | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Vanilla Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm for a soft finish. مقشر شفاه بالفانيليا."
+      "seoTitle": "Vanilla Lip Scrub | Dew Egypt",
+      "seoDescription": "Shop Vanilla Lip Scrub in Egypt. 20 ml lip scrub to help exfoliate dry, flaky lips. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Vanilla Lip Scrub 20 ml lip scrub",
+        "Vanilla Lip Scrub 20 ml lip scrub"
+      ]
     },
     {
       "id": "5082f6d9",
       "name": "Lip Balm Strawberry",
-      "description": "A little strawberry sweetness for your everyday lip care! Dew Strawberry Lip Balm helps keep your lips feeling soft and moisturised, with a lovely fruity scent. Pop it in your bag and swipe on whenever you need it.",
+      "description": "A little strawberry sweetness for your everyday lip care! Strawberry Lip Balm helps keep your lips feeling soft and moisturised, with a lovely fruity scent. Pop it in your bag and swipe on whenever you need it.",
       "catalog": "4569aaa1",
       "tags": "Daily Lip Care, Hydrating, Lip care, Lip Health, Lip Hydration, Lip Moisturizer, Lip Protection, Moisturizing, Natural Ingredients, Nourishing, Smooth Lips, Soft Lips",
       "visible": true,
@@ -2689,8 +2917,13 @@
       "salePrice": 85,
       "stock": 20,
       "shopifyHandle": "lip-balm-strawberry",
-      "seoTitle": "Strawberry Lip Balm | Dew Skincare Egypt",
-      "seoDescription": "Shop Dew Strawberry Lip Balm in Egypt for everyday lip care and a fruity strawberry scent. Helps lips feel soft and moisturised. مرطب شفاه بالفراولة."
+      "seoTitle": "Strawberry Lip Balm | Dew Egypt",
+      "seoDescription": "Shop Strawberry Lip Balm in Egypt. Everyday lip care with a strawberry scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Strawberry Lip Balm lip balm",
+        "Strawberry Lip Balm lip balm",
+        "Strawberry Lip Balm lip balm"
+      ]
     },
     {
       "id": "2cc19e9e",
@@ -2731,12 +2964,16 @@
       "salePrice": 110,
       "stock": 20,
       "seoTitle": "Pink Love Cheek & Lip Tint | Dew Egypt",
-      "seoDescription": "Shop Dew Pink Love cheek and lip tint in Egypt for a soft pink touch of colour. Blend onto cheeks and lips for a fresh makeup look. تنت خدود وشفايف."
+      "seoDescription": "Shop Pink Love Cheek & Lip Tint in Egypt. Adds a touch of colour to cheeks and lips for an easy makeup look. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Pink Love Cheek & Lip Tint cheek and lip tint",
+        "Pink Love Cheek & Lip Tint cheek and lip tint"
+      ]
     },
     {
       "id": "3c5c256b",
       "name": "Coconut Dreams Moisturizer Cream",
-      "description": "A little tropical comfort for your skin. Dew Coconut Dreams Moisturizer Cream helps moisturise and soften, with a lovely coconut scent. Apply after showering or whenever your skin needs a smooth, cared-for feel. Size: 150 ml.",
+      "description": "A little tropical comfort for your skin. Coconut Dreams Moisturizer Cream helps moisturise and soften, with a lovely coconut scent. Apply after showering or whenever your skin needs a smooth, cared-for feel. Size: 150 ml.",
       "catalog": "a33bf143",
       "tags": "Coconut, Cream, Hand Cream, Harmony, Moisturizer, Sunshine Splash, Vanilla",
       "visible": true,
@@ -2772,13 +3009,17 @@
       "salePrice": 170,
       "stock": 0,
       "shopifyHandle": "coconut-dreams-moisturizer-cream",
-      "seoTitle": "Coconut Dreams Moisturizer 150ml | Dew",
-      "seoDescription": "Shop Dew Coconut Dreams Moisturizer Cream 150ml in Egypt to moisturise and soften skin with a coconut scent. كريم مرطب للجسم بجوز الهند."
+      "seoTitle": "Coconut Dreams Moisturizer Cream | Dew Egypt",
+      "seoDescription": "Shop Coconut Dreams Moisturizer Cream in Egypt. 150 ml body moisturiser to help soften skin with a coconut scent.",
+      "imageAltTexts": [
+        "Coconut Dreams Moisturizer Cream 150 ml body moisturiser",
+        "Coconut Dreams Moisturizer Cream 150 ml body moisturiser"
+      ]
     },
     {
       "id": "3cf25ab8",
       "name": "Coconut Dream Lip Scrub",
-      "description": "A little coconut treat for your lips! Dew Coconut Dream Lip Scrub gently exfoliates to help remove dry, flaky skin and leave lips feeling smooth. Massage lightly onto lips, rinse off and follow with your favourite lip balm. Size: 20 ml.",
+      "description": "A little coconut treat for your lips! Coconut Dream Lip Scrub gently exfoliates to help remove dry, flaky skin and leave lips feeling smooth. Massage lightly onto lips, rinse off and follow with your favourite lip balm. Size: 20 ml.",
       "catalog": "4569aaa1",
       "tags": "Coconut, Lip care, lip Scrub, Lip treatment, scrub",
       "visible": true,
@@ -2813,13 +3054,17 @@
       "price": 120,
       "salePrice": 80,
       "stock": 10,
-      "seoTitle": "Coconut Dream Lip Scrub 20ml | Dew Egypt",
-      "seoDescription": "Shop Dew Coconut Dream Lip Scrub 20ml in Egypt to gently exfoliate dry, flaky lips. Follow with lip balm. مقشر شفاه بجوز الهند."
+      "seoTitle": "Coconut Dream Lip Scrub | Dew Egypt",
+      "seoDescription": "Shop Coconut Dream Lip Scrub in Egypt. 20 ml lip scrub to help exfoliate dry, flaky lips. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "Coconut Dream Lip Scrub 20 ml lip scrub",
+        "Coconut Dream Lip Scrub 20 ml lip scrub"
+      ]
     },
     {
       "id": "e2a1f39f",
       "name": "Fresh Breeze Foot Cream",
-      "description": "Treat your feet to a fresh moment of care. Dew Fresh Breeze Foot Cream helps moisturise dry-feeling feet and soften rough areas, with a warm Stronger With You-inspired scent. Massage into clean, dry feet whenever they need a little extra care. Size: 150 ml.",
+      "description": "Treat your feet to a fresh moment of care. Fresh Breeze Foot Cream helps moisturise dry-feeling feet and soften rough areas, with a warm Stronger With You-inspired scent. Massage into clean, dry feet whenever they need a little extra care. Size: 150 ml.",
       "catalog": "06c30362",
       "tags": "dryness, Foot care, Foot cream, Fresh Breeze, Mint, Rough Foot, Sunshine Splash",
       "visible": true,
@@ -2854,13 +3099,17 @@
       "price": 220,
       "salePrice": 180,
       "stock": 5,
-      "seoTitle": "Fresh Breeze Foot Cream 150ml | Dew Egypt",
-      "seoDescription": "Shop Dew Fresh Breeze Foot Cream 150ml in Egypt to moisturise dry-feeling feet and soften rough areas. كريم ترطيب القدمين."
+      "seoTitle": "Fresh Breeze Foot Cream | Dew Egypt",
+      "seoDescription": "Shop Fresh Breeze Foot Cream in Egypt. 150 ml foot cream to moisturise dry-feeling feet and soften rough areas.",
+      "imageAltTexts": [
+        "Fresh Breeze Foot Cream 150 ml foot cream",
+        "Fresh Breeze Foot Cream 150 ml foot cream"
+      ]
     },
     {
       "id": "735c75b6",
       "name": "French Lavender Shower Gel",
-      "description": "Slow down and enjoy a calming shower moment with Dew French Lavender Shower Gel. Its lovely lavender scent brings a relaxing touch to your daily cleanse, leaving your skin feeling clean and refreshed. Size: 480 ml.",
+      "description": "Slow down and enjoy a calming shower moment with French Lavender Shower Gel. Its lovely lavender scent brings a relaxing touch to your daily cleanse, leaving your skin feeling clean and refreshed. Size: 480 ml.",
       "catalog": "a33bf143",
       "tags": "Cleansing, Hydrating, Moisturizing, Natural, Nourishing, Refreshing, Self-care, Shower Essentials, Shower Gel",
       "visible": false,
@@ -2896,8 +3145,12 @@
       "salePrice": 180,
       "stock": 0,
       "shopifyHandle": "french-lavender-shower-gel",
-      "seoTitle": "",
-      "seoDescription": ""
+      "seoTitle": "French Lavender Shower Gel | Dew Egypt",
+      "seoDescription": "Shop French Lavender Shower Gel in Egypt. A 480 ml shower gel for everyday cleansing with a lavender scent. Order online from Dew Skincare.",
+      "imageAltTexts": [
+        "French Lavender Shower Gel 480 ml shower gel",
+        "French Lavender Shower Gel 480 ml shower gel"
+      ]
     }
   ],
   "discounts": [
