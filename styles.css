@@ -3877,3 +3877,28 @@ html,body{color-scheme:only light!important}
 /* Keep cart summary amounts in one clean, right-aligned column. */
 .dew-cart-summary{display:grid;gap:7px;margin-bottom:8px}.dew-cart-summary .dew-total{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}.dew-cart-summary .dew-total>b{min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
 
+
+
+/* Shared cart line amounts and savings: desktop and mobile. */
+.dew-line-price{display:grid;gap:4px;min-width:0}
+.dew-line-unit{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.dew-line-unit strong{font-size:13px;font-weight:700;color:#263b32}
+.dew-line-unit strong.is-discounted{color:#c62828}
+.dew-line-unit span{font-size:10px;color:#737b75}
+.dew-line-amounts{display:flex;align-items:baseline;justify-content:flex-start;flex-wrap:wrap;gap:7px;min-width:0}
+.dew-line-amounts del{color:#858d86;font-size:12px;white-space:nowrap}
+.dew-line-amounts strong{color:#c62828;font-size:15px;font-weight:750;white-space:nowrap}
+.dew-line-saving{display:block;margin-top:1px;font-size:10px;line-height:1.35;color:#c62828;font-weight:700;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .dew-drawer{width:100%;max-width:100vw;right:0;padding:16px 15px calc(14px + env(safe-area-inset-bottom))}
+ .dew-line{grid-template-columns:58px minmax(0,1fr) auto;gap:8px;align-items:start;padding:12px 0}
+ .dew-line>img,.dew-line>.dew-line-placeholder{width:58px;height:68px;flex-basis:58px}
+ .dew-line-info{min-width:0;flex:initial}
+ .dew-line-info>b{font-size:13px;line-height:1.35}
+ .dew-line-unit strong{font-size:13px}
+ .dew-line-amounts{gap:6px}
+ .dew-line-amounts del{font-size:11px}
+ .dew-line-amounts strong{font-size:14px}
+ .dew-line-saving{font-size:10px}
+ .dew-drawer footer{padding-bottom:env(safe-area-inset-bottom)}
+}
