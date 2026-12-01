@@ -82,7 +82,7 @@ const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')wind
    if(!window.Cart)return;
    const c=Cart.get(),ids=Object.keys(c),valid=ids.filter(key=>!!cartProduct(key));ids.filter(key=>!valid.includes(key)).forEach(key=>delete c[key]);if(valid.length!==ids.length)Cart.set(c);
    const lines=valid.map(key=>{const x=cartProduct(key);if(!x)return null;const qty=Math.max(0,Number(c[key])||0);return {...x,qty,total:x.unit*qty};}).filter(Boolean),subtotal=lines.reduce((n,l)=>n+l.total,0),discount=collectionCartDiscount(lines,subtotal),total=Math.max(0,Math.round((subtotal-discount.amount)*100)/100),minimum=Number(store.minOrder||0);
-   DewCartUI.render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:x.image,qty:x.qty,max:x.max,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label})),subtotal,total,note:subtotal>=minimum&&valid.length?'Delivery calculated at checkout':'Minimum order: '+money(minimum),checkoutEnabled:subtotal>=minimum&&valid.length>0});
+   DewCartUI.render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:x.image?optimizedImage(x.image,240):'',qty:x.qty,max:x.max,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label})),subtotal,total,note:subtotal>=minimum&&valid.length?'Delivery calculated at checkout':'Minimum order: '+money(minimum),checkoutEnabled:subtotal>=minimum&&valid.length>0});
   }
   function addProduct(id,checkout){
    const p=products.find(x=>String(x.id)===String(id));if(!p||stock(p)<1)return;
