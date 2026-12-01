@@ -3834,3 +3834,28 @@ html,body{color-scheme:only light!important}
 
 /* Mobile Dew Admin: hide the top header; desktop remains unchanged. */
 .dew-native-app .admin-topbar{display:none!important}
+
+
+/* Organized abandoned-cart cards in the admin dashboard */
+.abandoned-cart-panel .panel-heading{align-items:center}
+.abandoned-cart-count{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:999px;background:#edf3ef;color:#1c524e;font-weight:750}
+.abandoned-cart-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.abandoned-cart-card{min-width:0;padding:16px;border:1px solid #e4eae5;border-radius:14px;background:#fff;display:flex;flex-direction:column;gap:13px}
+.abandoned-cart-top,.abandoned-cart-customer,.abandoned-cart-meta,.abandoned-cart-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.abandoned-cart-top>div{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.abandoned-cart-time{font-size:11px;color:#78847d}
+.abandoned-cart-value{font-size:17px;color:#1c524e;white-space:nowrap}
+.abandoned-cart-customer{align-items:flex-start;flex-direction:column;gap:3px}
+.abandoned-cart-customer>b{font-size:15px;color:#263b32}
+.abandoned-cart-customer>a{font-size:13px;color:#1c524e;text-decoration:none}
+.abandoned-cart-items{padding:11px 12px;border-radius:10px;background:#f7f9f6}
+.abandoned-cart-items>span{font-size:11px;font-weight:700;color:#68776e;text-transform:uppercase;letter-spacing:.04em}
+.abandoned-cart-items ul{list-style:none;padding:0;margin:7px 0 0;display:grid;gap:5px}
+.abandoned-cart-items li{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#34463d}
+.abandoned-cart-meta{justify-content:flex-start;flex-wrap:wrap;color:#77827b;font-size:11px}
+.abandoned-cart-meta b{color:#46564d;font-weight:650}
+.abandoned-cart-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:auto;padding-top:2px}
+.abandoned-cart-actions select{min-width:105px;max-width:145px;min-height:34px;border:1px solid #dce4dc;border-radius:8px;padding:5px 8px;background:#fff}
+.abandoned-cart-delete{margin-left:auto!important;background:#fff!important;border:1px solid #e6c9c5!important;color:#a33d34!important}
+@media(max-width:900px){.abandoned-cart-list{grid-template-columns:1fr}}
+@media(max-width:600px){.abandoned-cart-card{padding:13px}.abandoned-cart-actions select{flex:1;max-width:none}.abandoned-cart-actions .btn{min-height:36px}.abandoned-cart-meta{gap:6px 12px}}
