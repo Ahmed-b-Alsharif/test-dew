@@ -1,4 +1,5 @@
 const $=s=>document.querySelector(s);
+const markProductReady=()=>document.body.classList.add('dew-product-ready');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>{const c=window.dewProductSettings||{};return String(c.currencyPrefix??'EGP ')+Number(n||0).toLocaleString('en-US')+String(c.currencySuffix||'')};
 const price=p=>p.salePrice>0&&p.salePrice<p.price?p.salePrice:p.price;
@@ -18,7 +19,7 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
   const handle=params.get('handle')||pathHandle;
   const products=(S.products||[]).filter(x=>x.visible);
   const p=products.find(x=>handle&&(x.shopifyHandle||String(x.name||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))===handle)||products.find(x=>x.id===id);
-  if(!p){root.innerHTML='<main class="product-page"><a class="product-back" href="./#shop">← Back to shop</a><section class="product-not-found"><h1>Product not found</h1><p>This product may no longer be available.</p><a class="dew-btn" href="./#shop">Continue shopping</a></section></main>';return;}
+  if(!p){root.innerHTML='<main class="product-page"><a class="product-back" href="./#shop">← Back to shop</a><section class="product-not-found"><h1>Product not found</h1><p>This product may no longer be available.</p><a class="dew-btn" href="./#shop">Continue shopping</a></section></main>';markProductReady();return;}
   metaTrack('ViewContent',{content_ids:[String(p.id)],content_type:'product',content_name:String(p.name||''),value:Number(price(p))||0,currency:'EGP'});
   try{const key='dew_recently_viewed';const old=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>String(x)!==String(p.id));localStorage.setItem(key,JSON.stringify([p.id,...old].slice(0,6)));}catch{}
   const images=(p.images||[]).filter(Boolean), related=products.filter(x=>x.id!==p.id&&x.catalog===p.catalog).slice(0,4);
@@ -74,6 +75,7 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
    '</section></div>'+(suggestions.length?'<section class="product-recommendations"><div class="product-recommendations-head"><div><h2>You may also like</h2></div><a href="./#shop">Shop all products ↗</a></div><div class="product-recommendation-grid">'+suggestions.map(x=>'<article class="product-recommendation-card"><a href="'+encodeURIComponent(x.shopifyHandle||x.name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))+'"><div class="product-recommendation-photo">'+(x.images?.[0]?responsiveRecommendation(x.images[0],imageAltFor(x,x.images[0],0)):'<span>DEW</span>')+'</div><h3>'+esc(x.name)+'</h3><p>'+(x.salePrice>0&&x.salePrice<x.price?'<del>'+money(x.price)+'</del> ':'')+money(price(x))+'</p></a></article>').join('')+'</div></section>':'')+'</main>'+
    '<footer class="dew-footer"><div class="dew-footer-about"><h3>About Dew</h3><p>Natural skincare, made with love in Egypt.</p></div><div class="dew-footer-social"></div><nav></nav><small></small></footer>'+
    '<div class="dew-cart-toast" id="cartToast" role="status" aria-live="polite">Added to cart</div><div class="dew-scrim" id="scrim"></div><aside class="dew-drawer" id="drawer"><header><b>Your cart</b><button id="closeCart" aria-label="Close cart">×</button></header><div id="cartItems"></div><footer><div class="dew-total"><span>Subtotal</span><b id="cartSub">EGP 0</b></div><div class="dew-total" id="cartDiscountRow" hidden><span id="cartDiscountLabel">Discount</span><b id="cartDiscountAmount">−EGP 0</b></div><p class="dew-cart-savings-note" id="cartSavingsMessage" hidden></p><div class="dew-total"><span>Total</span><b id="cartTotal">EGP 0</b></div><a class="dew-btn" href="checkout.html">Continue to checkout ↗</a></footer></aside>';
+   markProductReady();
   const qtyInput=$('#productQty');
   function quantity(){let n=Math.floor(Number(qtyInput.value)||1);n=Math.max(1,Math.min(stock||1,n));qtyInput.value=n;return n;}
   $('#qtyMinus').onclick=()=>{qtyInput.value=Math.max(1,quantity()-1);quantity()};
@@ -183,5 +185,5 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
   })();
   if(!document.querySelector('link[rel~="icon"]')){const icon=document.createElement('link');icon.rel='icon';icon.type='image/png';icon.href='favicon.png?v=20261118-product-page-fix-2';document.head.appendChild(icon);}
   if(![...document.scripts].some(script=>script.src.includes('storefront-ui.js'))){const storefrontUI=document.createElement('script');storefrontUI.src='storefront-ui.js?v=20261118-product-page-fix-2';document.body.appendChild(storefrontUI);}
- }catch(e){console.error(e);root.innerHTML='<main class="product-page"><h2>Could not load this product.</h2><p>Please refresh and try again.</p><a href="./#shop">Back to shop</a></main>';}
+ }catch(e){console.error(e);root.innerHTML='<main class="product-page"><h2>Could not load this product.</h2><p>Please refresh and try again.</p><a href="./#shop">Back to shop</a></main>';markProductReady();}
 })();
