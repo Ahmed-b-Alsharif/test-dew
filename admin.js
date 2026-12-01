@@ -488,7 +488,6 @@ async function loadStoreAnalytics(showLoading=true){
    (abandonedCarts.length?'<div class="abandoned-cart-list">'+abandonedCarts.map(x=>'<section class="abandoned-cart-card"><div class="abandoned-cart-top"><div><span class="shopify-status is-draft"><i></i>Abandoned</span><small class="abandoned-cart-time">'+esc(fmtTime(x.lastActivity))+'</small></div><strong class="abandoned-cart-value">'+moneyValue(x.value)+'</strong></div><div class="abandoned-cart-customer"><b>'+esc(x.customerName)+'</b><a href="tel:'+esc(x.customerPhone)+'">'+esc(x.customerPhone)+'</a></div><div class="abandoned-cart-items"><span>Items</span><ul>'+x.items.map(i=>'<li>'+esc(i.name)+' <b>× '+Number(i.qty||0)+'</b></li>').join('')+'</ul></div><div class="abandoned-cart-meta"><span>Checkout: <b>'+(x.checkoutStarted?'Started':'Not started')+'</b></span><span>Last activity: <b>'+esc(fmtTime(x.lastActivity))+'</b></span></div><div class="abandoned-cart-actions"><select aria-label="Recovery discount" data-cart-discount="'+esc(x.id)+'"><option value="">No discount</option>'+((D.discounts||[]).filter(d=>d.active&&d.method!=="automatic"&&d.code).map(d=>'<option value="'+esc(d.code)+'">'+esc(d.code)+'</option>').join(''))+'</select> <button type="button" class="btn small" data-cart-whatsapp="'+esc(x.id)+'">WhatsApp</button><button type="button" class="btn small abandoned-cart-delete" data-cart-delete="'+esc(x.id)+'">Delete</button></div></section>').join('')+'</div>':'<p class="empty-note">No abandoned carts with customer contact details yet. They will appear here after a customer enters their name and phone number at checkout and leaves without ordering.</p>')+'</article>';
   host.querySelectorAll("[data-cart-whatsapp]").forEach(button=>button.addEventListener("click",async()=>{
    const cartId=button.dataset.cartWhatsapp,select=host.querySelector("[data-cart-discount=\""+CSS.escape(cartId)+"\"]"),discountCode=select?.value||"";
-   const waWindow=window.open("about:blank","_blank");if(!waWindow){toast("Please allow pop-ups to open WhatsApp.",true);return;}
    button.disabled=true;button.textContent="Preparing…";
    try{const response=await fetch(ADMIN_API+"/api/admin/carts/recovery",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken()},body:JSON.stringify({cartId,discountCode})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||"Could not prepare the recovery link.");
     const cart=carts.find(x=>String(x.id)===String(cartId));const items=(cart?.items||[]).map(x=>"• "+x.name+" × "+Number(x.qty||0)).join("\n");const link=new URL("checkout.html",window.location.href).href+"?recover="+encodeURIComponent(result.token);
@@ -497,9 +496,9 @@ async function loadStoreAnalytics(showLoading=true){
     const digits=dewWhatsAppNumber(result.phone);if(!digits)throw Error("No valid WhatsApp number is available for this customer.");const whatsappUrl = new URL("https://api.whatsapp.com/send");
     whatsappUrl.searchParams.set("phone", digits);
     whatsappUrl.searchParams.set("text", message);
-    waWindow.location.href = whatsappUrl.toString();
-    button.textContent="WhatsApp opened";
-   }catch(error){waWindow?.close();toast(error.message||"Could not prepare the WhatsApp message.",true);button.disabled=false;button.textContent="WhatsApp";}
+    window.location.href = whatsappUrl.toString();
+    button.textContent="Opening WhatsApp…";
+   }catch(error){toast(error.message||"Could not prepare the WhatsApp message.",true);button.disabled=false;button.textContent="WhatsApp";}
   }));
   host.querySelectorAll("[data-cart-delete]").forEach(button=>button.addEventListener("click",async()=>{
    const cartId=button.dataset.cartDelete;
