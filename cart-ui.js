@@ -4,7 +4,7 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const ids={scrim:'dewCartScrim',drawer:'dewCartDrawer',items:'dewCartItems',subtotal:'dewCartSubtotal',total:'dewCartTotal',note:'dewCartNote',checkout:'dewCartCheckout'};
  let config={};
- function markup(){return '<div class="dew-scrim" id="'+ids.scrim+'"></div><aside class="dew-drawer" id="'+ids.drawer+'" aria-label="Shopping cart"><header><b>Your cart</b><button type="button" id="dewCartClose" aria-label="Close cart">×</button></header><div id="'+ids.items+'"></div><footer><div class="dew-cart-summary"><div class="dew-total"><span>Subtotal</span><b id="'+ids.subtotal+'">EGP 0</b></div><div class="dew-total"><span>Total savings</span><b id="dewCartSavings">− EGP 0</b></div><div class="dew-total"><span>Total</span><b id="'+ids.total+'">EGP 0</b></div></div><p id="'+ids.note+'"></p><a class="dew-btn" id="'+ids.checkout+'" href="checkout.html">Continue to checkout ↗</a></footer></aside>';}
+ function markup(){return '<div class="dew-scrim" id="'+ids.scrim+'"></div><aside class="dew-drawer" id="'+ids.drawer+'" data-dew-cart-version="2" aria-label="Shopping cart"><header><b>Your cart</b><button type="button" id="dewCartClose" aria-label="Close cart">×</button></header><div id="'+ids.items+'"></div><footer><div class="dew-cart-summary"><div class="dew-total"><span>Subtotal</span><b id="'+ids.subtotal+'">EGP 0</b></div><div class="dew-total"><span>Total savings</span><b id="dewCartSavings">− EGP 0</b></div><div class="dew-total"><span>Total</span><b id="'+ids.total+'">EGP 0</b></div></div><p id="'+ids.note+'"></p><a class="dew-btn" id="'+ids.checkout+'" href="checkout.html">Continue to checkout ↗</a></footer></aside>';}
  function open(){config.onOpen?.();$('#'+ids.drawer)?.classList.add('open');$('#'+ids.scrim)?.classList.add('open');}
  function close(){$('#'+ids.drawer)?.classList.remove('open');$('#'+ids.scrim)?.classList.remove('open');}
  function init(options){config=options||{};const trigger=$(config.openSelector);if(trigger)trigger.onclick=open;$('#dewCartClose')?.addEventListener('click',close);$('#'+ids.scrim)?.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});}
@@ -14,8 +14,17 @@
  document.addEventListener('click',e=>{const b=e.target.closest('[data-dew-minus],[data-dew-plus],[data-dew-remove]');if(!b)return;const key=b.dataset.dewMinus||b.dataset.dewPlus||b.dataset.dewRemove;if(b.hasAttribute('data-dew-remove')){config.onRemove?.(key);return;}if(b.hasAttribute('data-dew-minus')){config.onQuantity?.(key,-1);return;}if(!b.disabled)config.onAdd?.(key);});
 
  function mount(){
-  if($('#'+ids.drawer)&&$('#'+ids.scrim))return;
-  document.body.insertAdjacentHTML('beforeend',markup());
+  let scrim=$('#'+ids.scrim),drawer=$('#'+ids.drawer);
+  if(drawer&&drawer.dataset.dewCartVersion!=='2'){
+   drawer.remove();scrim?.remove();drawer=null;scrim=null;
+  }
+  if(!scrim||!drawer){
+   const holder=document.createElement('div');holder.innerHTML=markup();
+   if(!scrim)scrim=holder.querySelector('#'+ids.scrim);
+   if(!drawer)drawer=holder.querySelector('#'+ids.drawer);
+  }
+  if(scrim&&scrim.parentElement!==document.body)document.body.appendChild(scrim);
+  if(drawer&&drawer.parentElement!==document.body)document.body.appendChild(drawer);
  }
  function connect(options){
   mount();
