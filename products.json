@@ -3246,6 +3246,7 @@
       "scope": "buy_x_get_y",
       "productIds": [
         "757414b0",
+        "1bd5e3ce",
         "4ae993e5",
         "3280bf12",
         "5082f6d9"
@@ -3259,6 +3260,7 @@
       "getAmount": 0,
       "getProductIds": [
         "757414b0",
+        "1bd5e3ce",
         "4ae993e5",
         "3280bf12",
         "5082f6d9"
@@ -3276,15 +3278,17 @@
       "startTime": "00:00",
       "endsAt": "",
       "endTime": "",
-      "updatedAt": "2026-11-15T09:56:17.331Z",
+      "updatedAt": "2026-12-01T12:44:25.049Z",
       "createdAt": "2026-11-15T09:56:02.540Z",
       "buyProductIds": [
         "757414b0",
+        "1bd5e3ce",
         "4ae993e5",
         "3280bf12",
         "5082f6d9"
       ],
-      "buyCollectionIds": []
+      "buyCollectionIds": [],
+      "buyMode": "quantity"
     },
     {
       "id": "18e4c166",
