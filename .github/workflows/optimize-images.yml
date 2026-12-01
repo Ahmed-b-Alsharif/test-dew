@@ -2,6 +2,12 @@ name: Optimize Dew image assets
 
 on:
   workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch containing the responsive image generator
+        required: true
+        default: main
+        type: string
 
 permissions:
   contents: write
@@ -18,7 +24,7 @@ jobs:
       - name: Check out latest main
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.source_ref }}
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -31,23 +37,25 @@ jobs:
       - name: Compress existing images without changing paths
         run: node scripts/optimize-images.mjs
 
+      - name: Generate responsive WebP image variants
+        run: node scripts/generate-responsive-images.mjs
+
       - name: Open review pull request
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          branch: performance/optimized-image-assets
+          branch: performance/generated-responsive-images
           base: main
           add-paths: |
-            images/**
+            images/responsive/**
           delete-branch: true
           commit-message: "Optimize existing image assets"
-          title: "Optimize product image loading without changing URLs"
+          title: "Add responsive WebP product image variants"
           body: |
-            This pull request recompresses existing image assets while preserving every image path and extension.
+            This pull request adds smaller responsive WebP copies of existing product photos. Original files, paths, and URLs are not changed.
 
-            - JPEG and WebP files are recompressed only when the result is smaller.
-            - PNG files use lossless compression only.
-            - Oversized images are constrained to a maximum 2200px edge without upscaling.
-            - Only files under images/ are included; temporary optimizer dependencies are excluded.
-            - No product data, image references, SEO content, or website URLs are changed.
+            - Generates 360px, 640px, and 960px WebP variants for product photos in images/shopify/.
+            - Original product photos remain untouched and continue to work at their existing URLs.
+            - The storefront can select smaller variants for mobile and larger variants for desktop.
+            - Only generated files under images/responsive/ are included in this pull request.
             - Review image appearance and the workflow summary before merging.
