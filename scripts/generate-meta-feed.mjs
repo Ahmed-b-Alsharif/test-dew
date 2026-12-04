@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { access, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = 'https://dewskincaree.com/';
@@ -17,7 +17,8 @@ const absoluteUrl = value => {
   } catch { return ''; }
 };
 const money = value => `${Number(value).toFixed(2)} EGP`;
-const productHandle = product => String(product.shopifyHandle || cleanText(product.name)
+// Keep this identical to the handle resolver in product.js.
+const productHandle = product => String(product.shopifyHandle || String(product.name || '')
   .toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
 const validGtin = value => {
   const digits = String(value ?? '').trim().replace(/^'+/, '').replace(/\s+/g, '');
@@ -40,9 +41,16 @@ const seenHandles = new Map();
 for (const product of products) {
   if (product.visible === false || !product.id || !cleanText(product.name)) continue;
   const handle = productHandle(product);
-  if (!handle) throw new Error(`Product ${product.id} has no usable product URL handle.`);
+  if (!/^[a-z0-9-]+$/.test(handle)) {
+    throw new Error(`Product ${product.id} has an invalid product URL handle: "${handle}".`);
+  }
   if (seenHandles.has(handle) && seenHandles.get(handle) !== String(product.id)) {
     throw new Error(`Duplicate product URL handle "${handle}" for products ${seenHandles.get(handle)} and ${product.id}.`);
+  }
+  try {
+    await access(new URL(`../${handle}/index.html`, import.meta.url));
+  } catch {
+    throw new Error(`Product ${product.id} points to missing storefront page: /${handle}/`);
   }
   seenHandles.set(handle, String(product.id));
 }
