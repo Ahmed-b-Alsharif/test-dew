@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { access, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = 'https://dewskincaree.com/';
@@ -17,6 +17,9 @@ const absoluteUrl = value => {
   } catch { return ''; }
 };
 const money = value => `${Number(value).toFixed(2)} EGP`;
+// Keep this identical to the handle resolver in product.js.
+const productHandle = product => String(product.shopifyHandle || String(product.name || '')
+  .toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
 const validGtin = value => {
   const digits = String(value ?? '').trim().replace(/^'+/, '').replace(/\s+/g, '');
   if (!/^\d+$/.test(digits) || ![8, 12, 13, 14].includes(digits.length)) return '';
@@ -31,6 +34,26 @@ const validGtin = value => {
 const store = JSON.parse(await readFile(sourcePath, 'utf8'));
 const products = Array.isArray(store.products) ? store.products : [];
 if (!products.length) throw new Error('products.json contains no products.');
+
+// The storefront resolves product pages by their canonical handle, not product.html?id=.
+// Fail the feed build if visible products would generate missing or ambiguous URLs.
+const seenHandles = new Map();
+for (const product of products) {
+  if (product.visible === false || !product.id || !cleanText(product.name)) continue;
+  const handle = productHandle(product);
+  if (!/^[a-z0-9-]+$/.test(handle)) {
+    throw new Error(`Product ${product.id} has an invalid product URL handle: "${handle}".`);
+  }
+  if (seenHandles.has(handle) && seenHandles.get(handle) !== String(product.id)) {
+    throw new Error(`Duplicate product URL handle "${handle}" for products ${seenHandles.get(handle)} and ${product.id}.`);
+  }
+  try {
+    await access(new URL(`../${handle}/index.html`, import.meta.url));
+  } catch {
+    throw new Error(`Product ${product.id} points to missing storefront page: /${handle}/`);
+  }
+  seenHandles.set(handle, String(product.id));
+}
 
 let liveInventory = null;
 try {
@@ -70,7 +93,7 @@ function addEntry(product, variant = null, useGroup = false) {
     ? Object.values(variant.options).map(cleanText).filter(Boolean).join(' / ')
     : '';
   const title = cleanText(product.name) + (optionLabel ? ` - ${optionLabel}` : '');
-  const productUrl = new URL(`product.html?id=${encodeURIComponent(product.id)}`, ROOT);
+  const productUrl = new URL(`${encodeURIComponent(productHandle(product))}/`, ROOT);
   if (variantId) productUrl.searchParams.set('variant', variantId);
   const description = (cleanText(product.description) ||
     `Discover ${cleanText(product.name)} from Dew Skincare, made in Egypt.`).slice(0, 5000);
