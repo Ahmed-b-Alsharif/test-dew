@@ -184,7 +184,7 @@ function addEntry(product, variant = null, useGroup = false) {
   const attributes = catalogAttributes(product, variant);
   const fields = [
     ['id', variantId && useGroup ? `${product.id}_${variantId}` : product.id],
-    // Keep a stable parent ID on every item; all variants of one product share it.
+    // Group only true multi-variant products; every variant shares its parent product ID.
     ...(useGroup ? [['item_group_id', String(product.id)]] : []),
     ['title', title.slice(0, 150)],
     ['description', description],
