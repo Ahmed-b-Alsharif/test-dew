@@ -39,36 +39,54 @@ function catalogAttributes(product, variant = null) {
   const description = cleanText(product.description);
   const haystack = `${name} ${description}`.toLowerCase();
 
-  // Use Google's product taxonomy categories that match the actual product type.
-  let googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
+  // Google taxonomy IDs verified against Google's published taxonomy.
+  let googleCategory = '567'; // Skin Care
   let productType = 'Beauty > Skin Care';
   if (/pouch set/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Cosmetics';
+    googleCategory = '6069'; // Cosmetic Sets
     productType = 'Beauty > Gift Sets';
   } else if (/pouch|cosmetic bag|beauty bag/.test(haystack)) {
-    googleCategory = 'Luggage & Bags > Cosmetic & Toiletry Bags';
+    googleCategory = '108'; // Cosmetic & Toiletry Bags
     productType = 'Accessories > Beauty Pouches';
-  } else if (/shampoo|conditioner|hair kit/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Hair Care';
-    productType = 'Beauty > Hair Care';
+  } else if (/hair kit/.test(haystack)) {
+    googleCategory = '543617'; // Shampoo & Conditioner Sets
+    productType = 'Beauty > Hair Care > Shampoo & Conditioner Set';
+  } else if (/conditioner/.test(name)) {
+    googleCategory = '543616'; // Conditioners
+    productType = 'Beauty > Hair Care > Conditioner';
+  } else if (/shampoo/.test(name)) {
+    googleCategory = '543615'; // Shampoo
+    productType = 'Beauty > Hair Care > Shampoo';
   } else if (/shower gel|body wash/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Bath & Body > Body Washes';
+    googleCategory = '2747'; // Body Wash
     productType = 'Beauty > Body Care > Shower Gel';
   } else if (/deodorant|roll-on/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Deodorants & Antiperspirants';
+    googleCategory = '543598'; // Deodorant
     productType = 'Beauty > Body Care > Deodorant';
-  } else if (/lip gloss|cheeks and lips tint|lip tint|lip makeup/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Makeup';
-    productType = 'Beauty > Makeup > Lip Makeup';
-  } else if (/lip balm|lip scrub/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
-    productType = 'Beauty > Lip Care';
+  } else if (/lip gloss/.test(haystack)) {
+    googleCategory = '2858'; // Lip Gloss
+    productType = 'Beauty > Makeup > Lip Gloss';
+  } else if (/cheeks and lips tint|lip tint/.test(haystack)) {
+    googleCategory = '6306'; // Lip & Cheek Stains
+    productType = 'Beauty > Makeup > Lip & Cheek Tint';
+  } else if (/lip balm/.test(haystack)) {
+    googleCategory = '543573'; // Lip Balms
+    productType = 'Beauty > Lip Care > Lip Balm';
+  } else if (/lip scrub/.test(haystack)) {
+    googleCategory = '482'; // Lip Balms & Treatments
+    productType = 'Beauty > Lip Care > Lip Scrub';
   } else if (/foot cream/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
+    googleCategory = '515'; // Foot Care
     productType = 'Beauty > Body Care > Foot Care';
-  } else if (/body butter|moisturizer|sunblock|sunscreen|micellar water|makeup remover/.test(haystack)) {
-    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
-    productType = 'Beauty > Skin Care';
+  } else if (/sunblock|sunscreen/.test(haystack)) {
+    googleCategory = '2844'; // Sunscreen
+    productType = 'Beauty > Skin Care > Sun Protection';
+  } else if (/micellar water|makeup remover/.test(haystack)) {
+    googleCategory = '6034'; // Makeup Removers
+    productType = 'Beauty > Skin Care > Makeup Remover';
+  } else if (/body butter|moisturizer/.test(haystack)) {
+    googleCategory = '2592'; // Lotion & Moisturizer
+    productType = 'Beauty > Skin Care > Moisturizer';
   }
 
   const variantOptions = Object.values(variant?.options || {}).map(cleanText).join(' ');
@@ -147,7 +165,8 @@ function addEntry(product, variant = null, useGroup = false) {
   const optionLabel = variant?.options
     ? Object.values(variant.options).map(cleanText).filter(Boolean).join(' / ')
     : '';
-  const title = cleanText(product.name) + (optionLabel ? ` - ${optionLabel}` : '');
+  const displayName = cleanText(product.name).toLowerCase() === 'dew hair kit' ? 'Dew Hair Kit' : cleanText(product.name);
+  const title = displayName + (optionLabel ? ` - ${optionLabel}` : '');
   const productUrl = new URL(`${encodeURIComponent(productHandle(product))}/`, ROOT);
   if (variantId) productUrl.searchParams.set('variant', variantId);
   const description = (cleanText(product.description) ||
