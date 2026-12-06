@@ -97,11 +97,13 @@ function catalogAttributes(product, variant = null) {
   const sizeSource = `${variantOptions} ${optionText} ${description} ${name}`;
 
   const volumeMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(ml|mL|l|g|kg)\b/i);
-  const dimensionMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*cm\b/i);
+  const dimensionMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*cm\s*(?:x|×)?\s*(\d+(?:\.\d+)?)\s*cm\s*(?:x|×)?\s*(\d+(?:\.\d+)?)\s*cm\b/i)
+    || sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*cm\b/i);
   const isBundleOrPouch = /pouch|set/.test(name);
-  const volume = volumeMatch && !isBundleOrPouch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '';
-  const dimensions = dimensionMatch ? `${dimensionMatch[1]} x ${dimensionMatch[2]} x ${dimensionMatch[3]} cm` : '';
-  return { googleCategory, productType, volume, dimensions };
+  const size = isBundleOrPouch
+    ? (dimensionMatch ? `${dimensionMatch[1]} x ${dimensionMatch[2]} x ${dimensionMatch[3]} cm` : '')
+    : (volumeMatch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '');
+  return { googleCategory, productType, size };
 }
 
 const store = JSON.parse(await readFile(sourcePath, 'utf8'));
@@ -183,7 +185,7 @@ function addEntry(product, variant = null, useGroup = false) {
   const fields = [
     ['id', variantId && useGroup ? `${product.id}_${variantId}` : product.id],
     // Keep a stable parent ID on every item; all variants of one product share it.
-    ['item_group_id', `${product.id}_group`],
+    ...(useGroup ? [['item_group_id', String(product.id)]] : []),
     ['title', title.slice(0, 150)],
     ['description', description],
     ['link', productUrl.href],
@@ -195,9 +197,7 @@ function addEntry(product, variant = null, useGroup = false) {
     ['brand', 'Dew Skincare'],
     ['google_product_category', attributes.googleCategory],
     ['product_type', attributes.productType],
-    ...(attributes.volume ? [['volume', attributes.volume]] : []),
-    ...(attributes.volume ? [['size', attributes.volume]] : []),
-    ...(attributes.dimensions ? [['size', attributes.dimensions]] : []),
+    ...(attributes.size ? [['size', attributes.size]] : []),
     ['identifier_exists', barcode ? 'yes' : 'no'],
     ...(barcode ? [['gtin', barcode]] : []),
     ...(cleanText(product.tags) ? [['custom_label_0', cleanText(product.tags).slice(0, 100)]] : [])
