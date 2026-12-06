@@ -69,7 +69,7 @@ function catalogAttributes(product, variant = null) {
   } else if (/cheeks and lips tint|lip tint/.test(haystack)) {
     googleCategory = '6306'; // Lip & Cheek Stains
     productType = 'Beauty > Makeup > Lip & Cheek Tint';
-  } else if (/lip\\s*balm/.test(haystack)) {
+  } else if (/lip\s*balm/.test(haystack)) {
     googleCategory = '543573'; // Lip Balms
     productType = 'Beauty > Lip Care > Lip Balm';
   } else if (/lip scrub/.test(haystack)) {
