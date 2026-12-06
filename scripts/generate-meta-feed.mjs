@@ -99,8 +99,8 @@ function catalogAttributes(product, variant = null) {
   const volumeMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(ml|mL|l|g|kg)\b/i);
   const dimensionMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*cm\s*(?:x|×)?\s*(\d+(?:\.\d+)?)\s*cm\s*(?:x|×)?\s*(\d+(?:\.\d+)?)\s*cm\b/i)
     || sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*cm\b/i);
-  const isBundleOrPouch = /pouch/.test(name);
-  const size = isBundleOrPouch
+  const isPouch = /pouch/.test(name);
+  const size = isPouch
     ? (dimensionMatch ? `${dimensionMatch[1]} x ${dimensionMatch[2]} x ${dimensionMatch[3]} cm` : '')
     : (volumeMatch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '');
   return { googleCategory, productType, size };
