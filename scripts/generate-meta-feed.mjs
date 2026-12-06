@@ -11,9 +11,12 @@ const xmlEscape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
 }[ch]));
 const cleanText = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const absoluteUrl = value => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
   try {
-    const url = new URL(String(value || ''), ROOT);
-    return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+    const url = new URL(raw, ROOT);
+    if (!['https:', 'http:'].includes(url.protocol) || url.href === ROOT) return '';
+    return url.href;
   } catch { return ''; }
 };
 const money = value => `${Number(value).toFixed(2)} EGP`;
@@ -81,7 +84,9 @@ function addEntry(product, variant = null, useGroup = false) {
   const salePrice = Number(variant?.salePrice ?? product.salePrice);
   const hasSale = Number.isFinite(salePrice) && salePrice > 0 && salePrice < basePrice;
   const images = (Array.isArray(product.images) ? product.images : []).map(absoluteUrl).filter(Boolean);
-  const primaryImage = absoluteUrl(variant?.image) || images[0];
+  // Empty variant.image must not resolve to the homepage through new URL('', ROOT).
+  const variantImage = variant?.image ? absoluteUrl(variant.image) : '';
+  const primaryImage = variantImage || images[0];
   if (!primaryImage) return;
 
   const variantId = variant?.id ? String(variant.id) : '';
