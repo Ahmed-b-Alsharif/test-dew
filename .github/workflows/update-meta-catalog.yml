@@ -8,6 +8,11 @@ on:
       - products.json
       - scripts/generate-meta-feed.mjs
       - .github/workflows/update-meta-catalog.yml
+  pull_request:
+    paths:
+      - products.json
+      - scripts/generate-meta-feed.mjs
+      - .github/workflows/update-meta-catalog.yml
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -25,8 +30,6 @@ jobs:
     steps:
       - name: Check out store
         uses: actions/checkout@v4
-        with:
-          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -37,6 +40,7 @@ jobs:
         run: node scripts/generate-meta-feed.mjs
 
       - name: Commit updated feed
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           if git diff --quiet -- meta-product-feed.xml; then
             echo "The product feed is already up to date."

@@ -34,6 +34,78 @@ const validGtin = value => {
   return (10 - (sum % 10)) % 10 === Number(digits.at(-1)) ? digits : '';
 };
 
+function catalogAttributes(product, variant = null) {
+  const name = cleanText(product.name).toLowerCase();
+  const description = cleanText(product.description);
+  const haystack = `${name} ${description}`.toLowerCase();
+
+  // Google taxonomy IDs verified against Google's published taxonomy.
+  let googleCategory = '567'; // Skin Care
+  let productType = 'Beauty > Skin Care';
+  if (/pouch set/.test(haystack)) {
+    googleCategory = '6069'; // Cosmetic Sets
+    productType = 'Beauty > Gift Sets';
+  } else if (/pouch|cosmetic bag|beauty bag/.test(haystack)) {
+    googleCategory = '108'; // Cosmetic & Toiletry Bags
+    productType = 'Accessories > Beauty Pouches';
+  } else if (/hair kit/.test(haystack)) {
+    googleCategory = '543617'; // Shampoo & Conditioner Sets
+    productType = 'Beauty > Hair Care > Shampoo & Conditioner Set';
+  } else if (/conditioner/.test(name)) {
+    googleCategory = '543616'; // Conditioners
+    productType = 'Beauty > Hair Care > Conditioner';
+  } else if (/shampoo/.test(name)) {
+    googleCategory = '543615'; // Shampoo
+    productType = 'Beauty > Hair Care > Shampoo';
+  } else if (/shower gel|body wash/.test(haystack)) {
+    googleCategory = '2747'; // Body Wash
+    productType = 'Beauty > Body Care > Shower Gel';
+  } else if (/deodorant|roll-on/.test(haystack)) {
+    googleCategory = '543598'; // Deodorant
+    productType = 'Beauty > Body Care > Deodorant';
+  } else if (/lip gloss|dew gloss|gloss set/.test(name)) {
+    googleCategory = '2858'; // Lip Gloss
+    productType = 'Beauty > Makeup > Lip Gloss';
+  } else if (/cheeks and lips tint|lip tint/.test(name)) {
+    googleCategory = '6306'; // Lip & Cheek Stains
+    productType = 'Beauty > Makeup > Lip & Cheek Tint';
+  } else if (/lip scrub/.test(name)) {
+    googleCategory = '482'; // Lip Balms & Treatments
+    productType = 'Beauty > Lip Care > Lip Scrub';
+  } else if (/lip\s*balm/.test(name)) {
+    googleCategory = '543573'; // Lip Balms
+    productType = 'Beauty > Lip Care > Lip Balm';
+
+  } else if (/foot cream/.test(haystack)) {
+    googleCategory = '515'; // Foot Care
+    productType = 'Beauty > Body Care > Foot Care';
+  } else if (/sunblock|sunscreen/.test(haystack)) {
+    googleCategory = '2844'; // Sunscreen
+    productType = 'Beauty > Skin Care > Sun Protection';
+  } else if (/micellar water|makeup remover/.test(haystack)) {
+    googleCategory = '6034'; // Makeup Removers
+    productType = 'Beauty > Skin Care > Makeup Remover';
+  } else if (/body butter|moisturizer/.test(haystack)) {
+    googleCategory = '2592'; // Lotion & Moisturizer
+    productType = 'Beauty > Skin Care > Moisturizer';
+  }
+
+  const variantOptions = Object.values(variant?.options || {}).map(cleanText).join(' ');
+  const optionText = (product.options || []).map(option =>
+    [option.name, ...(Array.isArray(option.values) ? option.values : [])].map(cleanText).join(' ')
+  ).join(' ');
+  const sizeSource = `${variantOptions} ${optionText} ${description} ${name}`;
+
+  const volumeMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(ml|mL|l|g|kg)\b/i);
+  const dimensionMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*cm\s*(?:x|×)?\s*(\d+(?:\.\d+)?)\s*cm\s*(?:x|×)?\s*(\d+(?:\.\d+)?)\s*cm\b/i)
+    || sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*cm\b/i);
+  const isPouch = /pouch/.test(name);
+  const size = isPouch
+    ? (dimensionMatch ? `${dimensionMatch[1]} x ${dimensionMatch[2]} x ${dimensionMatch[3]} cm` : '')
+    : (volumeMatch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '');
+  return { googleCategory, productType, size };
+}
+
 const store = JSON.parse(await readFile(sourcePath, 'utf8'));
 const products = Array.isArray(store.products) ? store.products : [];
 if (!products.length) throw new Error('products.json contains no products.');
@@ -97,7 +169,8 @@ function addEntry(product, variant = null, useGroup = false) {
   const optionLabel = variant?.options
     ? Object.values(variant.options).map(cleanText).filter(Boolean).join(' / ')
     : '';
-  const title = cleanText(product.name) + (optionLabel ? ` - ${optionLabel}` : '');
+  const displayName = cleanText(product.name).toLowerCase() === 'dew hair kit' ? 'Dew Hair Kit' : cleanText(product.name);
+  const title = displayName + (optionLabel ? ` - ${optionLabel}` : '');
   const productUrl = new URL(`${encodeURIComponent(productHandle(product))}/`, ROOT);
   if (variantId) productUrl.searchParams.set('variant', variantId);
   const description = (cleanText(product.description) ||
@@ -108,9 +181,11 @@ function addEntry(product, variant = null, useGroup = false) {
   const barcode = validGtin(barcodeCandidate);
   if (barcodeCandidate && !barcode) rejectedBarcodes++;
 
+  const attributes = catalogAttributes(product, variant);
   const fields = [
     ['id', variantId && useGroup ? `${product.id}_${variantId}` : product.id],
-    ...(useGroup ? [['item_group_id', product.id]] : []),
+    // Group only true multi-variant products; every variant shares its parent product ID.
+    ...(useGroup ? [['item_group_id', String(product.id)]] : []),
     ['title', title.slice(0, 150)],
     ['description', description],
     ['link', productUrl.href],
@@ -119,7 +194,10 @@ function addEntry(product, variant = null, useGroup = false) {
     ['condition', 'new'],
     ['price', money(basePrice)],
     ...(hasSale ? [['sale_price', money(salePrice)]] : []),
-    ['brand', 'DEW'],
+    ['brand', 'Dew Skincare'],
+    ['google_product_category', attributes.googleCategory],
+    ['product_type', attributes.productType],
+    ...(attributes.size ? [['size', attributes.size]] : []),
     ['identifier_exists', barcode ? 'yes' : 'no'],
     ...(barcode ? [['gtin', barcode]] : []),
     ...(cleanText(product.tags) ? [['custom_label_0', cleanText(product.tags).slice(0, 100)]] : [])
