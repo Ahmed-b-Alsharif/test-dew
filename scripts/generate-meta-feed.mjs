@@ -42,7 +42,10 @@ function catalogAttributes(product, variant = null) {
   // Use Google's product taxonomy categories that match the actual product type.
   let googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
   let productType = 'Beauty > Skin Care';
-  if (/pouch|cosmetic bag|beauty bag/.test(haystack)) {
+  if (/pouch set/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Cosmetics';
+    productType = 'Beauty > Gift Sets';
+  } else if (/pouch|cosmetic bag|beauty bag/.test(haystack)) {
     googleCategory = 'Luggage & Bags > Cosmetic & Toiletry Bags';
     productType = 'Accessories > Beauty Pouches';
   } else if (/shampoo|conditioner|hair kit/.test(haystack)) {
@@ -74,8 +77,8 @@ function catalogAttributes(product, variant = null) {
   ).join(' ');
   const sizeSource = `${variantOptions} ${optionText} ${description} ${name}`;
 
-  const volumeMatch = sizeSource.match(/\\b(\\d+(?:\\.\\d+)?)\\s*(ml|mL|l|g|kg)\\b/i);
-  const dimensionMatch = sizeSource.match(/\\b(\\d+(?:\\.\\d+)?)\\s*(?:x|×)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:x|×)\\s*(\\d+(?:\\.\\d+)?)\\s*cm\\b/i);
+  const volumeMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(ml|mL|l|g|kg)\b/i);
+  const dimensionMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*cm\b/i);
   const volume = volumeMatch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '';
   const dimensions = dimensionMatch ? `${dimensionMatch[1]} x ${dimensionMatch[2]} x ${dimensionMatch[3]} cm` : '';
   return { googleCategory, productType, volume, dimensions };
@@ -159,7 +162,7 @@ function addEntry(product, variant = null, useGroup = false) {
   const fields = [
     ['id', variantId && useGroup ? `${product.id}_${variantId}` : product.id],
     // Keep a stable parent ID on every item; all variants of one product share it.
-    ['item_group_id', product.id],
+    ['item_group_id', `${product.id}_group`],
     ['title', title.slice(0, 150)],
     ['description', description],
     ['link', productUrl.href],
