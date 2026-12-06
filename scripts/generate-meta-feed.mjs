@@ -34,6 +34,53 @@ const validGtin = value => {
   return (10 - (sum % 10)) % 10 === Number(digits.at(-1)) ? digits : '';
 };
 
+function catalogAttributes(product, variant = null) {
+  const name = cleanText(product.name).toLowerCase();
+  const description = cleanText(product.description);
+  const haystack = `${name} ${description}`.toLowerCase();
+
+  // Use Google's product taxonomy categories that match the actual product type.
+  let googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
+  let productType = 'Beauty > Skin Care';
+  if (/pouch|cosmetic bag|beauty bag/.test(haystack)) {
+    googleCategory = 'Luggage & Bags > Cosmetic & Toiletry Bags';
+    productType = 'Accessories > Beauty Pouches';
+  } else if (/shampoo|conditioner|hair kit/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Hair Care';
+    productType = 'Beauty > Hair Care';
+  } else if (/shower gel|body wash/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Bath & Body > Body Washes';
+    productType = 'Beauty > Body Care > Shower Gel';
+  } else if (/deodorant|roll-on/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Deodorants & Antiperspirants';
+    productType = 'Beauty > Body Care > Deodorant';
+  } else if (/lip gloss|cheeks and lips tint|lip tint|lip makeup/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Makeup';
+    productType = 'Beauty > Makeup > Lip Makeup';
+  } else if (/lip balm|lip scrub/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
+    productType = 'Beauty > Lip Care';
+  } else if (/foot cream/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
+    productType = 'Beauty > Body Care > Foot Care';
+  } else if (/body butter|moisturizer|sunblock|sunscreen|micellar water|makeup remover/.test(haystack)) {
+    googleCategory = 'Health & Beauty > Personal Care > Cosmetics > Skin Care';
+    productType = 'Beauty > Skin Care';
+  }
+
+  const variantOptions = Object.values(variant?.options || {}).map(cleanText).join(' ');
+  const optionText = (product.options || []).map(option =>
+    [option.name, ...(Array.isArray(option.values) ? option.values : [])].map(cleanText).join(' ')
+  ).join(' ');
+  const sizeSource = `${variantOptions} ${optionText} ${description} ${name}`;
+
+  const volumeMatch = sizeSource.match(/\\b(\\d+(?:\\.\\d+)?)\\s*(ml|mL|l|g|kg)\\b/i);
+  const dimensionMatch = sizeSource.match(/\\b(\\d+(?:\\.\\d+)?)\\s*(?:x|×)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:x|×)\\s*(\\d+(?:\\.\\d+)?)\\s*cm\\b/i);
+  const volume = volumeMatch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '';
+  const dimensions = dimensionMatch ? `${dimensionMatch[1]} x ${dimensionMatch[2]} x ${dimensionMatch[3]} cm` : '';
+  return { googleCategory, productType, volume, dimensions };
+}
+
 const store = JSON.parse(await readFile(sourcePath, 'utf8'));
 const products = Array.isArray(store.products) ? store.products : [];
 if (!products.length) throw new Error('products.json contains no products.');
@@ -108,9 +155,11 @@ function addEntry(product, variant = null, useGroup = false) {
   const barcode = validGtin(barcodeCandidate);
   if (barcodeCandidate && !barcode) rejectedBarcodes++;
 
+  const attributes = catalogAttributes(product, variant);
   const fields = [
     ['id', variantId && useGroup ? `${product.id}_${variantId}` : product.id],
-    ...(useGroup ? [['item_group_id', product.id]] : []),
+    // Keep a stable parent ID on every item; all variants of one product share it.
+    ['item_group_id', product.id],
     ['title', title.slice(0, 150)],
     ['description', description],
     ['link', productUrl.href],
@@ -119,7 +168,12 @@ function addEntry(product, variant = null, useGroup = false) {
     ['condition', 'new'],
     ['price', money(basePrice)],
     ...(hasSale ? [['sale_price', money(salePrice)]] : []),
-    ['brand', 'DEW'],
+    ['brand', 'Dew Skincare'],
+    ['google_product_category', attributes.googleCategory],
+    ['product_type', attributes.productType],
+    ...(attributes.volume ? [['volume', attributes.volume]] : []),
+    ...(attributes.volume ? [['size', attributes.volume]] : []),
+    ...(attributes.dimensions ? [['size', attributes.dimensions]] : []),
     ['identifier_exists', barcode ? 'yes' : 'no'],
     ...(barcode ? [['gtin', barcode]] : []),
     ...(cleanText(product.tags) ? [['custom_label_0', cleanText(product.tags).slice(0, 100)]] : [])
