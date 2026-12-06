@@ -22,8 +22,9 @@ const catalogItemId=(p,v)=>feedVariantsFor(p).length>1&&v?.id?String(p.id)+'_'+S
   const products=(S.products||[]).filter(x=>x.visible);
   const p=products.find(x=>handle&&(x.shopifyHandle||String(x.name||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))===handle)||products.find(x=>x.id===id);
   if(!p){root.innerHTML='<main class="product-page"><a class="product-back" href="./#shop">← Back to shop</a><section class="product-not-found"><h1>Product not found</h1><p>This product may no longer be available.</p><a class="dew-btn" href="./#shop">Continue shopping</a></section></main>';markProductReady();return;}
-  const feedVariants=feedVariantsFor(p);const viewContentIds=feedVariants.length>1?feedVariants.map(v=>catalogItemId(p,v)):[String(p.id)];
-  metaTrack('ViewContent',{content_ids:viewContentIds,content_type:'product',content_name:String(p.name||''),value:Number(price(p))||0,currency:'EGP'});
+  const feedVariants=feedVariantsFor(p),requestedFeedVariant=feedVariants.find(v=>String(v.id)===String(params.get('variant'))),viewVariant=feedVariants.length?(requestedFeedVariant||feedVariants.find(v=>Number(v.stock||0)>0)||feedVariants[0]):null;
+  const viewItemId=feedVariants.length>1?catalogItemId(p,viewVariant):String(p.id),viewPrice=viewVariant?(Number(viewVariant.salePrice)>0&&Number(viewVariant.salePrice)<Number(viewVariant.price)?Number(viewVariant.salePrice):Number(viewVariant.price)):price(p);
+  metaTrack('ViewContent',{content_ids:[viewItemId],content_type:'product',content_name:String(p.name||''),value:Number(viewPrice)||0,currency:'EGP'});
   try{const key='dew_recently_viewed';const old=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>String(x)!==String(p.id));localStorage.setItem(key,JSON.stringify([p.id,...old].slice(0,6)));}catch{}
   const images=(p.images||[]).filter(Boolean), related=products.filter(x=>x.id!==p.id&&x.catalog===p.catalog).slice(0,4);
   const fallback=products.filter(x=>x.id!==p.id&&!related.some(r=>r.id===x.id)).slice(0,4-related.length);
