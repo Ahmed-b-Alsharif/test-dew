@@ -72,7 +72,7 @@ function catalogAttributes(product, variant = null) {
   } else if (/lip scrub/.test(name)) {
     googleCategory = '482'; // Lip Balms & Treatments
     productType = 'Beauty > Lip Care > Lip Scrub';
-  } else if (/lip\\s*balm/.test(name)) {
+  } else if (/lip\s*balm/.test(name)) {
     googleCategory = '543573'; // Lip Balms
     productType = 'Beauty > Lip Care > Lip Balm';
 
