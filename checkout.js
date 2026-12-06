@@ -1,6 +1,7 @@
 const $ = s => document.querySelector(s);
 let S, area = null, appliedDiscount = null, paymentMethod = 'cod', deliveryAreas = [], recoveryToken = '', recoveryNotice = '';
 const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')window.dewMetaTrack(event,params);else(window.dewMetaPendingEvents||(window.dewMetaPendingEvents=[])).push({event,params:params||{}});};
+const catalogItemIdForLine=line=>{const id=String(line.id||line.productId||''),p=(S?.products||[]).find(x=>String(x.id)===id);if(!p)return id;const defs=(p.options||[]).filter(o=>o.name&&Array.isArray(o.values)&&o.values.length),valid=(p.variants||[]).filter(v=>defs.every(o=>o.values.includes(String(v.options?.[o.name]??''))));return valid.length>1&&line.variantId?id+'_'+String(line.variantId):id;};
 
 (async function () {
   try { S = await (await fetch('products.json',{cache:'no-cache'})).json(); }
@@ -42,7 +43,7 @@ const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')wind
   if(window.dewMarkCheckoutStarted)window.dewMarkCheckoutStarted();
   ['firstName','lastName','phone'].forEach(id=>{const el=$('#'+id);if(el){const sendDetails=()=>window.dewUpdateCheckoutDetails?.($('#firstName').value.trim()+' '+$('#lastName').value.trim(),$('#phone').value);el.addEventListener('change',sendDetails);el.addEventListener('blur',sendDetails);}});
   const checkoutTotals=totals();
-  if(checkoutTotals.ls.length){metaTrack('InitiateCheckout',{content_ids:[...new Set(checkoutTotals.ls.map(line=>String(line.id)))],content_type:'product',contents:checkoutTotals.ls.map(line=>({id:String(line.id),quantity:line.qty,item_price:Number(line.unit)||0})),num_items:checkoutTotals.ls.reduce((n,line)=>n+line.qty,0),value:Number(checkoutTotals.items)||0,currency:'EGP'});}
+  if(checkoutTotals.ls.length){metaTrack('InitiateCheckout',{content_ids:[...new Set(checkoutTotals.ls.map(catalogItemIdForLine))],content_type:'product',contents:checkoutTotals.ls.map(line=>({id:catalogItemIdForLine(line),quantity:line.qty,item_price:Number(line.unit)||0})),num_items:checkoutTotals.ls.reduce((n,line)=>n+line.qty,0),value:Number(checkoutTotals.items)||0,currency:'EGP'});}
 })();
 
 function updatePaymentDetails() {
@@ -238,7 +239,7 @@ function done(o) {
   const subtotal=Number.isFinite(Number(o.itemsTotal))?Number(o.itemsTotal):lines.reduce((n,line)=>n+Number(line.total||0),0);
   const delivery=Math.max(0,Number(o.delivery)||0),discount=Math.max(0,Number(o.discount)||0),shippingDiscount=Math.max(0,Number(o.shippingDiscount)||0),totalDiscount=discount+shippingDiscount;
   const total=Math.max(0,Number(o.total)||0),isCod=String(o.paymentMethod||paymentMethod).toLowerCase()==='cod';
-  metaTrack('Purchase',{content_ids:[...new Set(lines.map(line=>line.id||line.productId).filter(Boolean).map(String))],content_type:'product',contents:lines.filter(line=>line.id||line.productId).map(line=>({id:String(line.id||line.productId),quantity:Math.max(0,Number(line.qty)||0),item_price:Number(line.unit)||0})),num_items:lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0),value:total,currency:'EGP',transaction_id:String(o.number||'')});
+  metaTrack('Purchase',{content_ids:[...new Set(lines.filter(line=>line.id||line.productId).map(catalogItemIdForLine))],content_type:'product',contents:lines.filter(line=>line.id||line.productId).map(line=>({id:catalogItemIdForLine(line),quantity:Math.max(0,Number(line.qty)||0),item_price:Number(line.unit)||0})),num_items:lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0),value:total,currency:'EGP',transaction_id:String(o.number||'')});
   const itemsHtml=lines.map(line=>`<div class="dew-receipt-item"><div><b>${esc(line.name||'Dew product')}</b><small>${Math.max(0,Number(line.qty)||0)} × ${egp(line.unit)}</small></div><strong>${egp(line.total)}</strong></div>`).join('');
   $('#page').className='page dew-success-page';
   document.title='Order confirmed | Dew Skincare';
