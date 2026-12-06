@@ -9,6 +9,8 @@ const responsiveSrcset=src=>{try{const u=new URL(src,location.href),m=u.pathname
 const responsiveThumb=(src,alt)=>{const set=responsiveSrcset(src);return set?'<picture><source type="image/webp" srcset="'+set+'" sizes="120px"><img src="'+esc(optimizedImage(src,360))+'" alt="'+esc(alt)+'" loading="lazy" decoding="async"></picture>':'<img src="'+esc(optimizedImage(src,360))+'" alt="'+esc(alt)+'" loading="lazy" decoding="async">'};
 const responsiveRecommendation=(src,alt)=>{const set=responsiveSrcset(src);return set?'<picture><source type="image/webp" srcset="'+set+'" sizes="(max-width: 700px) 46vw, 25vw"><img src="'+esc(optimizedImage(src,640))+'" alt="'+esc(alt)+'" loading="lazy" decoding="async"></picture>':'<img src="'+esc(optimizedImage(src,640))+'" alt="'+esc(alt)+'" loading="lazy" decoding="async">'};
 const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values)&&new Set(o.values.map(v=>String(v).trim()).filter(Boolean)).size>1);
+const feedVariantsFor=p=>{const defs=(p.options||[]).filter(o=>o.name&&Array.isArray(o.values)&&o.values.length);return (p.variants||[]).filter(v=>defs.every(o=>o.values.includes(String(v.options?.[o.name]??''))))};
+const catalogItemId=(p,v)=>feedVariantsFor(p).length>1&&v?.id?String(p.id)+'_'+String(v.id):String(p.id);
 (async()=>{
  const root=$('#productApp');
  try{
@@ -20,7 +22,8 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
   const products=(S.products||[]).filter(x=>x.visible);
   const p=products.find(x=>handle&&(x.shopifyHandle||String(x.name||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))===handle)||products.find(x=>x.id===id);
   if(!p){root.innerHTML='<main class="product-page"><a class="product-back" href="./#shop">← Back to shop</a><section class="product-not-found"><h1>Product not found</h1><p>This product may no longer be available.</p><a class="dew-btn" href="./#shop">Continue shopping</a></section></main>';markProductReady();return;}
-  metaTrack('ViewContent',{content_ids:[String(p.id)],content_type:'product',content_name:String(p.name||''),value:Number(price(p))||0,currency:'EGP'});
+  const feedVariants=feedVariantsFor(p);const viewContentIds=feedVariants.length>1?feedVariants.map(v=>catalogItemId(p,v)):[String(p.id)];
+  metaTrack('ViewContent',{content_ids:viewContentIds,content_type:'product',content_name:String(p.name||''),value:Number(price(p))||0,currency:'EGP'});
   try{const key='dew_recently_viewed';const old=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>String(x)!==String(p.id));localStorage.setItem(key,JSON.stringify([p.id,...old].slice(0,6)));}catch{}
   const images=(p.images||[]).filter(Boolean), related=products.filter(x=>x.id!==p.id&&x.catalog===p.catalog).slice(0,4);
   const fallback=products.filter(x=>x.id!==p.id&&!related.some(r=>r.id===x.id)).slice(0,4-related.length);
@@ -83,7 +86,7 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
   qtyInput.onchange=quantity;qtyInput.oninput=()=>{if(qtyInput.value)quantity()};
   document.querySelectorAll('[data-image]').forEach(b=>b.onclick=()=>{const im=galleryImages[+b.dataset.image],main=$('#productMainPhoto');main.src=optimizedImage(im,1400);const source=$('#productMainSource');if(source)source.srcset=responsiveSrcset(im);main.alt=imageAltFor(p,im,+b.dataset.image);document.querySelectorAll('.product-thumb').forEach(x=>x.classList.toggle('active',x===b));});
   function renderCart(){DewCartUI.refresh();}
-  function addToCart(goCheckout){if(!available||(hasMultipleVariantValues(p)&&!selectedVariant))return;const n=quantity();Cart.add(cartKey(),n,stock);metaTrack('AddToCart',{content_ids:[String(p.id)],content_type:'product',content_name:String(p.name||''),contents:[{id:String(p.id),quantity:n,item_price:Number(variantUnit())||0}],value:(Number(variantUnit())||0)*n,currency:'EGP'});$('#cartCount').textContent=Cart.count();renderCart();if(goCheckout){location.href='checkout.html';return;}$('#cartToast').textContent=p.name+' added to cart';$('#cartToast').classList.add('show');clearTimeout(window.dewCartToastTimer);window.dewCartToastTimer=setTimeout(()=>$('#cartToast').classList.remove('show'),2200);}
+  function addToCart(goCheckout){if(!available||(hasMultipleVariantValues(p)&&!selectedVariant))return;const n=quantity();Cart.add(cartKey(),n,stock);const itemId=catalogItemId(p,selectedVariant);metaTrack('AddToCart',{content_ids:[itemId],content_type:'product',content_name:String(p.name||''),contents:[{id:itemId,quantity:n,item_price:Number(variantUnit())||0}],value:(Number(variantUnit())||0)*n,currency:'EGP'});$('#cartCount').textContent=Cart.count();renderCart();if(goCheckout){location.href='checkout.html';return;}$('#cartToast').textContent=p.name+' added to cart';$('#cartToast').classList.add('show');clearTimeout(window.dewCartToastTimer);window.dewCartToastTimer=setTimeout(()=>$('#cartToast').classList.remove('show'),2200);}
   function showVariantPhoto(url){
     if(!url)return;
     const main=$('#productMainPhoto');if(main){main.src=optimizedImage(url,1400);const source=$('#productMainSource');if(source)source.srcset=responsiveSrcset(url);main.alt=imageAltFor(p,url,-1);}
@@ -112,7 +115,7 @@ const hasMultipleVariantValues=p=>(p.options||[]).some(o=>Array.isArray(o.values
     document.querySelectorAll('[data-variant-option][data-option-value][data-variant-option="'+el.dataset.variantOption+'"]').forEach(x=>x.setAttribute('aria-pressed',String(x===el)));
     updateVariant();
   });
-  $('#addProduct').onclick=()=>addToCart(false);$('#buyNow').onclick=()=>addToCart(true);DewCartUI.connect({products,catalogs:S.catalogs,discounts:S.discounts,offer:store.offer,openSelector:'#openCart',countSelector:'#cartCount',optimizeImage:src=>optimizedImage(src,240),onAdd:x=>metaTrack('AddToCart',{content_ids:[String(x.p.id)],content_type:'product',content_name:String(x.p.name||''),contents:[{id:String(x.p.id),quantity:1,item_price:Number(x.unit)||0}],value:Number(x.unit)||0,currency:'EGP'})});
+  $('#addProduct').onclick=()=>addToCart(false);$('#buyNow').onclick=()=>addToCart(true);DewCartUI.connect({products,catalogs:S.catalogs,discounts:S.discounts,offer:store.offer,openSelector:'#openCart',countSelector:'#cartCount',optimizeImage:src=>optimizedImage(src,240),onAdd:x=>{const itemId=catalogItemId(x.p,x.v);metaTrack('AddToCart',{content_ids:[itemId],content_type:'product',content_name:String(x.p.name||''),contents:[{id:itemId,quantity:1,item_price:Number(x.unit)||0}],value:Number(x.unit)||0,currency:'EGP'});}});
   // Refresh live stock after the product UI is visible; inventory latency must not delay page rendering.
   (async()=>{
     try{
