@@ -97,7 +97,8 @@ function catalogAttributes(product, variant = null) {
 
   const volumeMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(ml|mL|l|g|kg)\b/i);
   const dimensionMatch = sizeSource.match(/\b(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*cm\b/i);
-  const volume = volumeMatch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '';
+  const isBundleOrPouch = /pouch|set/.test(name);
+  const volume = volumeMatch && !isBundleOrPouch ? `${volumeMatch[1]} ${volumeMatch[2].toLowerCase()}` : '';
   const dimensions = dimensionMatch ? `${dimensionMatch[1]} x ${dimensionMatch[2]} x ${dimensionMatch[3]} cm` : '';
   return { googleCategory, productType, volume, dimensions };
 }
