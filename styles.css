@@ -4501,3 +4501,14 @@ body:has(.collections-page-header) .logo{filter:none!important}
 #dewCartDrawer .dew-cart-summary .dew-total > b {
   font-weight: 700;
 }
+
+@media (max-width: 700px) {
+  #dewCartDrawer > header,
+  #dewCartDrawer > header b,
+  #dewCartDrawer .dew-cart-summary,
+  #dewCartDrawer .dew-cart-summary .dew-total,
+  #dewCartDrawer .dew-cart-summary .dew-total > span,
+  #dewCartDrawer .dew-cart-summary .dew-total > b {
+    color: #183b35 !important;
+  }
+}
