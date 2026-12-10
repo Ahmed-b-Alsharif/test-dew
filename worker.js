@@ -428,7 +428,8 @@ async function createOrder(request, env) {
     lines.push({id:p.id,variantId:variant?.id||null,options:variant?.options||{},name:p.name+variantLabel,qty,unit,total:unit*qty});
   }
   const itemsTotal=lines.reduce((n,l)=>n+l.total,0);
-  if (itemsTotal < Number(settings.minOrder||0)) return json({ok:false,error:"Minimum order is " + money(settings.minOrder) + "."},400);
+  const minimumOrder=Math.max(250,Number(settings.minOrder)||0);
+  if (itemsTotal < minimumOrder) return json({ok:false,error:"Minimum order is " + money(minimumOrder) + "."},400);
   let delivery=Math.max(0,Number(selectedArea.fee)||0);
   const code=clean(body.promoCode).toUpperCase();
   const customerPhone=phone.replace(/\D/g,"");
