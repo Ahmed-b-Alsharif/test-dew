@@ -51,24 +51,35 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   }).catch(()=>{footer.hidden=true});
  }
  function addMenu(header,nav){
-  let btn=header.querySelector('#dewMobileMenuToggle');
-  if(!btn){btn=document.createElement('button');btn.type='button';btn.id='dewMobileMenuToggle';btn.className='dew-mobile-menu-toggle';btn.setAttribute('aria-label','Open menu');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','dewMobileMenu');btn.innerHTML='<span></span><span></span><span></span>';header.insertBefore(btn,header.firstChild);}
-  const existingDrawer=document.getElementById('dewMobileMenu');if(existingDrawer){populateMenuSocial(existingDrawer);return;}
-  const drawer=document.createElement('dialog');drawer.id='dewMobileMenu';drawer.className='dew-mobile-menu';drawer.setAttribute('aria-label','Store navigation');drawer.setAttribute('aria-hidden','true');drawer.innerHTML='<div class="dew-mobile-menu-head"><span>MENU</span><button type="button" id="dewMobileMenuClose" aria-label="Close menu">×</button></div><nav></nav><div class="dew-mobile-menu-social"><b>STAY IN THE DEW FAMILY</b><div class="dew-social-links" id="dewMenuSocialLinks"></div></div>';
+  // Remove any drawer, scrim, or trigger left behind by older page-specific menus.
+  document.querySelectorAll('#dewMobileMenu,#dewMobileMenuScrim,.dew-mobile-menu-scrim').forEach(node=>node.remove());
+  const triggers=[...document.querySelectorAll('#dewMobileMenuToggle')];
+  let btn=triggers.shift()||null;
+  triggers.forEach(node=>node.remove());
+  if(!btn){btn=document.createElement('button');btn.type='button';btn.id='dewMobileMenuToggle';btn.className='dew-mobile-menu-toggle';btn.innerHTML='<span></span><span></span><span></span>';}
+  btn.setAttribute('aria-label','Open menu');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','dewMobileMenu');
+  btn.classList.add('dew-mobile-menu-toggle');
+  if(!header.contains(btn))header.insertBefore(btn,header.firstChild);
+  const drawer=document.createElement('dialog');drawer.id='dewMobileMenu';drawer.className='dew-mobile-menu';drawer.setAttribute('aria-label','Store navigation');drawer.setAttribute('aria-hidden','true');
+  drawer.innerHTML='<div class="dew-mobile-menu-head"><span>MENU</span><button type="button" id="dewMobileMenuClose" aria-label="Close menu">×</button></div><nav></nav><div class="dew-mobile-menu-social"><b>STAY IN THE DEW FAMILY</b><div class="dew-social-links"></div></div>';
   const menuNav=drawer.querySelector('nav');
-  [...(nav?.querySelectorAll('a')||[])].forEach(link=>{const a=document.createElement('a');a.href=link.href;a.append(document.createTextNode(link.textContent.trim()));const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');a.append(arrow);menuNav.append(a)});
-  populateMenuSocial(drawer);
-  document.body.append(drawer);
+  [...(nav?.querySelectorAll('a')||[])].forEach(link=>{
+   const a=document.createElement('a');a.href=link.getAttribute('href')||link.href;a.append(document.createTextNode(link.textContent.trim()));
+   const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');a.append(arrow);menuNav.append(a);
+  });
+  populateMenuSocial(drawer);document.body.append(drawer);
   const close=()=>{if(drawer.open)drawer.close();drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')};
   const open=()=>{if(!drawer.open)drawer.showModal();drawer.classList.add('is-open');drawer.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');btn.setAttribute('aria-label','Close menu');document.body.classList.add('dew-menu-open');drawer.querySelector('#dewMobileMenuClose')?.focus()};
-  btn.onclick=()=>drawer.open?close():open();drawer.querySelector('#dewMobileMenuClose').onclick=close;drawer.addEventListener('click',e=>{if(e.target===drawer)close()});menuNav.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));drawer.addEventListener('close',()=>{drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')});
+  btn.onclick=()=>drawer.open?close():open();drawer.querySelector('#dewMobileMenuClose').onclick=close;
+  drawer.addEventListener('click',e=>{if(e.target===drawer)close()});menuNav.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
+  drawer.addEventListener('close',()=>{drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')});
  }
  function init(){
   const header=document.querySelector('.dew-header');
   if(header){const nav=header.querySelector(':scope > nav')||header.querySelector('.dew-collection-nav');let actions=header.querySelector('.dew-header-actions');if(!actions){actions=document.createElement('div');actions.className='dew-header-actions';header.append(actions)}addMenu(header,nav);addSearch(header,actions);return}
 
  }
- if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-menu-footer-4';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
+ if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-shared-menu-1';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
  let menuInitDone=false;const bootMenu=()=>{if(menuInitDone)return true;if(!document.querySelector('.dew-header'))return false;menuInitDone=true;init();return true};if(!bootMenu()){const menuObserver=new MutationObserver(()=>{if(bootMenu())menuObserver.disconnect()});menuObserver.observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',bootMenu,{once:true});}
 })();
  function setupStickyAnnouncementBar(){
