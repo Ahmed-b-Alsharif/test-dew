@@ -4092,3 +4092,15 @@ aside.dew-mobile-menu .dew-mobile-menu-social .dew-social-links .dew-social-icon
   dialog.dew-mobile-menu nav{flex:1 1 auto!important;min-height:0!important;gap:8px!important;padding:12px 0 14px!important}
   dialog.dew-mobile-menu nav a{min-height:48px!important;padding:10px 12px!important;font:18px/1.2 Georgia,serif!important}
 }
+
+
+/* Consistent menu invitation above the social icons on every page and viewport. */
+dialog.dew-mobile-menu .dew-mobile-menu-social>b,
+aside.dew-mobile-menu .dew-mobile-menu-social>b{
+  display:block!important;
+  margin:0 0 12px!important;
+  color:#60766a!important;
+  font:700 10px/1.3 Inter,system-ui,sans-serif!important;
+  letter-spacing:.16em!important;
+  text-align:center!important;
+}
