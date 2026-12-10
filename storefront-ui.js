@@ -145,7 +145,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
 (()=>{
  'use strict';
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const socialMarkup=settings=>{
+ const socialMarkup=(settings,iconOnly=false)=>{
   const digits=value=>String(value||'').replace(/\D/g,'').replace(/^00/,'');
   const wa=digits(settings.whatsapp||settings.phone);
   const ig=/^https?:\/\//i.test(String(settings.instagramUrl||''))?settings.instagramUrl:(settings.instagram?'https://www.instagram.com/'+String(settings.instagram).replace(/^@/,'')+'/':'');
@@ -155,7 +155,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
    [ig,'Instagram','<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>'],
    [fb,'Facebook','<path d="M14 21v-8h3l.5-4H14V7c0-1.2.4-2 2-2h1.7V1.4C17 1.2 15.8 1 14.4 1 11.4 1 9.5 2.8 9.5 6.1V9H6v4h3.5v8z"/>']
   ];
-  return icons.filter(([url])=>/^https?:\/\//i.test(String(url||''))).map(([url,name,svg])=>'<a class="dew-social-icon" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+name+'" title="'+name+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg></a>').join('');
+  return icons.filter(([url])=>/^https?:\/\//i.test(String(url||''))).map(([url,name,svg])=>'<a class="dew-social-icon" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+name+'" title="'+name+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>'+(iconOnly?'':'<span>'+name+'</span>')+'</a>').join('');
  }
  let dataPromise;
  const loadData=()=>dataPromise||(dataPromise=fetch('products.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Store settings unavailable');return r.json()}));
@@ -171,11 +171,11 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
    const footers=[...document.querySelectorAll('.dew-footer')].filter(el=>el.dataset.dewFooterReady!=='1');
    const menu=document.querySelector('#dewMobileMenu');
    const menuNeedsSync=menu&&menu.dataset.dewSocialReady!=='1';
-   const social=socialMarkup(settings);
+   const menuSocial=socialMarkup(settings,true),social=socialMarkup(settings,false);
    if(menuNeedsSync){
     let area=menu.querySelector('.dew-mobile-menu-social');
     if(!area){area=document.createElement('div');area.className='dew-mobile-menu-social';menu.append(area);}
-    const html='<div class="dew-social-links">'+social+'</div>';
+    const html='<div class="dew-social-links">'+menuSocial+'</div>';
     if(area.innerHTML!==html)area.innerHTML=html;
     menu.dataset.dewSocialReady='1';
    }
