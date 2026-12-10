@@ -70,10 +70,64 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   drawer.addEventListener('click',e=>{if(e.target===drawer)close()});menuNav.addEventListener('click',e=>{if(e.target.closest('a'))close()});
   drawer.addEventListener('close',()=>{drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')});
  }
+ function sharedSocialMarkup(settings){
+  const ig=/^https?:\/\//i.test(String(settings.instagramUrl||''))?settings.instagramUrl:(settings.instagram?'https://www.instagram.com/'+String(settings.instagram).replace(/^@/,'')+'/':'');
+  const fb=/^https?:\/\//i.test(String(settings.facebookUrl||''))?settings.facebookUrl:'';
+  const items=[
+   [ig,'Instagram','<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>'],
+   [fb,'Facebook','<path d="M14 21v-8h3l.5-4H14V7c0-1.2.4-2 2-2h1.7V1.4C17 1.2 15.8 1 14.4 1 11.4 1 9.5 2.8 9.5 6.1V9H6v4h3.5v8z"/>']
+  ];
+  return items.filter(([url])=>/^https?:\/\//i.test(String(url||''))).map(([url,name,path])=>'<a class="dew-social-icon" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+name+'" title="'+name+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg></a>').join('');
+ }
+ function normalizeSharedHeader(header,d){
+  if(!header||header.dataset.dewSharedHeader==='1')return;
+  const settings=d.settings||{},home=settings.homepage||{},config=home.header||{};
+  const oldActions=header.querySelector('.dew-header-actions');
+  const preserved=[];
+  if(oldActions){
+   [...oldActions.children].forEach(node=>{
+    if(node.matches('.dew-cart,.lang-switch,[data-preserve-header-action]'))preserved.push(node);
+   });
+  }
+  const oldCart=header.querySelector('.dew-cart');
+  if(oldCart&&!preserved.includes(oldCart))preserved.push(oldCart);
+  const logo=document.createElement('a');
+  logo.className='dew-logo';logo.href='./';logo.setAttribute('aria-label','Dew Skincare home');
+  logo.innerHTML=config.logoImage?'<img class="dew-logo-image" src="'+esc(config.logoImage)+'" alt="'+esc(config.logo||'Dew Skincare Egypt')+'">':'<img class="dew-logo-image" src="/dew-logo.svg" alt="Dew Skincare Egypt" width="569" height="207">';
+  const nav=document.createElement('nav');nav.setAttribute('aria-label','Main navigation');
+  const actions=document.createElement('div');actions.className='dew-header-actions';
+  actions.innerHTML=sharedSocialMarkup(settings);
+  preserved.forEach(node=>actions.append(node));
+  const searchPanel=header.querySelector('#dewHeaderSearch');
+  const searchToggle=header.querySelector('#toggleDewSearch');
+  header.className='dew-header header-logo-'+esc(config.logoPosition||'center')+' header-nav-'+esc(config.navPosition||'left');
+  header.replaceChildren(nav,logo,actions);
+  if(searchToggle)actions.append(searchToggle);
+  if(searchPanel)header.append(searchPanel);
+  header.dataset.dewSharedHeader='1';
+ }
  function init(){
   const header=document.querySelector('.dew-header');
-  if(header){const nav=header.querySelector(':scope > nav')||header.querySelector('.dew-collection-nav');let actions=header.querySelector('.dew-header-actions');if(!actions){actions=document.createElement('div');actions.className='dew-header-actions';header.append(actions)}addMenu(header,nav);addSearch(header,actions);return}
-
+  if(!header||header.dataset.dewHeaderPending==='1')return;
+  if(header.dataset.dewSharedHeader==='1'){
+   const nav=header.querySelector(':scope > nav'),actions=header.querySelector('.dew-header-actions');
+   addMenu(header,nav);addSearch(header,actions);return;
+  }
+  header.dataset.dewHeaderPending='1';
+  data().then(d=>{
+   if(!header.isConnected)return;
+   normalizeSharedHeader(header,d);
+   delete header.dataset.dewHeaderPending;
+   const nav=header.querySelector(':scope > nav'),actions=header.querySelector('.dew-header-actions');
+   addMenu(header,nav);addSearch(header,actions);
+  }).catch(error=>{
+   delete header.dataset.dewHeaderPending;
+   console.warn('DEW shared header could not load store settings; keeping the page header.',error);
+   const nav=header.querySelector(':scope > nav')||header.querySelector('.dew-collection-nav');
+   let actions=header.querySelector('.dew-header-actions');
+   if(!actions){actions=document.createElement('div');actions.className='dew-header-actions';header.append(actions)}
+   addMenu(header,nav);addSearch(header,actions);
+  });
  }
  if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-shared-menu-3';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
  // Keep the shared menu attached even when a page renderer replaces its header.
