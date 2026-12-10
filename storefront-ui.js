@@ -53,7 +53,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   if(nav)new MutationObserver(syncMenuLinks).observe(nav,{childList:true,subtree:true});
   data().then(d=>{
    const h=d.settings?.homepage||{},base=Array.isArray(h.header?.links)&&h.header.links.length?h.header.links:fallback,configured=[],seen=new Set();
-   const addLink=item=>{if(!item||!item.label||!item.url)return;const href=hrefFor(item.url),key=href.replace(/\\/+$/,'')||'/';if(seen.has(key))return;seen.add(key);configured.push({label:item.label,url:href});};
+   const addLink=item=>{if(!item||!item.label||!item.url)return;const href=hrefFor(item.url),key=href.replace(/\/+$/,'')||'/';if(seen.has(key))return;seen.add(key);configured.push({label:item.label,url:href});};
    base.forEach(addLink);
    // Always include every collection, even when it is not selected as a homepage section
    // or manually added to the Admin header links.
@@ -66,7 +66,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   document.body.append(drawer);
   const close=()=>{if(drawer.open)drawer.close();drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')};
   const open=()=>{if(!drawer.open)drawer.showModal();drawer.classList.add('is-open');drawer.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');btn.setAttribute('aria-label','Close menu');document.body.classList.add('dew-menu-open');drawer.querySelector('#dewMobileMenuClose')?.focus()};
-  btn.onclick=()=>drawer.open?close():open();drawer.querySelector('#dewMobileMenuClose').onclick=close;
+  btn.onclick=()=>drawer.open?close():open();btn.dataset.dewMenuBound='1';drawer.querySelector('#dewMobileMenuClose').onclick=close;
   drawer.addEventListener('click',e=>{if(e.target===drawer)close()});menuNav.addEventListener('click',e=>{if(e.target.closest('a'))close()});
   drawer.addEventListener('close',()=>{drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')});
  }
@@ -76,27 +76,28 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
 
  }
  if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-shared-menu-3';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
- let menuInitDone=false;
+ // Keep the shared menu attached even when a page renderer replaces its header.
+ // A previous one-shot observer could disconnect after the first render, leaving a
+ // later replacement header without a working hamburger.
  const bootMenu=()=>{
   const header=document.querySelector('.dew-header');
   if(!header)return false;
-  if(menuInitDone&&document.querySelector('#dewMobileMenuToggle')&&document.querySelector('#dewMobileMenu'))return true;
+  const trigger=header.querySelector('#dewMobileMenuToggle');
+  const drawer=document.getElementById('dewMobileMenu');
+  if(trigger?.dataset.dewMenuBound==='1'&&drawer)return true;
   try{
    init();
-   menuInitDone=!!(document.querySelector('#dewMobileMenuToggle')&&document.querySelector('#dewMobileMenu'));
-   return menuInitDone;
+   return !!(header.querySelector('#dewMobileMenuToggle')&&document.getElementById('dewMobileMenu'));
   }catch(error){
-   menuInitDone=false;
-   console.error('DEW navigation could not initialize; will retry.',error);
+   console.error('DEW navigation could not initialize; it will retry.',error);
    return false;
   }
  };
- if(!bootMenu()){
-  const menuObserver=new MutationObserver(()=>{if(bootMenu())menuObserver.disconnect()});
-  menuObserver.observe(document.documentElement,{childList:true,subtree:true});
-  document.addEventListener('DOMContentLoaded',()=>{if(bootMenu())menuObserver.disconnect()},{once:true});
-  window.addEventListener('load',()=>{if(bootMenu())menuObserver.disconnect()},{once:true});
- }
+ const menuObserver=new MutationObserver(()=>{bootMenu()});
+ if(document.documentElement)menuObserver.observe(document.documentElement,{childList:true,subtree:true});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootMenu,{once:true});
+ window.addEventListener('load',bootMenu,{once:true});
+ bootMenu();
 })();
  function setupStickyAnnouncementBar(){
   const sync=()=>{
