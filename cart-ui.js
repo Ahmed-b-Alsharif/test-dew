@@ -7,7 +7,21 @@
  function markup(){return '<div class="dew-scrim" id="'+ids.scrim+'"></div><aside class="dew-drawer" id="'+ids.drawer+'" data-dew-cart-version="2" aria-label="Shopping cart"><header><b>Your cart</b><button type="button" id="dewCartClose" aria-label="Close cart">×</button></header><div id="'+ids.items+'"></div><footer><div class="dew-cart-summary"><div class="dew-total"><span>Subtotal</span><b id="'+ids.subtotal+'">EGP 0</b></div><div class="dew-total"><span>Total savings</span><b id="dewCartSavings">− EGP 0</b></div><div class="dew-total"><span>Total</span><b id="'+ids.total+'">EGP 0</b></div></div><p id="'+ids.note+'"></p><a class="dew-btn" id="'+ids.checkout+'" href="checkout.html">Continue to checkout ↗</a></footer></aside>';}
  function open(){config.onOpen?.();$('#'+ids.drawer)?.classList.add('open');$('#'+ids.scrim)?.classList.add('open');}
  function close(){$('#'+ids.drawer)?.classList.remove('open');$('#'+ids.scrim)?.classList.remove('open');}
- function init(options){config=options||{};const trigger=$(config.openSelector);if(trigger)trigger.onclick=open;$('#dewCartClose')?.addEventListener('click',close);$('#'+ids.scrim)?.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});}
+ function init(options){
+  config=options||{};
+  // Delegate cart controls from document so the cart remains usable if the
+  // shared header is rebuilt or its button is replaced after page load.
+  if(!window.__dewCartControlsBound){
+   window.__dewCartControlsBound=true;
+   document.addEventListener('click',e=>{
+    const target=e.target;
+    if(!target||typeof target.closest!=='function')return;
+    if(config.openSelector&&target.closest(config.openSelector)){e.preventDefault();open();return;}
+    if(target.closest('#dewCartClose')||target.closest('#'+ids.scrim)){close();}
+   });
+   document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  }
+ }
  function render(o){o=o||{};const lines=o.lines||[],count=lines.reduce((n,x)=>n+Math.max(0,Number(x.qty)||0),0),countEl=$(config.countSelector);if(countEl)countEl.textContent=count;const items=$('#'+ids.items);if(!items)return;
  items.innerHTML=lines.map(x=>{const allocated=Math.max(0,Number(x.discountAmount)||0),hasAutomatic=allocated>0,unit=Number(x.unit)||0,qty=Math.max(1,Number(x.qty)||1),isBuyXGetY=x.discountKind==='buy_x_get_y',shownUnit=isBuyXGetY?unit:Math.max(0,Math.round((unit-allocated/qty)*100)/100),wasUnit=Number(x.originalUnit||unit),hasPriceReduction=wasUnit>shownUnit,lineTotal=Math.max(0,Number(x.lineTotal??(unit*qty-allocated))),originalLineTotal=Math.max(0,Math.round(wasUnit*qty*100)/100),lineSavings=Math.max(0,Math.round((originalLineTotal-lineTotal)*100)/100),savingLabel=hasAutomatic?(x.discountLabel||'Automatic discount'):(hasPriceReduction?'Sale price':''),priceHtml='<div class="dew-line-price"><div class="dew-line-unit"><strong class="'+(hasPriceReduction?'is-discounted':'')+'">'+money(shownUnit)+'</strong><span>each</span></div>'+(lineSavings>0?'<div class="dew-line-amounts"><del>'+money(originalLineTotal)+'</del><strong class="is-discounted">'+money(lineTotal)+'</strong></div><small class="dew-line-saving">You save '+money(lineSavings)+' • '+esc(savingLabel)+'</small>':'')+'</div>';return '<div class="dew-line">'+(x.image?'<img src="'+esc(x.image)+'" alt="'+esc(x.name)+'">':'<div class="dew-line-placeholder">DEW</div>')+'<div class="dew-line-info"><b>'+esc(x.name)+'</b>'+priceHtml+'<div class="dew-qty"><button type="button" data-dew-minus="'+esc(x.key)+'" aria-label="Decrease quantity">−</button><span>'+qty+'</span><button type="button" data-dew-plus="'+esc(x.key)+'" aria-label="Increase quantity" '+(qty>=Number(x.max||0)?'disabled':'')+'>+</button></div></div><button class="dew-remove" type="button" data-dew-remove="'+esc(x.key)+'">Remove</button></div>';}).join('')||'<p class="dew-empty">Your cart is empty. Find something lovely for your routine.</p>';
  $('#'+ids.subtotal).textContent=money(o.subtotal);$('#dewCartSavings').textContent='− '+money(o.savings);$('#'+ids.total).textContent=money(o.total);const note=$('#'+ids.note);if(note)note.textContent=o.note||'';const checkout=$('#'+ids.checkout),enabled=o.checkoutEnabled!==false;if(checkout){checkout.style.opacity=enabled?'1':'.5';checkout.style.pointerEvents=enabled?'auto':'none';checkout.setAttribute('aria-disabled',String(!enabled));checkout.tabIndex=enabled?0:-1;checkout.onclick=e=>{if(!enabled){e.preventDefault();if(note)note.textContent=o.note||'Minimum order is EGP '+MINIMUM_ORDER+' for items.';}};}}
