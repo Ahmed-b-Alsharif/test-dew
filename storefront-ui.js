@@ -59,7 +59,9 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
    // or manually added to the Admin header links.
    (d.catalogs||[]).forEach(c=>{const slug=String(c.name||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(slug)addLink({label:c.name,url:'collection/'+slug+'/'});});
    (d.pages||[]).filter(p=>p.published&&p.showInHeader).forEach(p=>addLink({label:p.title,url:'page.html?slug='+encodeURIComponent(p.slug)}));
-   if(nav){nav.innerHTML=configured.map(x=>'<a href="'+esc(x.url)+'">'+esc(x.label||'')+'</a>').join('');syncMenuLinks();}
+   const configuredHtml=configured.map(x=>'<a href="'+esc(x.url)+'">'+esc(x.label||'')+'</a>').join('');
+   menuNav.innerHTML=configuredHtml;
+   if(nav){nav.innerHTML=configuredHtml;syncMenuLinks();}
   }).catch(()=>{});
   document.body.append(drawer);
   const close=()=>{if(drawer.open)drawer.close();drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')};
@@ -154,7 +156,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
    const group='<div class="dew-ann-group">'+Array.from({length:32},()=>messages.map(m=>'<span>'+esc(m)+'</span>').join('<i aria-hidden="true">•</i>')).join('<i aria-hidden="true">✦</i>')+'</div>';
    const content=mode==='static'?messages.map(m=>'<span>'+esc(m)+'</span>').join(' · '):'<div class="dew-ann-track">'+group+group+'</div>';
    if(!bar){bar=document.createElement('div');const anchor=document.querySelector('.dew-header,.top');const parent=anchor?.parentNode||document.body;if(anchor)parent.insertBefore(bar,anchor);else parent.insertBefore(bar,parent.firstChild);}
-   const desiredClass='dew-ann '+(mode==='static'?'is-static':'is-marquee')+' speed-'+esc(speed);
+   const desiredClass='dew-ann '+(mode==='static'?'is-static':mode==='scroll'?'is-scroll':'is-marquee')+' speed-'+esc(speed);
    const desiredHtml='<a href="'+esc(a.link||'#shop')+'">'+content+'</a>';
    if(bar.className!==desiredClass)bar.className=desiredClass;
    if(bar.innerHTML!==desiredHtml)bar.innerHTML=desiredHtml;
