@@ -4459,3 +4459,24 @@ body:has(.collections-page-header) .logo{filter:none!important}
     padding-block-start: 0 !important;
   }
 }
+
+/* Desktop announcement/header adjacency fix.
+   The sticky offset was being applied to the header while the announcement
+   already occupies its own layout row, creating a second vertical offset. */
+@media (min-width: 761px) {
+  body .dew-ann {
+    position: relative !important;
+    top: auto !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  body .dew-header,
+  body .dew-ann + .dew-header {
+    position: relative !important;
+    top: auto !important;
+    margin-top: 0 !important;
+    margin-block-start: 0 !important;
+    padding-top: 0 !important;
+    transform: none !important;
+  }
+}
