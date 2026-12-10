@@ -50,7 +50,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   if(nav)new MutationObserver(syncMenuLinks).observe(nav,{childList:true,subtree:true});
   data().then(d=>{
    const h=d.settings?.homepage||{},configured=[...(h.header?.links||[]),...(d.pages||[]).filter(p=>p.published&&p.showInHeader).map(p=>({label:p.title,url:'page.html?slug='+encodeURIComponent(p.slug)}))];
-   if(configured.length&&nav){nav.innerHTML=configured.map(x=>'<a href="'+esc(x.url||'#')+'">'+esc(x.label||'')+'</a>').join('');syncMenuLinks();}
+   if(configured.length&&nav){const hrefFor=value=>{const url=String(value||'#');if(url.startsWith('#'))return location.pathname==='/'?url:'/'+url;if(/^(https?:|\/|mailto:|tel:)/i.test(url))return url;return '/'+url.replace(/^\.?\//,'');};nav.innerHTML=configured.map(x=>'<a href="'+esc(hrefFor(x.url))+'">'+esc(x.label||'')+'</a>').join('');syncMenuLinks();}
   }).catch(()=>{});
   document.body.append(drawer);
   const close=()=>{if(drawer.open)drawer.close();drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')};
@@ -154,7 +154,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   return icons.filter(([url])=>/^https?:\/\//i.test(String(url||''))).map(([url,name,svg])=>'<a class="dew-social-icon" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+name+'" title="'+name+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>'+(iconOnly?'':'<span>'+name+'</span>')+'</a>').join('');
  }
  let dataPromise;
- const loadData=()=>dataPromise||(dataPromise=fetch('products.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Store settings unavailable');return r.json()}));
+ const loadData=()=>dataPromise||(dataPromise=fetch('/products.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Store settings unavailable');return r.json()}));
  let running=false,queued=false;
  const sync=async()=>{
   if(running||document.body.classList.contains('dew-checkout-page')||document.querySelector('.dew-success-page'))return;
