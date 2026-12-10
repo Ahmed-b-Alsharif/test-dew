@@ -52,8 +52,14 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   syncMenuLinks();
   if(nav)new MutationObserver(syncMenuLinks).observe(nav,{childList:true,subtree:true});
   data().then(d=>{
-   const h=d.settings?.homepage||{},base=Array.isArray(h.header?.links)&&h.header.links.length?h.header.links:fallback,configured=[...base,...(d.pages||[]).filter(p=>p.published&&p.showInHeader).map(p=>({label:p.title,url:'page.html?slug='+encodeURIComponent(p.slug)}))];
-   if(nav){nav.innerHTML=configured.map(x=>'<a href="'+esc(hrefFor(x.url))+'">'+esc(x.label||'')+'</a>').join('');syncMenuLinks();}
+   const h=d.settings?.homepage||{},base=Array.isArray(h.header?.links)&&h.header.links.length?h.header.links:fallback,configured=[],seen=new Set();
+   const addLink=item=>{if(!item||!item.label||!item.url)return;const href=hrefFor(item.url),key=href.replace(/\\/+$/,'')||'/';if(seen.has(key))return;seen.add(key);configured.push({label:item.label,url:href});};
+   base.forEach(addLink);
+   // Always include every collection, even when it is not selected as a homepage section
+   // or manually added to the Admin header links.
+   (d.catalogs||[]).forEach(c=>{const slug=String(c.name||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(slug)addLink({label:c.name,url:'collection/'+slug+'/'});});
+   (d.pages||[]).filter(p=>p.published&&p.showInHeader).forEach(p=>addLink({label:p.title,url:'page.html?slug='+encodeURIComponent(p.slug)}));
+   if(nav){nav.innerHTML=configured.map(x=>'<a href="'+esc(x.url)+'">'+esc(x.label||'')+'</a>').join('');syncMenuLinks();}
   }).catch(()=>{});
   document.body.append(drawer);
   const close=()=>{if(drawer.open)drawer.close();drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')};
