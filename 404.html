@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=20261210-universal-menu-darkmode-1">
+<link rel="stylesheet" href="/styles.css?v=20261210-mobile-shared-cart-2">
 <link rel="icon" type="image/png" href="/favicon.png?v=20261123-global-favicon-2">
 <script>
 !function(f,b,e,v,n,t,s){
@@ -132,16 +132,16 @@ h1 em{color:var(--pink-soft);font-style:italic}
     notFoundApp.hidden=true;
     collectionApp.hidden=false;
     var cart=document.createElement('script');
-    cart.src='/cart.js?v=20261202-single-cart-2';
+    cart.src='/cart.js?v=20261210-live-cart-sync-1';
     cart.onload=function(){
       var cartUI=document.createElement('script');
-      cartUI.src='/cart-ui.js?v=20261202-mobile-cart-line-amounts-1';
+      cartUI.src='/cart-ui.js?v=20261210-mobile-shared-cart-2';
       cartUI.onload=function(){
         var page=document.createElement('script');
-        page.src='/collection.js?v=20261210-collection-route-menu-1';
+        page.src='/collection.js?v=20261210-mobile-shared-cart-2';
         page.onload=function(){
           var shared=document.createElement('script');
-          shared.src='/storefront-ui.js?v=20261210-universal-menu-darkmode-1';
+          shared.src='/storefront-ui.js?v=20261210-shared-header-component-1';
           document.body.appendChild(shared);
         };
         document.body.appendChild(page);
