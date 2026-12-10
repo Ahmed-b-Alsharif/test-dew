@@ -22,7 +22,7 @@
    document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
   }
  }
- function render(o){o=o||{};const lines=o.lines||[],count=lines.reduce((n,x)=>n+Math.max(0,Number(x.qty)||0),0),countEl=$(config.countSelector);if(countEl)countEl.textContent=count;const items=$('#'+ids.items);if(!items)return;
+ function render(o){o=o||{};const lines=o.lines||[],count=lines.reduce((n,x)=>n+Math.max(0,Number(x.qty)||0),0),countEl=$(config.countSelector);if(countEl&&countEl.textContent!==String(count))countEl.textContent=count;const items=$('#'+ids.items);if(!items)return;
  items.innerHTML=lines.map(x=>{const allocated=Math.max(0,Number(x.discountAmount)||0),hasAutomatic=allocated>0,unit=Number(x.unit)||0,qty=Math.max(1,Number(x.qty)||1),isBuyXGetY=x.discountKind==='buy_x_get_y',shownUnit=isBuyXGetY?unit:Math.max(0,Math.round((unit-allocated/qty)*100)/100),wasUnit=Number(x.originalUnit||unit),hasPriceReduction=wasUnit>shownUnit,lineTotal=Math.max(0,Number(x.lineTotal??(unit*qty-allocated))),originalLineTotal=Math.max(0,Math.round(wasUnit*qty*100)/100),lineSavings=Math.max(0,Math.round((originalLineTotal-lineTotal)*100)/100),savingLabel=hasAutomatic?(x.discountLabel||'Automatic discount'):(hasPriceReduction?'Sale price':''),priceHtml='<div class="dew-line-price"><div class="dew-line-unit"><strong class="'+(hasPriceReduction?'is-discounted':'')+'">'+money(shownUnit)+'</strong><span>each</span></div>'+(lineSavings>0?'<div class="dew-line-amounts"><del>'+money(originalLineTotal)+'</del><strong class="is-discounted">'+money(lineTotal)+'</strong></div><small class="dew-line-saving">You save '+money(lineSavings)+' • '+esc(savingLabel)+'</small>':'')+'</div>';return '<div class="dew-line">'+(x.image?'<img src="'+esc(x.image)+'" alt="'+esc(x.name)+'">':'<div class="dew-line-placeholder">DEW</div>')+'<div class="dew-line-info"><b>'+esc(x.name)+'</b>'+priceHtml+'<div class="dew-qty"><button type="button" data-dew-minus="'+esc(x.key)+'" aria-label="Decrease quantity">−</button><span>'+qty+'</span><button type="button" data-dew-plus="'+esc(x.key)+'" aria-label="Increase quantity" '+(qty>=Number(x.max||0)?'disabled':'')+'>+</button></div></div><button class="dew-remove" type="button" data-dew-remove="'+esc(x.key)+'">Remove</button></div>';}).join('')||'<p class="dew-empty">Your cart is empty. Find something lovely for your routine.</p>';
  $('#'+ids.subtotal).textContent=money(o.subtotal);$('#dewCartSavings').textContent='− '+money(o.savings);$('#'+ids.total).textContent=money(o.total);const note=$('#'+ids.note);if(note)note.textContent=o.note||'';const checkout=$('#'+ids.checkout),enabled=o.checkoutEnabled!==false;if(checkout){checkout.style.opacity=enabled?'1':'.5';checkout.style.pointerEvents=enabled?'auto':'none';checkout.setAttribute('aria-disabled',String(!enabled));checkout.tabIndex=enabled?0:-1;checkout.onclick=e=>{if(!enabled){e.preventDefault();if(note)note.textContent=o.note||'Minimum order is EGP '+MINIMUM_ORDER+' for items.';}};}}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-dew-minus],[data-dew-plus],[data-dew-remove]');if(!b)return;const key=b.dataset.dewMinus||b.dataset.dewPlus||b.dataset.dewRemove;if(b.hasAttribute('data-dew-remove')){config.onRemove?.(key);return;}if(b.hasAttribute('data-dew-minus')){config.onQuantity?.(key,-1);return;}if(!b.disabled)config.onAdd?.(key);});
@@ -127,7 +127,6 @@
     catalogs:data.catalogs||[],
     discounts:data.discounts||[],
     offer:data.settings?.offer||{},
-    minOrder:data.settings?.minOrder,
     openSelector:'#openCart',
     countSelector:'#cartCount',
     onAdd:item=>{
@@ -139,7 +138,16 @@
    });
   }catch(error){console.warn('The shared DEW cart could not load store data.',error);}
  }
- bootstrapSharedCart();
+ // Pages with their own data loader keep their existing product/variant-aware
+ // connection. Informational and custom pages use this shared fallback.
+ const pageHasCartConnector=!!(document.getElementById('app')||document.getElementById('productApp')||document.getElementById('collectionApp'))||/\/collections\.html$/i.test(location.pathname);
+ if(!pageHasCartConnector)bootstrapSharedCart();
 
  window.DewCartUI={markup,init,open,close,render,connect,refresh:()=>{}};
+ let observedCartCount=document.querySelector('#cartCount');
+ const cartCountObserver=new MutationObserver(()=>{
+  const current=document.querySelector('#cartCount');
+  if(current&&current!==observedCartCount){observedCartCount=current;window.DewCartUI?.refresh?.();}
+ });
+ cartCountObserver.observe(document.documentElement,{childList:true,subtree:true});
 })();
