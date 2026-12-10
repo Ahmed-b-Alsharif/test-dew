@@ -60,12 +60,13 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
 .collection-menu-contact a{color:inherit;text-decoration:none}
 @media(max-width:760px){.collection-social-icon{width:40px;height:40px}.collection-menu-contact{font-size:9px}}
 </style>
+<link rel="stylesheet" href="/styles.css?v=20261210-menu-footer-4">
 </head>
 <body>
 <div class="mesh" aria-hidden="true"><div class="blob pink"></div><div class="blob jade"></div><div class="blob rose"></div><div id="bubbles"></div></div>
-<header class="header">
-<a href="/" aria-label="Dew Skincare Egypt home"><img class="logo" src="/dew-logo.svg" alt="Dew Skincare Egypt"></a>
-<button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+<header class="header dew-header">
+<a class="dew-logo" href="/" aria-label="Dew Skincare Egypt home"><img class="logo" src="/dew-logo.svg" alt="Dew Skincare Egypt"></a>
+<button class="menu-toggle dew-mobile-menu-toggle" id="dewMobileMenuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="dewMobileMenu"><span></span><span></span><span></span></button>
 <nav class="nav" id="nav" aria-hidden="true"><a href="/">Home</a><a href="/collection/body-care">Body Care</a><a href="/collection/lip-care">Lip Care</a><a href="/collection/lip-gloss">Lip Gloss</a><a href="/collection/hair-care">Hair Care</a></nav>
 <a class="back" href="/">Back to shop</a>
 </header>
@@ -152,7 +153,7 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
     var footer=document.createElement('div');footer.className='collection-menu-social';
     var icons=document.createElement('div');icons.className='collection-social-icons';
     var digits=function(v){return String(v||'').replace(/\D/g,'').replace(/^00/,'')};
-    var wa=digits(settings.whatsapp||settings.phone),phone=settings.phone||settings.whatsapp||'';
+    var wa=digits(settings.whatsapp||settings.phone);
     var ig=String(settings.instagramUrl||'').trim();
     if(!/^https?:\/\//i.test(ig)&&settings.instagram)ig='https://www.instagram.com/'+String(settings.instagram).replace(/^@/,'')+'/';
     var fb=String(settings.facebookUrl||'').trim();
@@ -163,14 +164,9 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
     ];
     entries.forEach(function(item){if(!/^https?:\/\//i.test(item.url||''))return;var a=document.createElement('a');a.className='collection-social-icon';a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',item.label);a.title=item.label;a.innerHTML=item.svg;icons.appendChild(a)});
     footer.appendChild(icons);
-    var line=document.createElement('div');line.className='collection-menu-contact';
-    if(phone){var tel=document.createElement('a');tel.href='tel:'+digits(phone);tel.textContent=phone;line.appendChild(tel)}
-    var handle=String(settings.instagram||'').trim();if(!handle&&ig){try{handle=new URL(ig).pathname.split('/').filter(Boolean)[0]||''}catch{}}
-    if(handle&&ig){var dot=document.createElement('span');dot.textContent='·';line.appendChild(dot);var tag=document.createElement('a');tag.href=ig;tag.target='_blank';tag.rel='noopener noreferrer';tag.textContent='@'+handle.replace(/^@/,'');line.appendChild(tag)}
-    if(line.children.length)footer.appendChild(line);
-    if(icons.children.length||line.children.length)nav.appendChild(footer);
+    if(icons.children.length)nav.appendChild(footer);
   }
-  function imageUrl(v){
+    function imageUrl(v){
     if(!v)return '';
     v=String(v).trim();
     return /^(https?:\/\/|\/|data:)/i.test(v)?v:'/'+v.replace(/^\.\//,'');
@@ -193,6 +189,6 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
   }).catch(function(){all=mapCatalogs(fallback);render()});
 })();
 </script>
-<script src="/storefront-ui.js?v=20261210-menu-footer-3" defer></script>
+<script src="/storefront-ui.js?v=20261210-menu-footer-4" defer></script>
 </body>
 </html>
