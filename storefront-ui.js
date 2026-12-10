@@ -53,7 +53,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   if(nav)new MutationObserver(syncMenuLinks).observe(nav,{childList:true,subtree:true});
   data().then(d=>{
    const h=d.settings?.homepage||{},base=Array.isArray(h.header?.links)&&h.header.links.length?h.header.links:fallback,configured=[],seen=new Set();
-   const addLink=item=>{if(!item||!item.label||!item.url)return;const href=hrefFor(item.url),key=href.replace(/\\/+$/,'')||'/';if(seen.has(key))return;seen.add(key);configured.push({label:item.label,url:href});};
+   const addLink=item=>{if(!item||!item.label||!item.url)return;const href=hrefFor(item.url),key=href.replace(/\/+$/,'')||'/';if(seen.has(key))return;seen.add(key);configured.push({label:item.label,url:href});};
    base.forEach(addLink);
    // Always include every collection, even when it is not selected as a homepage section
    // or manually added to the Admin header links.
