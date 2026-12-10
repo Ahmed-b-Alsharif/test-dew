@@ -87,23 +87,7 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
       b.style.animationDelay=(-Math.random()*15)+'s';bubbleBox.appendChild(b);
     }
   }
-  var menuButton=document.getElementById('menuToggle'),nav=document.getElementById('nav');
-  menuButton.addEventListener('click',function(){
-    var open=menuButton.getAttribute('aria-expanded')!=='true';
-    menuButton.setAttribute('aria-expanded',String(open));
-    menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
-    nav.classList.toggle('is-open',open);nav.setAttribute('aria-hidden',String(!open));
-  });
-  document.addEventListener('click',function(e){
-    if(!nav.contains(e.target)&&!menuButton.contains(e.target)){
-      menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Open menu');
-      nav.classList.remove('is-open');nav.setAttribute('aria-hidden','true');
-    }
-  });
-  nav.addEventListener('click',function(e){if(e.target.closest('a')){
-    menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Open menu');
-    nav.classList.remove('is-open');nav.setAttribute('aria-hidden','true');
-  }});
+  var nav=document.getElementById('nav');
   var meta={
     'body-care':{desc:'Silky shower gels, rich body lotions, natural deodorants & daily SPF.',badge:'Most Loved',group:'body'},
     'lip-care':{desc:'Nourishing lip balms, gentle sugar scrubs & rosy cheek-and-lip tints.',badge:'Buy 2 Get 1 Free',group:'lips'},
