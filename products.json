@@ -288,11 +288,11 @@
         "links": [
           {
             "label": "About",
-            "url": "#about"
+            "url": "/about"
           },
           {
             "label": "Contact",
-            "url": "#contact"
+            "url": "/contact"
           }
         ]
       },
