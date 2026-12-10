@@ -15,6 +15,27 @@
 .dew-mobile-menu-toggle span{display:block;width:21px;height:2px;background:var(--dew-green)}
 @media(max-width:760px){.dew-header{height:64px;padding:0 15px;grid-template-columns:1fr auto 1fr}.dew-header nav{display:none}.dew-mobile-menu-toggle{display:flex;grid-column:1;grid-row:1;justify-self:start}.dew-logo{grid-column:2;grid-row:1}.dew-logo-image{width:116px;max-height:45px}.dew-header-actions{grid-column:3;grid-row:1;gap:6px}.dew-cart{padding:8px 10px}.dew-cart-icon{width:19px;height:19px}.lang-switch{padding:2px}.lang-switch button{padding:5px 6px}}
 @media(min-width:761px){.dew-mobile-menu-toggle{display:none}}
+
+/* Desktop header spacing and language-control visibility fixes (About/Contact only). */
+@media(min-width:761px){
+  body>.dew-ann{display:block;margin:0!important;padding:9px 15px!important;line-height:1.35}
+  body>.dew-header{margin:0!important;padding:0 5vw!important;height:76px!important;min-height:76px!important;box-sizing:border-box;overflow:visible}
+  body>.dew-ann+.dew-header{margin-top:0!important}
+  .dew-header nav{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:clamp(12px,1.7vw,26px);max-width:calc(100% - 330px)!important;white-space:nowrap}
+  .dew-header nav a{display:inline-flex!important;align-items:center;color:#103f3b!important;font-weight:600;text-shadow:none!important;line-height:1.3}
+  .dew-header .dew-logo,.dew-header .dew-logo-image{display:block!important;visibility:visible!important;opacity:1!important}
+  .dew-header .dew-header-actions{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:10px}
+}
+.dew-header .lang-switch{display:inline-flex!important;align-items:center;justify-content:center;gap:3px;padding:3px!important;border:1px solid #103f3b!important;border-radius:999px!important;background:#f8f5ec!important;box-shadow:0 2px 8px #062c3020}
+.dew-header .lang-switch button{display:inline-flex!important;align-items:center;justify-content:center;min-width:37px;min-height:30px;padding:6px 9px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:#103f3b!important;font:700 11px/1.1 'DM Sans',sans-serif!important;letter-spacing:.02em!important;opacity:1!important;visibility:visible!important;cursor:pointer}
+.dew-header .lang-switch button.active{background:#103f3b!important;color:#fffdf8!important;box-shadow:0 1px 4px #062c3040}
+.dew-header .lang-switch button:hover{background:#e5d488!important;color:#062c30!important}
+.dew-header .lang-switch button:focus-visible{outline:2px solid #ff4e00!important;outline-offset:2px}
+@media(max-width:760px){
+  .dew-header .lang-switch{background:#f8f5ec!important;border-color:#103f3b!important}
+  .dew-header .lang-switch button{color:#103f3b!important}
+  .dew-header .lang-switch button.active{background:#103f3b!important;color:#fffdf8!important}
+}
 </style><title>Contact Us | DEW Skincare Egypt</title><meta name="description" content="Contact DEW Skincare Egypt. Message us on WhatsApp, email our team, or send us a note. Customer care every day from 10 AM to 10 PM."><link rel="canonical" href="https://dewskincaree.com/contact.html"></head><body>
 <header class="dew-header header-logo-center header-nav-left"><button class="dew-mobile-menu-toggle" id="dewMobileMenuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="dewMobileMenu"><span></span><span></span><span></span></button><nav aria-label="Main navigation"><a href="/">Home</a><a href="/collection/body-care">Body Care</a><a href="/collection/lip-care">Lip Care</a><a href="/collection/lip-gloss">Lip Gloss</a><a href="/collection/hair-care">Hair Care</a><a href="/collection/fluffy-pouch">Fluffy Pouch</a><a href="/collection/foot-care">Foot Care</a></nav><a class="dew-logo" href="/" aria-label="Dew Skincare home"><img class="dew-logo-image" src="/dew-logo.svg" alt="Dew Skincare Egypt" width="569" height="207"></a><div class="dew-header-actions"><button class="dew-cart" id="openCart" type="button" aria-label="Shopping cart"><svg class="dew-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1.3"></circle><circle cx="18" cy="20" r="1.3"></circle></svg><b id="cartCount">0</b></button><div class="lang-switch" aria-label="Choose language"><button type="button" class="active" data-lang="en">EN</button><button type="button" data-lang="ar">عربي</button></div></div></header>
 <main class="page-shell"><div class="page-wrap"><section class="hero-center reveal"><span class="eyebrow" data-en="WE'RE HERE FOR YOU" data-ar="إحنا هنا علشانك">WE'RE HERE FOR YOU</span><h1 class="display" data-en="Let's talk <em>skincare.</em>" data-ar="خلينا نتكلم عن <em>العناية.</em>">Let's talk <em>skincare.</em></h1><p class="lead" data-en="Questions about a product, your order, or building your routine? We'd love to hear from you. Choose the way that works best for you." data-ar="عندك سؤال عن منتج، أو طلب، أو محتاجة مساعدة في روتينك؟ يسعدنا نسمع منك. اختاري الطريقة اللي تناسبك.">Questions about a product, your order, or building your routine? We'd love to hear from you. Choose the way that works best for you.</p></section>
