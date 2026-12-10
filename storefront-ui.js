@@ -175,7 +175,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
    if(menuNeedsSync){
     let area=menu.querySelector('.dew-mobile-menu-social');
     if(!area){area=document.createElement('div');area.className='dew-mobile-menu-social';menu.append(area);}
-    const html='<div class="dew-social-links">'+menuSocial+'</div>';
+    const html='<b>STAY IN THE DEW FAMILY</b><div class="dew-social-links">'+menuSocial+'</div>';
     if(area.innerHTML!==html)area.innerHTML=html;
     menu.dataset.dewSocialReady='1';
    }
