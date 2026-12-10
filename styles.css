@@ -3902,3 +3902,23 @@ html,body{color-scheme:only light!important}
  .dew-line-saving{font-size:10px}
  .dew-drawer footer{padding-bottom:env(safe-area-inset-bottom)}
 }
+
+
+/* Desktop: compact announcement strip and hamburger-only navigation. */
+@media(min-width:761px){
+  .dew-ann{
+    height:auto!important;
+    min-height:0!important;
+    padding:3px 0!important;
+    line-height:1.2!important;
+  }
+  .dew-ann>a{height:auto!important;line-height:1.2!important}
+  .dew-ann-track,.dew-ann-group{
+    height:auto!important;
+    min-height:0!important;
+    align-items:center!important;
+  }
+  .dew-ann-group{padding-top:6px!important;padding-bottom:6px!important}
+  .dew-header>nav{display:none!important}
+  .dew-header>.dew-mobile-menu-toggle{display:flex!important}
+}
