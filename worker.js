@@ -429,7 +429,7 @@ async function createOrder(request, env) {
   }
   const itemsTotal=lines.reduce((n,l)=>n+l.total,0);
   const minimumOrder=Math.max(250,Number(settings.minOrder)||0);
-   if (itemsTotal < minimumOrder) return json({ok:false,error:"Minimum order is " + money(minimumOrder) + "."},400);
+  if (itemsTotal < minimumOrder) return json({ok:false,error:"Minimum order is " + money(minimumOrder) + "."},400);
   let delivery=Math.max(0,Number(selectedArea.fee)||0);
   const code=clean(body.promoCode).toUpperCase();
   const customerPhone=phone.replace(/\D/g,"");
