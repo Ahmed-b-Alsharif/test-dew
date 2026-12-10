@@ -4361,3 +4361,9 @@ body.dew-menu-open{overflow:hidden!important}
  .dew-header>.dew-mobile-menu-toggle{position:relative!important;left:auto!important;top:auto!important;transform:none!important}
  .dew-mobile-menu{width:min(88vw,380px)!important}
 }
+
+
+/* Collection pages must use the saved homepage palette and keep the shared hamburger visible. */
+body:has(.dew-collection-page){background:var(--dew-cream,#fbf8f1)!important}
+.dew-collection-page{background:var(--dew-cream,#fbf8f1)!important}
+.dew-collection-header>.dew-mobile-menu-toggle{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
