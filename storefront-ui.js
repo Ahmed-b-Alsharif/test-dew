@@ -14,7 +14,7 @@ if (!window.fbq) {
 /* Shared Meta event helper; flushes events queued by page scripts that load first. */
 window.dewMetaTrack=function(event,params){if(typeof window.fbq==='function')window.fbq('track',event,params||{});else(window.dewMetaPendingEvents||(window.dewMetaPendingEvents=[])).push({event,params:params||{}});};
 if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){window.dewMetaPendingEvents.splice(0).forEach(item=>window.fbq('track',item.event,item.params||{}));}
-/* Dew storefront shared mobile menu and site-wide product search */
+/* Dew storefront shared responsive navigation and site-wide product search */
 (()=>{
  'use strict';
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
