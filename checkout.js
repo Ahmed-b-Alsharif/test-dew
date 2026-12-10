@@ -1,4 +1,5 @@
 const $ = s => document.querySelector(s);
+const minimumOrder=()=>Math.max(250,Number(S?.settings?.minOrder)||0);
 let S, area = null, appliedDiscount = null, paymentMethod = 'cod', deliveryAreas = [], recoveryToken = '', recoveryNotice = '';
 const metaTrack=(event,params)=>{if(typeof window.dewMetaTrack==='function')window.dewMetaTrack(event,params);else(window.dewMetaPendingEvents||(window.dewMetaPendingEvents=[])).push({event,params:params||{}});};
 const catalogItemIdForLine=line=>{const id=String(line.id||line.productId||''),p=(S?.products||[]).find(x=>String(x.id)===id);if(!p)return id;const defs=(p.options||[]).filter(o=>o.name&&Array.isArray(o.values)&&o.values.length),valid=(p.variants||[]).filter(v=>defs.every(o=>o.values.includes(String(v.options?.[o.name]??''))));return valid.length>1&&line.variantId?id+'_'+String(line.variantId):id;};
@@ -164,7 +165,7 @@ function render() {
        <button type="button" class="btn small" id="applyPromo">${appliedDiscount ? 'Remove' : 'Apply'}</button>
      </div>
      <div id="promoErr" class="note" style="margin-bottom:8px"></div>` +
-    (t.items < S.settings.minOrder ? `<div class="warn">Minimum order is ${egp(S.settings.minOrder)} for items.</div>` : '');
+    (t.items < minimumOrder() ? `<div class="warn">Minimum order is ${egp(minimumOrder())} for items.</div>` : '');
 
   $('#applyPromo').onclick = () => {
     const codeInput = $('#promoInput').value.trim().toUpperCase();
@@ -191,7 +192,7 @@ function render() {
     $('#promoErr').style.color = 'var(--green)';
   };
 
-  $('#submit').disabled = t.items < S.settings.minOrder;
+  $('#submit').disabled = t.items < minimumOrder();
 }
 
 const ref = () => { const d = new Date(); return 'DEW-' + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000); };
@@ -215,7 +216,7 @@ $('#form').onsubmit = async e => {
   if (!/^01[0125]\d{8}$/.test(normalizedPhone)) { $('#err').textContent = 'Enter a valid Egyptian mobile number, for example 01012345678.'; $('#phone').focus(); return; }
   if (street.length < 3 || city.length < 2) { $('#err').textContent = 'Please enter your city or area and street address.'; return; }
   if (!t.ls.length) { $('#err').textContent = 'Your cart is empty.'; return; }
-  if (t.items < S.settings.minOrder) { $('#err').textContent = `Minimum order is ${egp(S.settings.minOrder)}.`; return; }
+  if (t.items < minimumOrder()) { $('#err').textContent = `Minimum order is ${egp(minimumOrder())}.`; return; }
   const api=(S.settings.ordersApiUrl||'').trim().replace(/\/$/,'');
   if (!api) { $('#err').textContent = 'Online ordering is being set up. Please contact Dew Skincare to place your order.'; return; }
   const button=$('#submit'), oldLabel=button.textContent;
