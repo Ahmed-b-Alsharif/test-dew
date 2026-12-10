@@ -26,7 +26,7 @@ a{color:inherit}.mesh{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-
 .announcement{position:relative;z-index:2;text-align:center;padding:10px 16px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:rgba(243,158,178,.14);border-bottom:1px solid rgba(243,158,178,.28);color:var(--blush);backdrop-filter:blur(12px)}
 .announcement a{text-decoration:none}
 .header{position:relative;z-index:2;max-width:1200px;width:100%;margin:auto;padding:24px 24px 12px;display:flex;align-items:center;justify-content:space-between;gap:20px}
-.logo{display:block;width:175px;height:auto;filter:brightness(0) invert(1)}.nav{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}.nav a{font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:rgba(238,243,216,.8);transition:color .2s}.nav a:hover{color:var(--pink)}
+.logo{display:block;width:175px;height:auto;filter:brightness(0) invert(1)}.menu-toggle{width:46px;height:42px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;border:1px solid rgba(238,243,216,.3);border-radius:12px;background:rgba(9,30,24,.55);cursor:pointer;z-index:5}.menu-toggle span{display:block;width:19px;height:2px;border-radius:2px;background:var(--cream);transition:transform .2s,opacity .2s}.menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(8px) rotate(45deg)}.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}.menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-8px) rotate(-45deg)}.nav{display:none;position:absolute;top:calc(100% - 2px);right:24px;min-width:230px;padding:14px;border:1px solid rgba(238,243,216,.2);border-radius:16px;background:#091e18;box-shadow:0 18px 40px rgba(0,0,0,.35);flex-direction:column;align-items:stretch;gap:0;z-index:10}.nav.is-open{display:flex}.nav a{display:block;padding:13px 12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:rgba(238,243,216,.9);border-bottom:1px solid rgba(238,243,216,.1)}.nav a:last-child{border-bottom:0}.nav a:hover{color:var(--pink)}
 .back{padding:11px 19px;border-radius:999px;background:linear-gradient(135deg,var(--cream),var(--blush));color:var(--forest);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
 .main{position:relative;z-index:1;max-width:1200px;width:100%;margin:0 auto;padding:38px 24px 64px}
 .hero{text-align:center;max-width:650px;margin:0 auto 32px}.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;background:rgba(243,158,178,.12);border:1px solid rgba(243,158,178,.34);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--blush);margin-bottom:14px}.eyebrow:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px var(--pink)}
@@ -37,7 +37,7 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
 .card:hover{transform:translateY(-6px);border-color:rgba(243,158,178,.6);box-shadow:0 26px 56px rgba(5,18,14,.5),0 0 30px rgba(243,158,178,.16)}
 .card-link{display:flex;height:100%;flex-direction:column;text-decoration:none}
 .media{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;background:linear-gradient(145deg,#174337,#103128)}
-.media picture{display:block;width:100%;height:100%}.media img{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;transition:transform .65s cubic-bezier(.2,.8,.2,1)}.card:hover .media img{transform:scale(1.055)}
+.media picture{display:block;width:100%;height:100%}.media img{display:block;width:100%;height:100%;min-height:100%;aspect-ratio:1/1;object-fit:contain;object-position:center;background:#f7f4ec;padding:10px;transition:transform .65s cubic-bezier(.2,.8,.2,1)}.card:hover .media img{transform:scale(1.055)}
 .media:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,49,40,.02) 48%,rgba(10,31,25,.55) 100%);pointer-events:none}
 .badges{position:absolute;z-index:1;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .count,.badge{padding:6px 10px;border-radius:999px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px)}
@@ -46,21 +46,21 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
 .card-title{margin:0;font:500 29px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--cream)}.card-desc{margin:7px 0 0;font-size:12px;line-height:1.6;color:rgba(238,243,216,.72)}
 .card-cta{margin-top:16px;padding-top:12px;border-top:1px solid rgba(238,243,216,.12);display:flex;justify-content:space-between;align-items:center;color:var(--blush);font-size:10px;font-weight:500;letter-spacing:.13em;text-transform:uppercase}.arrow{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:rgba(243,158,178,.14);border:1px solid rgba(243,158,178,.35)}
 .empty{text-align:center;color:rgba(238,243,216,.75);padding:30px}.footer{position:relative;z-index:1;border-top:1px solid rgba(238,243,216,.12);background:rgba(9,30,24,.58);padding:25px 16px;text-align:center;color:rgba(238,243,216,.55);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
-@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{gap:12px}.nav a{font-size:9px}.header{padding-left:18px;padding-right:18px}}
-@media(max-width:620px){.header{padding:18px 16px;flex-wrap:wrap}.logo{width:145px}.nav{order:3;width:100%;justify-content:center;gap:14px}.back{font-size:9px;padding:10px 13px}.main{padding:28px 16px 48px}.grid{grid-template-columns:1fr;gap:18px}.card-body{padding:16px 18px 18px}.card-title{font-size:27px}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.header{padding-left:18px;padding-right:18px}}
+@media(max-width:620px){.header{padding:18px 16px;flex-wrap:nowrap}.logo{width:145px}.nav{top:calc(100% - 2px);right:16px;left:16px;min-width:0}.back{font-size:9px;padding:10px 13px}.main{padding:20px 16px 48px}.grid{grid-template-columns:1fr;gap:18px}.card-body{padding:16px 18px 18px}.card-title{font-size:27px}.media img{padding:8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <div class="mesh" aria-hidden="true"><div class="blob pink"></div><div class="blob jade"></div><div class="blob rose"></div><div id="bubbles"></div></div>
-<div class="announcement" id="announcement" hidden></div>
 <header class="header">
 <a href="/" aria-label="Dew Skincare Egypt home"><img class="logo" src="/dew-logo.svg" alt="Dew Skincare Egypt"></a>
-<nav class="nav" id="nav"><a href="/">Home</a><a href="/collection/body-care">Body Care</a><a href="/collection/lip-care">Lip Care</a><a href="/collection/lip-gloss">Lip Gloss</a><a href="/collection/hair-care">Hair Care</a></nav>
+<button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+<nav class="nav" id="nav" aria-hidden="true"><a href="/">Home</a><a href="/collection/body-care">Body Care</a><a href="/collection/lip-care">Lip Care</a><a href="/collection/lip-gloss">Lip Gloss</a><a href="/collection/hair-care">Hair Care</a></nav>
 <a class="back" href="/">Back to shop</a>
 </header>
 <main class="main">
-<section class="hero"><div class="eyebrow">Dew Skincare Egypt</div><h1>Explore all <em>collections</em></h1><p class="intro">Find the right essentials for every part of your everyday skincare ritual.</p></section>
+
 <div class="filters" id="filters"><button class="filter active" data-filter="all" type="button">All collections</button><button class="filter" data-filter="lips" type="button">Lip care</button><button class="filter" data-filter="body" type="button">Body care</button><button class="filter" data-filter="other" type="button">Hair & accessories</button></div>
 <section class="grid" id="grid" aria-live="polite"><p class="empty">Loading Dew collections…</p></section>
 </main>
@@ -76,6 +76,23 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
       b.style.animationDelay=(-Math.random()*15)+'s';bubbleBox.appendChild(b);
     }
   }
+  var menuButton=document.getElementById('menuToggle'),nav=document.getElementById('nav');
+  menuButton.addEventListener('click',function(){
+    var open=menuButton.getAttribute('aria-expanded')!=='true';
+    menuButton.setAttribute('aria-expanded',String(open));
+    menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
+    nav.classList.toggle('is-open',open);nav.setAttribute('aria-hidden',String(!open));
+  });
+  document.addEventListener('click',function(e){
+    if(!nav.contains(e.target)&&!menuButton.contains(e.target)){
+      menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Open menu');
+      nav.classList.remove('is-open');nav.setAttribute('aria-hidden','true');
+    }
+  });
+  nav.addEventListener('click',function(e){if(e.target.closest('a')){
+    menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Open menu');
+    nav.classList.remove('is-open');nav.setAttribute('aria-hidden','true');
+  }});
   var meta={
     'body-care':{desc:'Silky shower gels, rich body lotions, natural deodorants & daily SPF.',badge:'Most Loved',group:'body'},
     'lip-care':{desc:'Nourishing lip balms, gentle sugar scrubs & rosy cheek-and-lip tints.',badge:'Buy 2 Get 1 Free',group:'lips'},
@@ -111,13 +128,6 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
     document.querySelectorAll('.filter').forEach(function(x){x.classList.toggle('active',x===btn)});
     active=btn.getAttribute('data-filter')||'all';render();
   });
-  function setAnnouncement(a){
-    var el=document.getElementById('announcement');
-    if(!a||!a.show||!a.text){el.hidden=true;return}
-    var href=a.link||'/collection/lip-care';
-    if(!/^(https?:\/\/|\/|#)/i.test(href))href='/'+href.replace(/^\.?\//,'');
-    el.innerHTML='<a href="'+esc(href)+'">✧ '+esc(a.text)+'</a>';el.hidden=false;
-  }
   function setNav(links){
     if(!Array.isArray(links)||!links.length)return;
     document.getElementById('nav').innerHTML=links.map(function(x){
@@ -127,18 +137,23 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
       return '<a href="'+esc(href)+'">'+esc(x.label||'')+'</a>';
     }).join('');
   }
+  function imageUrl(v){
+    if(!v)return '';
+    v=String(v).trim();
+    return /^(https?:\\/\\/|\\/|data:)/i.test(v)?v:'/'+v.replace(/^\\.\\//,'');
+  }
   function mapCatalogs(catalogs){
     return catalogs.map(function(c){
       var slug=slugify(c.name),m=meta[slug]||{};
-      var desktop=c.desktopImageRemoved?'':(c.desktopImage||c.image||c.mobileImage||'');
-      var mobile=c.mobileImageRemoved?'':(c.mobileImage||c.image||c.desktopImage||'');
+      var desktop=c.desktopImageRemoved?'':imageUrl(c.desktopImage||c.image||c.mobileImage||'');
+      var mobile=c.mobileImageRemoved?'':imageUrl(c.mobileImage||c.image||c.desktopImage||'');
       return {name:c.name,slug:slug,count:Array.isArray(c.productIds)?c.productIds.length:Number(c.productCount||0),desktop:desktop,mobile:mobile,description:c.description||m.desc||'Explore thoughtfully crafted natural skincare made in Egypt.',badge:m.badge||'',group:groupFor(slug)};
     });
   }
   all=mapCatalogs(fallback);render();
   fetch('/products.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('products unavailable');return r.json()}).then(function(data){
     var home=data.settings&&data.settings.homepage||{};
-    setAnnouncement(home.announcement);setNav(home.header&&home.header.links);
+    setNav(home.header&&home.header.links);
     var catalogs=Array.isArray(data.catalogs)&&data.catalogs.length?data.catalogs:fallback;
     all=mapCatalogs(catalogs);render();
   }).catch(function(){all=mapCatalogs(fallback);render()});
