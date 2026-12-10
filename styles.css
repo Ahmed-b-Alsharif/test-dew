@@ -2802,12 +2802,11 @@ body{background:var(--dew-cream);color:var(--dew-ink);font-family:"DM Sans",Inte
 .dew-order-customer-note b,.dew-native-order-customer-note b{color:#1c524e;font-weight:700}
 
 
-/* Dew storefront: always retain the intended light theme, regardless of device appearance. */
-:root{color-scheme:only light!important}
-html,body{color-scheme:only light!important}
+/* Keep browser-native controls in light mode without overriding DEW page colours. */
+:root,html,body{color-scheme:only light!important}
+input,select,textarea,button{color-scheme:only light!important}
 @media(prefers-color-scheme:dark){
- html,body{color-scheme:only light!important;background-color:#fbf8f1!important;color:#183b35!important}
- input,select,textarea,button{color-scheme:only light!important}
+ :root,html,body,input,select,textarea,button{color-scheme:only light!important}
 }
 
 /* Keep the cart drawer above sticky announcement/navigation bars on every screen. */
@@ -4308,4 +4307,57 @@ body .dew-header > .dew-mobile-menu-toggle{
   visibility:visible!important;
   opacity:1!important;
   pointer-events:auto!important;
+}
+
+
+/* DEW universal navigation: the same hamburger and drawer on every viewport. */
+.dew-header{position:relative!important}
+.dew-header>.dew-mobile-menu-toggle{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex-direction:column!important;gap:5px!important;cursor:pointer!important;
+  width:42px!important;height:42px!important;margin:0!important;padding:10px 8px!important;
+  border:1px solid #e5e9df!important;border-radius:50%!important;
+  background:#f7f7f0!important;z-index:20!important;
+}
+.dew-header>.dew-mobile-menu-toggle span{
+  display:block!important;width:22px!important;height:2px!important;
+  margin:0!important;border-radius:2px!important;background:#1c524e!important;
+}
+.dew-mobile-menu{
+  display:flex!important;position:fixed!important;z-index:10001!important;
+  top:0!important;left:0!important;right:auto!important;bottom:0!important;
+  width:min(88vw,390px)!important;height:100vh!important;height:100dvh!important;
+  max-height:none!important;margin:0!important;padding:0 23px 28px!important;
+  flex-direction:column!important;overflow-y:auto!important;
+  border:0!important;border-radius:0!important;background:#fbf8f1!important;
+  color:#183b35!important;box-shadow:18px 0 50px rgba(18,42,32,.18)!important;
+  transform:translateX(-105%)!important;visibility:hidden!important;
+  transition:transform .28s ease,visibility .28s ease!important;
+}
+.dew-mobile-menu.is-open,.dew-mobile-menu[open]{
+  transform:translateX(0)!important;visibility:visible!important;
+}
+.dew-mobile-menu::backdrop{background:rgba(5,25,22,.42)!important}
+.dew-mobile-menu-head{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;min-height:82px!important;padding:20px 0 16px!important;border-bottom:1px solid #e4e6dc!important;color:#183b35!important;font-size:10px!important;letter-spacing:.22em!important}
+.dew-mobile-menu-head button{position:absolute!important;right:0!important;top:50%!important;transform:translateY(-50%)!important;width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border:1px solid #e1e5dc!important;border-radius:50%!important;background:#fffdf8!important;color:#183b35!important;font:300 25px/1 Inter,system-ui,sans-serif!important}
+.dew-mobile-menu nav{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;width:100%!important;padding:16px 0 22px!important;overflow-y:auto!important}
+.dew-mobile-menu nav a{display:grid!important;grid-template-columns:minmax(0,1fr) 30px!important;align-items:center!important;width:100%!important;min-height:56px!important;margin:0!important;padding:13px 14px!important;border:1px solid #e4e9df!important;border-radius:10px!important;background:#fff!important;color:#183b35!important;text-align:left!important;text-decoration:none!important;font:20px/1.25 Georgia,serif!important}
+.dew-mobile-menu nav a span{display:grid!important;place-items:center!important;width:27px!important;height:27px!important;border:1px solid #dce7da!important;border-radius:50%!important;background:#edf3eb!important;color:#1c524e!important;font:13px/1 Inter,system-ui,sans-serif!important}
+.dew-mobile-menu-social{margin-top:auto!important;padding:18px 0 4px!important;border-top:1px solid #e4e6dc!important;color:#183b35!important}
+.dew-mobile-menu-social>b{display:block!important;margin-bottom:14px!important;font-size:10px!important;letter-spacing:.14em!important}
+.dew-mobile-menu-social .dew-social-links{display:flex!important;align-items:center!important;gap:18px!important}
+.dew-mobile-menu-social .dew-social-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:38px!important;height:38px!important;border:1px solid #dce4d9!important;border-radius:50%!important;color:#1c524e!important}
+.dew-mobile-menu-social .dew-social-icon svg{width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important}
+body.dew-menu-open{overflow:hidden!important}
+@media(min-width:761px){
+ .dew-header{min-height:76px!important;padding-left:calc(5vw + 54px)!important}
+ .dew-header>.dew-mobile-menu-toggle{position:absolute!important;left:5vw!important;top:50%!important;transform:translateY(-50%)!important;width:42px!important;height:42px!important;padding:10px 8px!important;border:1px solid #e5e9df!important;border-radius:50%!important;background:#f7f7f0!important}
+ .dew-header>.dew-logo,.dew-header>.dew-brand{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;grid-column:auto!important;grid-row:auto!important;margin:0!important;text-align:center!important;z-index:1!important}
+ .dew-header>.dew-header-actions{position:relative!important;z-index:3!important;margin-left:auto!important}
+ .dew-header>nav{display:none!important}
+ .dew-mobile-menu{width:min(420px,42vw)!important}
+}
+@media(max-width:760px){
+ .dew-header>.dew-mobile-menu-toggle{position:relative!important;left:auto!important;top:auto!important;transform:none!important}
+ .dew-mobile-menu{width:min(88vw,380px)!important}
 }
