@@ -34,7 +34,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
  }
  function addMenu(header,nav){
   // Remove any drawer, scrim, or trigger left behind by older page-specific menus.
-  document.querySelectorAll('#dewMobileMenu,#dewMobileMenuScrim,.dew-mobile-menu-scrim').forEach(node=>node.remove());
+  document.querySelectorAll('#dewMobileMenu').forEach(node=>node.remove());
   const triggers=[...document.querySelectorAll('#dewMobileMenuToggle')];
   let btn=triggers.shift()||null;
   triggers.forEach(node=>node.remove());
