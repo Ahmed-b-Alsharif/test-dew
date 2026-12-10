@@ -46,11 +46,14 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   drawer.innerHTML='<div class="dew-mobile-menu-head"><span>MENU</span><button type="button" id="dewMobileMenuClose" aria-label="Close menu">×</button></div><nav></nav><div class="dew-mobile-menu-social"><b>STAY IN THE DEW FAMILY</b><div class="dew-social-links"></div></div>';
   const menuNav=drawer.querySelector('nav');
   const syncMenuLinks=()=>{menuNav.replaceChildren();[...(nav?.querySelectorAll('a')||[])].forEach(link=>{const a=document.createElement('a');a.href=link.getAttribute('href')||link.href;a.append(document.createTextNode(link.textContent.trim()));const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');a.append(arrow);menuNav.append(a);});};
+  const hrefFor=value=>{const url=String(value||'#');if(url.startsWith('#'))return location.pathname==='/'?url:'/'+url;if(/^(https?:|\/|mailto:|tel:)/i.test(url))return url;return '/'+url.replace(/^\.?\//,'');};
+  const fallback=[{label:'Shop',url:'/#shop'},{label:'Our Story',url:'/#about'},{label:'Contact',url:'/#contact'}];
+  if(nav&&!nav.children.length)nav.innerHTML=fallback.map(x=>'<a href="'+x.url+'">'+x.label+'</a>').join('');
   syncMenuLinks();
   if(nav)new MutationObserver(syncMenuLinks).observe(nav,{childList:true,subtree:true});
   data().then(d=>{
-   const h=d.settings?.homepage||{},configured=[...(h.header?.links||[]),...(d.pages||[]).filter(p=>p.published&&p.showInHeader).map(p=>({label:p.title,url:'page.html?slug='+encodeURIComponent(p.slug)}))];
-   if(configured.length&&nav){const hrefFor=value=>{const url=String(value||'#');if(url.startsWith('#'))return location.pathname==='/'?url:'/'+url;if(/^(https?:|\/|mailto:|tel:)/i.test(url))return url;return '/'+url.replace(/^\.?\//,'');};nav.innerHTML=configured.map(x=>'<a href="'+esc(hrefFor(x.url))+'">'+esc(x.label||'')+'</a>').join('');syncMenuLinks();}
+   const h=d.settings?.homepage||{},base=Array.isArray(h.header?.links)&&h.header.links.length?h.header.links:fallback,configured=[...base,...(d.pages||[]).filter(p=>p.published&&p.showInHeader).map(p=>({label:p.title,url:'page.html?slug='+encodeURIComponent(p.slug)}))];
+   if(nav){nav.innerHTML=configured.map(x=>'<a href="'+esc(hrefFor(x.url))+'">'+esc(x.label||'')+'</a>').join('');syncMenuLinks();}
   }).catch(()=>{});
   document.body.append(drawer);
   const close=()=>{if(drawer.open)drawer.close();drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')};
