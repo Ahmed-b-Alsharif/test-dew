@@ -63,10 +63,9 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   const drawer=document.createElement('dialog');drawer.id='dewMobileMenu';drawer.className='dew-mobile-menu';drawer.setAttribute('aria-label','Store navigation');drawer.setAttribute('aria-hidden','true');
   drawer.innerHTML='<div class="dew-mobile-menu-head"><span>MENU</span><button type="button" id="dewMobileMenuClose" aria-label="Close menu">×</button></div><nav></nav><div class="dew-mobile-menu-social"><b>STAY IN THE DEW FAMILY</b><div class="dew-social-links"></div></div>';
   const menuNav=drawer.querySelector('nav');
-  [...(nav?.querySelectorAll('a')||[])].forEach(link=>{
-   const a=document.createElement('a');a.href=link.getAttribute('href')||link.href;a.append(document.createTextNode(link.textContent.trim()));
-   const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');a.append(arrow);menuNav.append(a);
-  });
+  const syncMenuLinks=()=>{menuNav.replaceChildren();[...(nav?.querySelectorAll('a')||[])].forEach(link=>{const a=document.createElement('a');a.href=link.getAttribute('href')||link.href;a.append(document.createTextNode(link.textContent.trim()));const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');a.append(arrow);menuNav.append(a);});};
+  syncMenuLinks();
+  if(nav)new MutationObserver(syncMenuLinks).observe(nav,{childList:true,subtree:true});
   populateMenuSocial(drawer);document.body.append(drawer);
   const close=()=>{if(drawer.open)drawer.close();drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')};
   const open=()=>{if(!drawer.open)drawer.showModal();drawer.classList.add('is-open');drawer.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');btn.setAttribute('aria-label','Close menu');document.body.classList.add('dew-menu-open');drawer.querySelector('#dewMobileMenuClose')?.focus()};
