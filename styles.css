@@ -3982,7 +3982,7 @@ aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"]{
 dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg,
 aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg{fill:currentColor!important;stroke:none!important}
 dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg path,
-aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.35!important}
+aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg path{fill:currentColor!important;stroke:none!important}
 dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="Facebook"] svg,
 aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="Facebook"] svg{fill:currentColor!important;stroke:none!important}
 dialog.dew-mobile-menu .dew-menu-contact-line,
@@ -4013,3 +4013,7 @@ aside.dew-mobile-menu .dew-menu-contact-dot{color:#7c867d!important}
  dialog.dew-mobile-menu .dew-menu-contact-line,
  aside.dew-mobile-menu .dew-menu-contact-line{font-size:14px!important;gap:7px!important;margin-top:18px!important}
 }
+
+/* Keep the three recognizable social logos as icon-only links in every menu. */
+dialog.dew-mobile-menu .dew-mobile-menu-social .dew-social-links .dew-social-icon span,
+aside.dew-mobile-menu .dew-mobile-menu-social .dew-social-links .dew-social-icon span{display:none!important}
