@@ -813,12 +813,12 @@ th{background:var(--green);color:#fff;font-weight:600}
 .dew-collection-product-copy .dew-product-prices strong{font-size:14px;font-weight:700}
 .dew-collection-product-copy .dew-product-prices del{color:#929b92;font-size:11px}
 .dew-collection-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:auto 13px 0;padding-top:14px}
-.dew-collection-actions button,.dew-collection-actions a{display:flex;align-items:center;justify-content:center;min-height:39px;padding:9px 7px;border:1px solid #1c524e;border-radius:999px;text-align:center;text-decoration:none;font:600 11px Inter,system-ui,sans-serif;cursor:pointer;transition:background .18s,color .18s}
-.dew-collection-actions .dew-collection-add{background:#1c524e;color:#fff}
-.dew-collection-actions .dew-collection-buy{background:#fff;color:#1c524e}
-.dew-collection-actions .dew-collection-add:hover,.dew-collection-actions .dew-collection-buy:hover{background:#eaf1e9;color:#1c524e}
+ .dew-collection-actions button,.dew-collection-actions a{display:flex;align-items:center;justify-content:center;min-height:39px;padding:9px 7px;border:1px solid var(--dew-green);border-radius:999px;text-align:center;text-decoration:none;font:600 11px Inter,system-ui,sans-serif;cursor:pointer;transition:background .18s,color .18s}
+.dew-collection-actions .dew-collection-add{background:var(--dew-green);border-color:var(--dew-green);color:#fff}
+.dew-collection-actions .dew-collection-buy{background:#fff;border-color:var(--dew-green);color:var(--dew-green)}
+.dew-collection-actions .dew-collection-add:hover{filter:brightness(.92)}.dew-collection-actions .dew-collection-buy:hover{background:#eaf1e9;color:var(--dew-green)}
 .dew-collection-actions.has-choice{grid-template-columns:1fr}
-.dew-collection-actions .dew-collection-choose{grid-column:1/-1;width:min(100%,220px);justify-self:center;background:#1c524e;color:#fff}
+.dew-collection-actions .dew-collection-choose{grid-column:1/-1;width:min(100%,220px);justify-self:center;background:var(--dew-green);border-color:var(--dew-green);color:#fff}
 .dew-collection-actions .dew-collection-choose:hover{background:#123a29}
 .dew-collection-actions .dew-collection-disabled{grid-column:1/-1;background:#f0f1ee;border-color:#e1e5df;color:#879188;cursor:not-allowed}
 .dew-collection-empty{margin-top:20px;padding:55px 20px;border-radius:16px;background:#f2f5ef;text-align:center;color:#64756a}
@@ -2329,7 +2329,7 @@ body{background:var(--dew-cream);color:var(--dew-ink);font-family:"DM Sans",Inte
  .dew-collection-header>.dew-logo{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;max-width:calc(100% - 150px)!important;z-index:1;text-align:center!important}
  .dew-collection-header .dew-header-actions{grid-column:3!important;grid-row:1!important;position:relative!important;z-index:3;display:flex!important;align-items:center!important;justify-self:end!important;gap:8px!important;width:auto!important}
  .dew-collection-header .dew-header-actions>.dew-social-icon{display:none!important}
- .dew-collection-header .dew-collection-cart{width:39px;height:39px;padding:0!important;justify-content:center;gap:4px;border:0!important;border-radius:50%!important;background:#f7f7f0!important}
+ .dew-collection-header .dew-collection-cart{width:39px;height:39px;padding:0!important;justify-content:center;gap:4px;border:0!important;border-radius:50%!important;background:#f7f7f0!important;color:var(--dew-green)!important}
  .dew-collection-header .dew-collection-cart b{position:absolute;transform:translate(10px,-10px);min-width:16px;height:16px;font-size:9px}
 }
 .dew-checkout-search-toggle{width:40px;height:40px;display:inline-grid;place-items:center;flex:0 0 auto;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:transparent;color:#fff;cursor:pointer}
