@@ -69,6 +69,14 @@
    const belowMinimum=lines.length>0&&saleSubtotal<minOrder,remaining=Math.max(0,minOrder-saleSubtotal);render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:x.image?(options.optimizeImage?options.optimizeImage(x.image):x.image):'',qty:x.qty,max:x.max,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label,discountKind:discount.kind,lineTotal:Math.max(0,Math.round((x.total-(discount.lineDiscounts?.[i]||0))*100)/100)})),subtotal:originalSubtotal,savings,total,checkoutEnabled:lines.length>0&&!belowMinimum,note:belowMinimum?'Add '+money(remaining)+' more to reach the EGP '+minOrder+' minimum order.':''});
   }
   init({openSelector:options.openSelector,countSelector:options.countSelector,onOpen:refresh,onRemove:key=>{Cart.setQty(key,0);refresh();},onQuantity:(key,delta)=>{Cart.setQty(key,(Number(Cart.get()[key])||1)+delta);refresh();},onAdd:key=>{const x=resolve(key);if(x&&x.max>0){Cart.add(key,1,x.max);options.onAdd?.(x);}refresh();}});
+  // Keep the drawer and header count synchronized with every cart mutation, including
+  // changes made by product cards, product pages, quantity controls, and other tabs.
+  if(window.__dewCartRefreshHandler)window.removeEventListener('dew:cart-change',window.__dewCartRefreshHandler);
+  if(window.__dewCartStorageHandler)window.removeEventListener('storage',window.__dewCartStorageHandler);
+  window.__dewCartRefreshHandler=()=>refresh();
+  window.__dewCartStorageHandler=e=>{if(e.key===Cart.key)refresh();};
+  window.addEventListener('dew:cart-change',window.__dewCartRefreshHandler);
+  window.addEventListener('storage',window.__dewCartStorageHandler);
   refresh();
   window.DewCartUI.refresh=refresh;
   return {refresh};
