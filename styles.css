@@ -3922,3 +3922,41 @@ html,body{color-scheme:only light!important}
   .dew-header>nav{display:none!important}
   .dew-header>.dew-mobile-menu-toggle{display:flex!important}
 }
+
+
+/* Desktop announcement bar: constrain the strip to one centered text row. */
+@media(min-width:761px){
+  body>.dew-ann{
+    display:flex!important;
+    align-items:center!important;
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+    box-sizing:border-box!important;
+    padding:0!important;
+    overflow:hidden!important;
+    line-height:1.2!important;
+  }
+  body>.dew-ann>a{
+    display:flex!important;
+    align-items:center!important;
+    height:100%!important;
+    min-height:0!important;
+    padding:0!important;
+    line-height:1.2!important;
+  }
+  body>.dew-ann .dew-ann-track,
+  body>.dew-ann .dew-ann-group{
+    height:100%!important;
+    min-height:0!important;
+    align-items:center!important;
+    box-sizing:border-box!important;
+  }
+  body>.dew-ann .dew-ann-group{
+    padding:0 22px!important;
+  }
+  body>.dew-ann .dew-ann-group span,
+  body>.dew-ann .dew-ann-group i{
+    line-height:1.2!important;
+  }
+}
