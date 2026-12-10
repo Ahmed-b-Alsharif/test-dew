@@ -4179,7 +4179,7 @@ body dialog.dew-mobile-menu .dew-social-links .dew-social-icon svg{
 body dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="Facebook"] svg{
   fill:currentColor!important;stroke:none!important;
 }
-body.dew-mobile-menu-open{overflow:hidden!important}
+body.dew-menu-open{overflow:hidden!important}
 body .dew-header>.dew-mobile-menu-toggle:focus-visible,
 body dialog.dew-mobile-menu a:focus-visible,
 body dialog.dew-mobile-menu button:focus-visible{outline:2px solid #e5d488!important;outline-offset:3px!important}
