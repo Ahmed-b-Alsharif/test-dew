@@ -4275,3 +4275,13 @@ body.dew-menu-open{overflow:hidden!important}
   .dew-header{height:72px!important;min-height:72px!important;padding:0 14px!important;gap:8px!important}
   .dew-header .dew-logo-image{max-height:43px!important;max-width:150px!important;object-fit:contain!important}
 }
+
+
+/* Remove any vertical margin between the announcement bar and shared header on every page and viewport. */
+.dew-ann{
+  margin-block:0!important;
+}
+.dew-ann + .dew-header{
+  margin-block-start:0!important;
+  margin-block-end:0!important;
+}
