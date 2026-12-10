@@ -49,6 +49,16 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.header{padding-left:18px;padding-right:18px}}
 @media(max-width:620px){.header{padding:18px 12px;grid-template-columns:1fr auto 1fr;gap:8px}.logo{width:132px}.menu-toggle{width:42px;height:40px}.nav{top:calc(100% - 2px);left:12px;right:auto;width:min(260px,calc(100vw - 24px));min-width:0}.back{font-size:8px;padding:9px 9px;letter-spacing:.06em}.main{padding:20px 16px 48px}.grid{grid-template-columns:1fr;gap:18px}.card-body{padding:16px 18px 18px}.card-title{font-size:27px}.media img{padding:8px}}
 @media(max-width:360px){.logo{width:116px}.back{font-size:7px;padding:8px 7px}}\n@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.collection-menu-social{width:100%;margin-top:10px;padding:13px 6px 4px;border-top:1px solid rgba(238,243,216,.2);text-align:center}
+.collection-social-icons{display:flex;justify-content:center;align-items:center;gap:9px}
+.collection-social-icon{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid rgba(238,243,216,.28);border-radius:50%;background:rgba(238,243,216,.08);color:var(--cream);text-decoration:none}
+.collection-social-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.collection-social-icon[aria-label="Facebook"] svg{fill:currentColor;stroke:none}
+.collection-social-icon[aria-label="WhatsApp"]{color:#38c982}
+.collection-menu-contact{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:11px;color:rgba(238,243,216,.8);font-size:10px;line-height:1.4}
+.collection-menu-contact a{color:inherit;text-decoration:none}
+@media(max-width:760px){.collection-social-icon{width:40px;height:40px}.collection-menu-contact{font-size:9px}}
 </style>
 </head>
 <body>
@@ -137,6 +147,29 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
       return '<a href="'+esc(href)+'">'+esc(x.label||'')+'</a>';
     }).join('');
   }
+  function renderMenuSocial(settings){
+    var nav=document.getElementById('nav'),old=nav.querySelector('.collection-menu-social');if(old)old.remove();
+    var footer=document.createElement('div');footer.className='collection-menu-social';
+    var icons=document.createElement('div');icons.className='collection-social-icons';
+    var digits=function(v){return String(v||'').replace(/\D/g,'').replace(/^00/,'')};
+    var wa=digits(settings.whatsapp||settings.phone),phone=settings.phone||settings.whatsapp||'';
+    var ig=String(settings.instagramUrl||'').trim();
+    if(!/^https?:\/\//i.test(ig)&&settings.instagram)ig='https://www.instagram.com/'+String(settings.instagram).replace(/^@/,'')+'/';
+    var fb=String(settings.facebookUrl||'').trim();
+    var entries=[
+      {url:wa?'https://wa.me/'+wa:'',label:'WhatsApp',svg:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.16 1.6 5.98L.05 24l6.24-1.64a11.9 11.9 0 0 0 5.78 1.48h.01c6.58 0 11.93-5.35 11.93-11.93-0-3.19-1.24-6.19-3.49-8.43ZM12.08 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.6-.23-.37a9.87 9.87 0 0 1-1.52-5.28c0-5.45 4.43-9.88 9.88-9.88a9.8 9.8 0 0 1 6.99 2.9 9.8 9.8 0 0 1 2.89 6.99c0 5.45-4.43 9.88-9.89 9.88Z"/></svg>'},
+      {url:ig,label:'Instagram',svg:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>'},
+      {url:fb,label:'Facebook',svg:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-8h3l.5-4H14V7c0-1.2.4-2 2-2h1.7V1.4C17 1.2 15.8 1 14.4 1 11.4 1 9.5 2.8 9.5 6.1V9H6v4h3.5v8z"/></svg>'}
+    ];
+    entries.forEach(function(item){if(!/^https?:\/\//i.test(item.url||''))return;var a=document.createElement('a');a.className='collection-social-icon';a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',item.label);a.title=item.label;a.innerHTML=item.svg;icons.appendChild(a)});
+    footer.appendChild(icons);
+    var line=document.createElement('div');line.className='collection-menu-contact';
+    if(phone){var tel=document.createElement('a');tel.href='tel:'+digits(phone);tel.textContent=phone;line.appendChild(tel)}
+    var handle=String(settings.instagram||'').trim();if(!handle&&ig){try{handle=new URL(ig).pathname.split('/').filter(Boolean)[0]||''}catch{}}
+    if(handle&&ig){var dot=document.createElement('span');dot.textContent='·';line.appendChild(dot);var tag=document.createElement('a');tag.href=ig;tag.target='_blank';tag.rel='noopener noreferrer';tag.textContent='@'+handle.replace(/^@/,'');line.appendChild(tag)}
+    if(line.children.length)footer.appendChild(line);
+    if(icons.children.length||line.children.length)nav.appendChild(footer);
+  }
   function imageUrl(v){
     if(!v)return '';
     v=String(v).trim();
@@ -154,11 +187,12 @@ h1{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(42px,
   fetch('/products.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('products unavailable');return r.json()}).then(function(data){
     var home=data.settings&&data.settings.homepage||{};
     setNav(home.header&&home.header.links);
+    renderMenuSocial(data.settings||{});
     var catalogs=Array.isArray(data.catalogs)&&data.catalogs.length?data.catalogs:fallback;
     all=mapCatalogs(catalogs);render();
   }).catch(function(){all=mapCatalogs(fallback);render()});
 })();
 </script>
-<script src="/storefront-ui.js?v=20261122-meta-events-1" defer></script>
+<script src="/storefront-ui.js?v=20261210-menu-footer-2" defer></script>
 </body>
 </html>
