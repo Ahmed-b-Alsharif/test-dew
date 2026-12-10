@@ -18,11 +18,13 @@
 
 /* Desktop header spacing and language-control visibility fixes (About/Contact only). */
 @media(min-width:761px){
-  body>.dew-ann{display:block;margin:0!important;padding:9px 15px!important;line-height:1.35}
+  body>.dew-ann{display:block;margin:0!important;padding:3px 15px!important;line-height:1.2!important;height:auto!important;min-height:0!important}
   body>.dew-header{margin:0!important;padding:0 5vw!important;height:76px!important;min-height:76px!important;box-sizing:border-box;overflow:visible}
   body>.dew-ann+.dew-header{margin-top:0!important}
-  .dew-header nav{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:clamp(12px,1.7vw,26px);max-width:calc(100% - 330px)!important;white-space:nowrap}
-  .dew-header nav a{display:inline-flex!important;align-items:center;color:#103f3b!important;font-weight:600;text-shadow:none!important;line-height:1.3}
+  .dew-ann>a,.dew-ann-track,.dew-ann-group{height:auto!important;min-height:0!important;line-height:1.2!important;align-items:center!important}
+  .dew-ann-group{padding-top:6px!important;padding-bottom:6px!important}
+  .dew-header nav{display:none!important;visibility:hidden!important;opacity:0!important}
+  .dew-header .dew-mobile-menu-toggle{display:flex!important;visibility:visible!important;opacity:1!important}
   .dew-header .dew-logo,.dew-header .dew-logo-image{display:block!important;visibility:visible!important;opacity:1!important}
   .dew-header .dew-header-actions{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:10px}
 }
