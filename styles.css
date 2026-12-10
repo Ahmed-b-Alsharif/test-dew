@@ -3909,7 +3909,7 @@ html,body{color-scheme:only light!important}
 .dew-mobile-menu-social>b{display:none!important}
 .dew-mobile-menu-social{
   width:100%!important;box-sizing:border-box!important;text-align:center!important;
-  padding:22px 0 12px!important;margin-top:auto!important;
+  padding:22px 0 12px!important;margin-top:auto!important;border-top:0!important;
 }
 .dew-mobile-menu-social .dew-social-links{
   display:flex!important;justify-content:center!important;align-items:center!important;
@@ -3927,6 +3927,9 @@ html,body{color-scheme:only light!important}
   fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
   stroke-linecap:round!important;stroke-linejoin:round!important;
 }
+.dew-mobile-menu-social .dew-social-links .dew-social-icon[aria-label="WhatsApp"]{color:#009b63!important}
+.dew-mobile-menu-social .dew-social-links .dew-social-icon[aria-label="Instagram"],
+.dew-mobile-menu-social .dew-social-links .dew-social-icon[aria-label="Facebook"]{color:#07594f!important}
 .dew-mobile-menu-social .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg{fill:currentColor!important;stroke:none!important}
 .dew-mobile-menu-social .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.35!important}
 .dew-mobile-menu-social .dew-social-links .dew-social-icon[aria-label="Instagram"] svg{fill:none!important;stroke:currentColor!important;stroke-width:1.9!important}
