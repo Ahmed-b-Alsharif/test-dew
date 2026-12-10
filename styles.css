@@ -3950,3 +3950,66 @@ html,body{color-scheme:only light!important}
   .dew-mobile-menu-social .dew-social-links .dew-social-icon svg{width:36px!important;height:36px!important}
   .dew-menu-contact-line{font-size:17px!important;gap:7px!important;margin-top:24px!important}
 }
+
+
+/* Unified hamburger social footer for the homepage drawer and shared page dialog, desktop and mobile. */
+dialog.dew-mobile-menu .dew-mobile-menu-social>b,
+aside.dew-mobile-menu .dew-mobile-menu-social>b{display:none!important}
+dialog.dew-mobile-menu .dew-mobile-menu-social,
+aside.dew-mobile-menu .dew-mobile-menu-social{
+  display:block!important;width:100%!important;box-sizing:border-box!important;text-align:center!important;
+  flex:none!important;margin-top:auto!important;padding:22px 0 12px!important;border-top:0!important;
+}
+dialog.dew-mobile-menu .dew-social-links,
+aside.dew-mobile-menu .dew-social-links{
+  display:flex!important;justify-content:center!important;align-items:center!important;gap:22px!important;
+  flex-wrap:nowrap!important;width:100%!important;
+}
+dialog.dew-mobile-menu .dew-social-links .dew-social-icon,
+aside.dew-mobile-menu .dew-social-links .dew-social-icon{
+  display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 76px!important;
+  width:76px!important;min-width:76px!important;max-width:76px!important;height:76px!important;min-height:76px!important;
+  padding:0!important;box-sizing:border-box!important;border:1px solid #e0e3df!important;border-radius:50%!important;
+  background:#fff!important;color:#07594f!important;text-decoration:none!important;box-shadow:0 1px 2px rgba(20,45,35,.04)!important;
+}
+dialog.dew-mobile-menu .dew-social-links .dew-social-icon svg,
+aside.dew-mobile-menu .dew-social-links .dew-social-icon svg{
+  display:block!important;width:36px!important;height:36px!important;flex:none!important;fill:none!important;
+  stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"],
+aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"]{color:#009b63!important}
+dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg,
+aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg{fill:currentColor!important;stroke:none!important}
+dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg path,
+aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="WhatsApp"] svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.35!important}
+dialog.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="Facebook"] svg,
+aside.dew-mobile-menu .dew-social-links .dew-social-icon[aria-label="Facebook"] svg{fill:currentColor!important;stroke:none!important}
+dialog.dew-mobile-menu .dew-menu-contact-line,
+aside.dew-mobile-menu .dew-menu-contact-line{
+  display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;
+  gap:9px!important;margin:22px auto 0!important;color:#66766b!important;font:600 16px/1.35 Inter,system-ui,sans-serif!important;
+  letter-spacing:.01em!important;text-align:center!important;
+}
+dialog.dew-mobile-menu .dew-menu-contact-line a,
+aside.dew-mobile-menu .dew-menu-contact-line a{color:inherit!important;text-decoration:none!important}
+dialog.dew-mobile-menu .dew-menu-contact-dot,
+aside.dew-mobile-menu .dew-menu-contact-dot{color:#7c867d!important}
+@media(min-width:761px){
+ dialog.dew-mobile-menu .dew-social-links .dew-social-icon,
+ aside.dew-mobile-menu .dew-social-links .dew-social-icon{flex-basis:84px!important;width:84px!important;min-width:84px!important;max-width:84px!important;height:84px!important;min-height:84px!important}
+ dialog.dew-mobile-menu .dew-social-links .dew-social-icon svg,
+ aside.dew-mobile-menu .dew-social-links .dew-social-icon svg{width:40px!important;height:40px!important}
+ dialog.dew-mobile-menu .dew-menu-contact-line,
+ aside.dew-mobile-menu .dew-menu-contact-line{font-size:17px!important;margin-top:24px!important}
+}
+@media(max-width:420px){
+ dialog.dew-mobile-menu .dew-social-links,
+ aside.dew-mobile-menu .dew-social-links{gap:12px!important}
+ dialog.dew-mobile-menu .dew-social-links .dew-social-icon,
+ aside.dew-mobile-menu .dew-social-links .dew-social-icon{flex-basis:68px!important;width:68px!important;min-width:68px!important;max-width:68px!important;height:68px!important;min-height:68px!important}
+ dialog.dew-mobile-menu .dew-social-links .dew-social-icon svg,
+ aside.dew-mobile-menu .dew-social-links .dew-social-icon svg{width:32px!important;height:32px!important}
+ dialog.dew-mobile-menu .dew-menu-contact-line,
+ aside.dew-mobile-menu .dew-menu-contact-line{font-size:14px!important;gap:7px!important;margin-top:18px!important}
+}
