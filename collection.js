@@ -60,7 +60,7 @@ async function boot(){
   function addProduct(id,checkout){
    const p=products.find(x=>String(x.id)===String(id));if(!p||stock(p)<1)return;
    const availableVariant=variants(p).find(v=>Number(v.stock||0)>0),cartKey=availableVariant?p.id+'::'+availableVariant.id:p.id,max=availableVariant?Number(availableVariant.stock||0):Number(p.stock||0);
-   if(window.Cart)Cart.add(cartKey,1,max);
+   if(!window.DewCartUI?.add?.(cartKey,1,max))return;
    const itemPrice=availableVariant?(Number(availableVariant.salePrice)>0&&Number(availableVariant.salePrice)<Number(availableVariant.price)?Number(availableVariant.salePrice):Number(availableVariant.price)):Number(p.salePrice)>0&&Number(p.salePrice)<Number(p.price)?Number(p.salePrice):Number(p.price);
    metaTrack('AddToCart',{content_ids:[String(p.id)],content_type:'product',content_name:String(p.name||''),contents:[{id:String(p.id),quantity:1,item_price:itemPrice}],value:itemPrice,currency:'EGP'});
    renderCollectionCart();
