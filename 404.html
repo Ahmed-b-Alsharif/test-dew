@@ -4,127 +4,190 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,follow">
-<meta name="description" content="This Dew Skincare page could not be found. Return home or explore our skincare collections.">
-<title>404 — Page Not Found | Dew Skincare Egypt</title>
+<meta name="description" content="This page could not be found. Return to Dew Skincare Egypt and discover our skincare, body care and hair care essentials.">
+<title>404 — Lost Your Glow? | Dew Skincare Egypt</title>
 <script>
 (function(){
   var path;
-  try{path=decodeURIComponent(location.pathname)}catch(_){path=location.pathname}
-  var marker='/collection/',at=path.lastIndexOf(marker),slug=at>=0?path.slice(at+marker.length):'';
-  while(slug.charAt(0)==='/')slug=slug.slice(1);
-  while(slug.charAt(slug.length-1)==='/')slug=slug.slice(0,-1);
-  var baseTag=document.createElement('base');baseTag.href=at>=0?(path.slice(0,at+1)||'/'):'/';document.head.appendChild(baseTag);
-  window.DEW_COLLECTION_SLUG=slug;window.DEW_COLLECTION_ROUTE=!!slug;
-  var robots=document.querySelector('meta[name="robots"]');if(robots)robots.content=slug?'index,follow,max-snippet:-1,max-image-preview:large':'noindex,follow';
+  try { path = decodeURIComponent(location.pathname); } catch (_) { path = location.pathname; }
+  var marker = '/collection/';
+  var at = path.lastIndexOf(marker);
+  var slug = at >= 0 ? path.slice(at + marker.length) : '';
+  while (slug.charAt(0) === '/') slug = slug.slice(1);
+  while (slug.charAt(slug.length - 1) === '/') slug = slug.slice(0, -1);
+  var base = at >= 0 ? (path.slice(0, at + 1) || '/') : '/';
+  var baseTag = document.createElement('base');
+  baseTag.href = base;
+  document.head.appendChild(baseTag);
+  window.DEW_COLLECTION_SLUG = slug;
+  window.DEW_COLLECTION_ROUTE = !!slug;
+  var robots = document.querySelector('meta[name="robots"]');
+  if (robots) robots.content = slug ? 'index,follow,max-snippet:-1,max-image-preview:large' : 'noindex,follow';
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=20261202-mobile-cart-line-amounts-1">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="/favicon.png?v=20261123-global-favicon-2">
 <script>
-!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init','3707742909503050');fbq('track','PageView');
+!function(f,b,e,v,n,t,s){
+  if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
+  t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','3707742909503050');
+fbq('track','PageView');
 </script>
 <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=3707742909503050&ev=PageView&noscript=1" alt=""></noscript>
 <style>
-:root{--forest:#103128;--deep:#091e18;--cream:#eef3d8;--pink:#f39eb2;--blush:#fad4df;--jade:#2e8b70}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--forest);color:var(--cream);font-family:'Plus Jakarta Sans',sans-serif}
-body{min-height:100vh;min-height:100svh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:28px 22px;position:relative}
+:root{--deep:#06231f;--forest:#0a312b;--teal:#155e53;--cream:#f0ebc8;--creamlight:#faf6dd;--pink:#ff6fa5;--pink-soft:#ff9ebd;--pink-light:#ffc9da;--pink-deep:#e14d8a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--deep);color:var(--cream);font-family:'Jost',sans-serif}
+body{min-height:100vh;min-height:100svh;overflow-x:hidden;display:flex;flex-direction:column;align-items:center}
 [hidden]{display:none!important}
-#notFoundApp{position:relative;z-index:1;width:100%;min-height:calc(100vh - 56px);min-height:calc(100svh - 56px);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
-.dew-mesh{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 50% 45%,#133b30 0%,#103128 55%,#091e18 100%)}
-.blob{position:absolute;border-radius:50%;filter:blur(105px);mix-blend-mode:screen;will-change:transform}
-.blob-pink-top{width:52vw;height:52vw;max-width:680px;max-height:680px;top:-14%;right:-8%;background:radial-gradient(circle,rgba(243,158,178,.52),rgba(217,107,138,.22) 45%,transparent 72%);animation:driftA 18s ease-in-out infinite alternate}
-.blob-jade-left{width:50vw;height:50vw;max-width:650px;max-height:650px;top:8%;left:-12%;background:radial-gradient(circle,rgba(46,139,112,.55),transparent 70%);animation:driftB 22s ease-in-out infinite alternate}
-.blob-pink-bottom{width:48vw;height:48vw;max-width:620px;max-height:620px;bottom:-16%;left:18%;background:radial-gradient(circle,rgba(243,158,178,.42),rgba(250,212,223,.16) 45%,transparent 72%);animation:driftA 20s ease-in-out infinite alternate-reverse}
-.blob-cream-center{width:380px;height:380px;top:50%;left:50%;transform:translate(-50%,-55%);background:radial-gradient(circle,rgba(243,158,178,.28),rgba(238,243,216,.14) 50%,transparent 75%)}
-.mist-bubble{position:absolute;bottom:-30px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(243,158,178,.35) 60%,transparent);border:1px solid rgba(250,212,223,.35);animation:rise linear infinite}
-@keyframes driftA{to{transform:translate(-7%,9%) scale(1.14)}}@keyframes driftB{to{transform:translate(9%,-7%) scale(1.12)}}
-@keyframes rise{0%{transform:translateY(0) translateX(0);opacity:0}20%{opacity:.65}80%{opacity:.5}100%{transform:translateY(-105vh) translateX(24px);opacity:0}}
-.logo-wrap,.stage,.footer-note{position:relative;z-index:2}.logo-wrap{display:block;line-height:0}.logo-svg{width:195px;height:auto;display:block;max-width:48vw}
-.stage{text-align:center;width:100%;max-width:540px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:18px 0 24px}
-.dropper-wrap{position:relative;margin-bottom:-10px;animation:floatPipette 4s ease-in-out infinite}
-.falling-drop{position:absolute;left:50%;bottom:-4px;width:12px;height:17px;transform:translateX(-50%);animation:fall 2.1s 1s ease-in infinite}
-@keyframes floatPipette{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-@keyframes fall{0%{opacity:0;transform:translate(-50%,-8px) scale(.7)}25%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(-50%,35px) scale(.85)}}
-.code-404{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(112px,24vw,174px);font-weight:400;line-height:.9;letter-spacing:-.055em;color:var(--cream);text-shadow:0 10px 45px rgba(0,0,0,.25);animation:softFloat 6s ease-in-out infinite}
-.digit-4{background:linear-gradient(150deg,#fff,var(--cream) 48%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
-.dew-zero{position:relative;width:.78em;height:.78em;border-radius:50%;margin:0 .015em;background:radial-gradient(circle at 32% 25%,#fff 0%,var(--blush) 12%,var(--pink) 42%,#d96b8a 72%,#7f3d59 100%);box-shadow:inset -12px -14px 25px rgba(30,10,24,.3),inset 7px 7px 16px rgba(255,255,255,.65),0 0 36px rgba(243,158,178,.45);animation:orb 4s ease-in-out infinite}
-.dew-zero:before{content:"";position:absolute;inset:17%;border-radius:50%;border:1px solid rgba(255,255,255,.55);box-shadow:0 0 16px rgba(255,255,255,.3)}
-.orb-ripple{position:absolute;inset:-12%;border:1px solid rgba(250,212,223,.55);border-radius:50%;animation:ripple 3s ease-out infinite}
-@keyframes softFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes orb{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
-@keyframes ripple{0%{transform:scale(.82);opacity:.75}100%{transform:scale(1.55);opacity:0}}
-.pill-tag{display:flex;align-items:center;gap:9px;margin-top:17px;padding:9px 17px;border:1px solid rgba(238,243,216,.2);border-radius:999px;background:rgba(16,49,40,.35);backdrop-filter:blur(10px);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--blush)}
-.pill-dot{width:6px;height:6px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px var(--pink);animation:pulse 1.8s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-h1{margin:20px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(32px,5vw,48px);font-weight:400;line-height:1.1;color:var(--cream)}
-h1 em{color:var(--pink);font-style:italic}.subtitle{max-width:420px;margin:11px 0 0;font-size:13px;font-weight:300;line-height:1.75;color:rgba(238,243,216,.74)}
-.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:26px}
-.btn-primary,.btn-secondary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:14px 23px;border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;transition:transform .25s,box-shadow .25s,background .25s}
-.btn-primary{background:linear-gradient(135deg,var(--cream),var(--blush));color:var(--forest);box-shadow:0 12px 28px rgba(6,20,16,.4),0 0 24px rgba(243,158,178,.22)}
-.btn-secondary{background:rgba(16,49,40,.45);border:1px solid rgba(243,158,178,.38);color:var(--cream);backdrop-filter:blur(10px)}
-.btn-primary:hover,.btn-secondary:hover{transform:translateY(-2px)}.btn-secondary:hover{background:rgba(243,158,178,.16);border-color:var(--pink)}
-.btn-primary:focus-visible,.btn-secondary:focus-visible{outline:3px solid #fff;outline-offset:4px}
-.footer-note{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(238,243,216,.45)}
-#collectionApp{width:100%}
-body.collection-route{display:block;overflow-x:hidden;overflow-y:auto;padding:0;min-height:100vh;min-height:100svh;background:#fff;color:#111;justify-content:initial;align-items:stretch}
-@media(max-width:560px){body{padding:22px 17px}.logo-svg{width:158px}.stage{padding:15px 0 18px}.code-404{font-size:clamp(100px,29vw,142px);gap:5px}.subtitle{font-size:12px}.actions{width:100%;flex-direction:column;gap:10px}.btn-primary,.btn-secondary{width:100%}.footer-note{font-size:9px}}
-@media(max-height:700px){body{padding-top:16px;padding-bottom:16px}.logo-svg{width:145px}.stage{padding:8px 0}.code-404{font-size:clamp(90px,19vh,135px)}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+#notFoundApp{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:100%;min-height:100vh;min-height:100svh;overflow:hidden;background:radial-gradient(ellipse 85% 65% at 50% 0%,#14473c 0%,#0a312b 45%,#06231f 75%,#041915 100%)}
+.aurora{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(110px);will-change:transform}
+.blob.one{width:32rem;height:32rem;top:-8rem;left:-7rem;background:rgba(21,94,83,.45);animation:blobOne 18s ease-in-out infinite alternate}
+.blob.two{width:34rem;height:34rem;top:8%;right:-9rem;background:rgba(255,111,165,.30);filter:blur(120px);animation:blobTwo 22s ease-in-out infinite alternate}
+.blob.three{width:32rem;height:32rem;bottom:-12%;left:12%;background:rgba(225,77,138,.25);animation:blobOne 18s ease-in-out -8s infinite alternate}
+.blob.four{width:28rem;height:28rem;top:42%;left:38%;background:rgba(255,158,189,.15);filter:blur(130px);animation:blobTwo 22s ease-in-out -5s infinite alternate}
+.blob.five{width:20rem;height:20rem;right:8%;bottom:10%;background:rgba(240,235,200,.10);filter:blur(100px);animation:blobOne 18s ease-in-out -3s infinite alternate}
+.vignette{position:absolute;inset:0;background:radial-gradient(ellipse 90% 80% at 50% 50%,transparent 55%,rgba(4,20,17,.6) 100%)}
+#dewCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.grain:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.site-header{position:relative;z-index:2;width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;padding:24px 26px}
+.logo{text-align:center;line-height:1;user-select:none}
+.logo .dew{display:block;font-family:'Bodoni Moda',serif;font-size:2.1rem;font-weight:500;letter-spacing:-.04em;color:var(--creamlight);line-height:.9}
+.logo .sub{display:block;margin-top:5px;padding-left:.42em;font-family:'Bodoni Moda',serif;font-size:.72rem;letter-spacing:.42em;color:var(--cream)}
+.logo .eg{display:block;margin-top:5px;padding-left:.72em;font-size:.52rem;letter-spacing:.72em;font-weight:300;color:rgba(240,235,200,.6)}
+.est{font-size:11px;letter-spacing:.3em;color:rgba(240,235,200,.5)}
+.content{position:relative;z-index:2;flex:1;width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 24px 54px}
+.glass{display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:rgba(240,235,200,.92);animation:fadeUp .65s .1s both}
+.pulse{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--pink);box-shadow:0 0 12px var(--pink);animation:pulse 2s ease-in-out infinite}
+.number{margin-top:20px;font-family:'Bodoni Moda',serif;font-size:clamp(7rem,23vw,11rem);font-weight:600;line-height:.95;letter-spacing:-.045em;background:linear-gradient(110deg,#faf6dd 15%,#fff 30%,#ff9ebd 48%,#ff6fa5 55%,#fff 68%,#faf6dd 85%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 18px 45px rgba(0,0,0,.5));animation:shimmer 5s linear infinite,floatY 7s ease-in-out infinite,fadeScale .7s .2s both}
+.drop{width:58px;height:72px;margin:2px auto 0;filter:drop-shadow(0 0 22px rgba(255,111,165,.6));animation:floatY 7s ease-in-out infinite}
+h1{margin:18px 0 0;font-family:'Bodoni Moda',serif;font-size:clamp(2.1rem,5vw,3rem);font-weight:400;line-height:1.2;color:var(--creamlight);animation:fadeUp .65s .35s both}
+h1 em{color:var(--pink-soft);font-style:italic}
+.description{max-width:460px;margin:14px 0 0;font-size:16px;font-weight:300;line-height:1.75;color:rgba(240,235,200,.72);animation:fadeUp .65s .45s both}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:13px;width:100%;margin-top:32px;animation:fadeUp .65s .55s both}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:15px 30px;border-radius:999px;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;transition:transform .25s,box-shadow .25s,background .25s;overflow:hidden}
+.btn:before{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .6s ease}
+.btn:hover:before{left:130%}
+.btn:hover{transform:translateY(-2px)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.btn-home{background:var(--cream);color:var(--deep);box-shadow:0 15px 40px rgba(240,235,200,.25)}
+.btn-home:hover{background:#fff}
+.btn-shop{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;box-shadow:0 15px 40px rgba(255,111,165,.35)}
+.btn-shop:hover{box-shadow:0 18px 50px rgba(255,111,165,.5)}
+.footer{position:relative;z-index:2;padding:20px 16px 24px;text-align:center;font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:rgba(240,235,200,.38)}
+@keyframes blobOne{0%{transform:translate(0,0) scale(1)}50%{transform:translate(70px,-50px) scale(1.2)}100%{transform:translate(-40px,40px) scale(.95)}}
+@keyframes blobTwo{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-80px,60px) scale(1.25)}100%{transform:translate(50px,-30px) scale(1.05)}}
+@keyframes pulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeScale{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@media(max-width:520px){.site-header{padding:20px 18px}.content{padding:16px 22px 46px}.actions{flex-direction:column;gap:11px}.btn{width:100%}.est{font-size:9px;letter-spacing:.2em}.description{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}#dewCanvas{display:none}}
 </style>
 </head>
 <body>
 <div id="collectionApp" hidden><div class="dew-loading">Dew Skincare</div></div>
-<div id="notFoundApp">
-  <div class="dew-mesh" id="dewMesh" aria-hidden="true"><div class="blob blob-pink-top"></div><div class="blob blob-jade-left"></div><div class="blob blob-pink-bottom"></div><div class="blob blob-cream-center"></div></div>
-  <a href="/" class="logo-wrap" aria-label="Dew Skincare Egypt Home"><img class="logo-svg" src="/dew-logo.svg" alt="Dew Skincare Egypt"></a>
-  <main class="stage">
-    <div class="dropper-wrap" aria-hidden="true">
-      <svg width="70" height="96" viewBox="0 0 92 126" fill="none">
-        <path d="M35 32V18C35 11.9 39.9 7 46 7C52.1 7 57 11.9 57 18V32H35Z" fill="#FAD4DF" fill-opacity=".9"/>
-        <rect x="31" y="31" width="30" height="12" rx="3" fill="#EEF3D8"/>
-        <path d="M40.5 43H51.5L49.2 95C49 98.2 47.6 102.5 46 105.5C44.4 102.5 43 98.2 42.8 95L40.5 43Z" fill="#EEF3D8" fill-opacity=".14" stroke="#EEF3D8" stroke-opacity=".6" stroke-width="1.3"/>
-        <path d="M42.2 62H49.8L48.1 95C48 97.6 46.9 101 46 103.4C45.1 101 44 97.6 43.9 95L42.2 62Z" fill="#F39EB2"/>
-        <circle cx="46" cy="107.5" r="2.6" fill="#FAD4DF"/>
-      </svg>
-      <svg class="falling-drop" viewBox="0 0 20 28" fill="none"><path d="M10 2C10 2 3 12.2 3 18C3 21.87 6.13 25 10 25C13.87 25 17 21.87 17 18C17 12.2 10 2 10 2Z" fill="#F39EB2"/><circle cx="7.8" cy="17.5" r="2" fill="#fff"/></svg>
-    </div>
-    <div class="code-404" aria-label="404"><span class="digit-4">4</span><div class="dew-zero"><span class="orb-ripple"></span></div><span class="digit-4">4</span></div>
-    <div class="pill-tag"><span class="pill-dot"></span><span>Page Not Found</span></div>
-    <h1>Lost in the <em>rose mist.</em></h1>
-    <p class="subtitle">The skincare ritual you were looking for has gently absorbed or moved to a new shelf.</p>
-    <div class="actions"><a href="/" class="btn-primary">Back to Home</a><a href="/collections.html" class="btn-secondary">Shop Skincare</a></div>
+<div id="notFoundApp" class="grain">
+  <div class="aurora" aria-hidden="true">
+    <div class="blob one"></div><div class="blob two"></div><div class="blob three"></div><div class="blob four"></div><div class="blob five"></div>
+    <div class="vignette"></div>
+  </div>
+  <canvas id="dewCanvas" aria-hidden="true"></canvas>
+  <header class="site-header">
+    <a href="/" aria-label="Dew Skincare home" style="text-decoration:none;color:inherit">
+      <div class="logo"><span class="dew">Dew</span><span class="sub">SKINCARE</span><span class="eg">EGYPT</span></div>
+    </a>
+    <div class="est">EST. GLOW</div>
+  </header>
+  <main class="content">
+    <div class="glass"><span class="pulse"></span>404 &nbsp;•&nbsp; Page not found</div>
+    <div class="number" aria-label="404">404</div>
+    <svg class="drop" viewBox="0 0 100 130" fill="none" aria-hidden="true">
+      <defs><linearGradient id="dropPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffc9da"/><stop offset="55%" stop-color="#ff6fa5"/><stop offset="100%" stop-color="#e14d8a"/></linearGradient></defs>
+      <path d="M50 6C50 6 14 58 14 84a36 36 0 0 0 72 0C86 58 50 6 50 6Z" fill="url(#dropPink)"/>
+      <ellipse cx="36" cy="82" rx="7" ry="12" fill="#fff" opacity=".65"/>
+    </svg>
+    <h1>Lost your <em>glow?</em></h1>
+    <p class="description">This page evaporated like morning dew. Let's get you back to radiant skin.</p>
+    <nav class="actions" aria-label="Helpful links">
+      <a class="btn btn-home" href="/">&#8592; Back home</a>
+      <a class="btn btn-shop" href="/collections.html">Shop bestsellers</a>
+    </nav>
   </main>
-  <footer class="footer-note">Dew Skincare Egypt</footer>
+  <footer class="footer">&copy; 2026 Dew Skincare Egypt</footer>
 </div>
 <script>
 (function(){
+  var collectionApp=document.getElementById('collectionApp');
+  var notFoundApp=document.getElementById('notFoundApp');
   if(window.DEW_COLLECTION_ROUTE){
-    document.body.classList.add('collection-route');
-    document.getElementById('notFoundApp').hidden=true;
-    document.getElementById('collectionApp').hidden=false;
-    var cart=document.createElement('script');cart.src='/cart.js?v=20261202-single-cart-2';
+    notFoundApp.hidden=true;
+    collectionApp.hidden=false;
+    var cart=document.createElement('script');
+    cart.src='/cart.js?v=20261202-single-cart-2';
     cart.onload=function(){
-      var cartUI=document.createElement('script');cartUI.src='/cart-ui.js?v=20261202-mobile-cart-line-amounts-1';
+      var cartUI=document.createElement('script');
+      cartUI.src='/cart-ui.js?v=20261202-mobile-cart-line-amounts-1';
       cartUI.onload=function(){
-        var page=document.createElement('script');page.src='/collection.js?v=20261202-global-cart-mount-2';
-        page.onload=function(){var shared=document.createElement('script');shared.src='/storefront-ui.js?v=20261122-meta-events-1';document.body.appendChild(shared)};
+        var page=document.createElement('script');
+        page.src='/collection.js?v=20261202-global-cart-mount-2';
+        page.onload=function(){
+          var shared=document.createElement('script');
+          shared.src='/storefront-ui.js?v=20261122-meta-events-1';
+          document.body.appendChild(shared);
+        };
         document.body.appendChild(page);
-      };document.body.appendChild(cartUI);
-    };document.body.appendChild(cart);return;
+      };
+      document.body.appendChild(cartUI);
+    };
+    document.body.appendChild(cart);
+    return;
   }
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var mesh=document.getElementById('dewMesh');
-  for(var i=0;i<14;i++){
-    var b=document.createElement('span');b.className='mist-bubble';
-    var size=(4+Math.random()*10).toFixed(1)+'px';b.style.width=size;b.style.height=size;
-    b.style.left=(Math.random()*100).toFixed(1)+'%';
-    b.style.animationDuration=(9+Math.random()*10).toFixed(1)+'s';
-    b.style.animationDelay=(-Math.random()*15).toFixed(1)+'s';mesh.appendChild(b);
+
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var canvas=document.getElementById('dewCanvas');
+  var ctx=canvas&&canvas.getContext?canvas.getContext('2d'):null;
+  if(!ctx)return;
+  var w=0,h=0,raf=0,t=0,drops=[];
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var tints=['255,111,165','255,158,189','255,201,218','240,235,200','127,182,158','255,255,255'];
+  function resize(){
+    w=window.innerWidth;h=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    canvas.style.width=w+'px';canvas.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
   }
+  function spawn(initial){
+    return{x:Math.random()*w,y:initial?Math.random()*h:h+20+Math.random()*60,r:1+Math.random()*6,speed:.25+Math.random()*.8,phase:Math.random()*Math.PI*2,opacity:.12+Math.random()*.45,hue:Math.floor(Math.random()*tints.length)};
+  }
+  resize();
+  var count=Math.min(70,Math.floor((w*h)/20000));
+  for(var i=0;i<count;i++)drops.push(spawn(true));
+  function tick(){
+    t+=.008;ctx.clearRect(0,0,w,h);
+    for(var i=0;i<drops.length;i++){
+      var d=drops[i];d.y-=d.speed;if(d.y < -30)drops[i]=d=spawn(false);
+      var x=d.x+Math.sin(t*2+d.phase)*14,tint=tints[d.hue];
+      var grad=ctx.createRadialGradient(x,d.y,0,x,d.y,d.r*3);
+      grad.addColorStop(0,'rgba('+tint+','+d.opacity+')');
+      grad.addColorStop(.45,'rgba('+tint+','+(d.opacity*.25)+')');
+      grad.addColorStop(1,'rgba('+tint+',0)');
+      ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,d.y,d.r*3,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba('+tint+','+Math.min(.85,d.opacity+.25)+')';ctx.beginPath();ctx.arc(x,d.y,d.r,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,'+Math.min(.9,d.opacity+.4)+')';ctx.beginPath();ctx.arc(x-d.r*.32,d.y-d.r*.32,Math.max(.6,d.r*.28),0,Math.PI*2);ctx.fill();
+    }
+    raf=requestAnimationFrame(tick);
+  }
+  raf=requestAnimationFrame(tick);
+  window.addEventListener('resize',resize,{passive:true});
+  window.addEventListener('pagehide',function(){cancelAnimationFrame(raf)},{once:true});
 })();
 </script>
 </body>
