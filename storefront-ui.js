@@ -74,7 +74,27 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
 
  }
  if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-shared-menu-3';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
- let menuInitDone=false;const bootMenu=()=>{if(menuInitDone)return true;if(!document.querySelector('.dew-header'))return false;menuInitDone=true;init();return true};if(!bootMenu()){const menuObserver=new MutationObserver(()=>{if(bootMenu())menuObserver.disconnect()});menuObserver.observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',bootMenu,{once:true});}
+ let menuInitDone=false;
+ const bootMenu=()=>{
+  const header=document.querySelector('.dew-header');
+  if(!header)return false;
+  if(menuInitDone&&document.querySelector('#dewMobileMenuToggle')&&document.querySelector('#dewMobileMenu'))return true;
+  try{
+   init();
+   menuInitDone=!!(document.querySelector('#dewMobileMenuToggle')&&document.querySelector('#dewMobileMenu'));
+   return menuInitDone;
+  }catch(error){
+   menuInitDone=false;
+   console.error('DEW navigation could not initialize; will retry.',error);
+   return false;
+  }
+ };
+ if(!bootMenu()){
+  const menuObserver=new MutationObserver(()=>{if(bootMenu())menuObserver.disconnect()});
+  menuObserver.observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('DOMContentLoaded',()=>{if(bootMenu())menuObserver.disconnect()},{once:true});
+  window.addEventListener('load',()=>{if(bootMenu())menuObserver.disconnect()},{once:true});
+ }
 })();
  function setupStickyAnnouncementBar(){
   const sync=()=>{
