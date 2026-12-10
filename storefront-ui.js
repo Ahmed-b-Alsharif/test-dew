@@ -54,7 +54,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   let btn=header.querySelector('#dewMobileMenuToggle');
   if(!btn){btn=document.createElement('button');btn.type='button';btn.id='dewMobileMenuToggle';btn.className='dew-mobile-menu-toggle';btn.setAttribute('aria-label','Open menu');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','dewMobileMenu');btn.innerHTML='<span></span><span></span><span></span>';header.insertBefore(btn,header.firstChild);}
   const existingDrawer=document.getElementById('dewMobileMenu');if(existingDrawer){populateMenuSocial(existingDrawer);return;}
-  const drawer=document.createElement('dialog');drawer.id='dewMobileMenu';drawer.className='dew-mobile-menu';drawer.setAttribute('aria-label','Store navigation');drawer.setAttribute('aria-hidden','true');drawer.innerHTML='<div class="dew-mobile-menu-head"><span>MENU</span><button type="button" id="dewMobileMenuClose" aria-label="Close menu">×</button></div><nav></nav><div class="dew-mobile-menu-social"><b>FOLLOW DEW</b><div class="dew-social-links" id="dewMenuSocialLinks"></div></div>';
+  const drawer=document.createElement('dialog');drawer.id='dewMobileMenu';drawer.className='dew-mobile-menu';drawer.setAttribute('aria-label','Store navigation');drawer.setAttribute('aria-hidden','true');drawer.innerHTML='<div class="dew-mobile-menu-head"><span>MENU</span><button type="button" id="dewMobileMenuClose" aria-label="Close menu">×</button></div><nav></nav><div class="dew-mobile-menu-social"><b>STAY IN THE DEW FAMILY</b><div class="dew-social-links" id="dewMenuSocialLinks"></div></div>';
   const menuNav=drawer.querySelector('nav');
   [...(nav?.querySelectorAll('a')||[])].forEach(link=>{const a=document.createElement('a');a.href=link.href;a.append(document.createTextNode(link.textContent.trim()));const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');a.append(arrow);menuNav.append(a)});
   populateMenuSocial(drawer);
@@ -68,7 +68,7 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   if(header){const nav=header.querySelector(':scope > nav')||header.querySelector('.dew-collection-nav');let actions=header.querySelector('.dew-header-actions');if(!actions){actions=document.createElement('div');actions.className='dew-header-actions';header.append(actions)}addMenu(header,nav);addSearch(header,actions);return}
 
  }
- if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-menu-footer-3';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
+ if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-menu-footer-4';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
  let menuInitDone=false;const bootMenu=()=>{if(menuInitDone)return true;if(!document.querySelector('.dew-header'))return false;menuInitDone=true;init();return true};if(!bootMenu()){const menuObserver=new MutationObserver(()=>{if(bootMenu())menuObserver.disconnect()});menuObserver.observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',bootMenu,{once:true});}
 })();
  function setupStickyAnnouncementBar(){
