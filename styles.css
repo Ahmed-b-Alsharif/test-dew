@@ -4285,3 +4285,27 @@ body.dew-menu-open{overflow:hidden!important}
   margin-block-start:0!important;
   margin-block-end:0!important;
 }
+
+
+/* Final shared header stack guard: no blank strip above any storefront header. */
+body .dew-ann{
+  display:block!important;
+  margin-block:0!important;
+  padding-block-start:3px!important;
+  padding-block-end:3px!important;
+  line-height:normal!important;
+}
+body .dew-header{
+  margin-block-start:0!important;
+  padding-block-start:0!important;
+}
+body .dew-ann + .dew-header{
+  margin-block-start:0!important;
+  padding-block-start:0!important;
+}
+body .dew-header > .dew-mobile-menu-toggle{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
