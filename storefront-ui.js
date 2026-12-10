@@ -76,27 +76,28 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
 
  }
  if(!document.querySelector('link[rel="stylesheet"][href*="styles.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='styles.css?v=20261210-shared-menu-3';css.dataset.dewStorefrontStyles='true';document.head.append(css);}
- let menuInitDone=false;
+ // Keep the shared menu attached even when a page renderer replaces its header.
+ // A previous one-shot observer could disconnect after the first render, leaving a
+ // later replacement header without a working hamburger.
  const bootMenu=()=>{
   const header=document.querySelector('.dew-header');
   if(!header)return false;
-  if(menuInitDone&&document.querySelector('#dewMobileMenuToggle')&&document.querySelector('#dewMobileMenu'))return true;
+  const trigger=header.querySelector('#dewMobileMenuToggle');
+  const drawer=document.getElementById('dewMobileMenu');
+  if(trigger&&drawer)return true;
   try{
    init();
-   menuInitDone=!!(document.querySelector('#dewMobileMenuToggle')&&document.querySelector('#dewMobileMenu'));
-   return menuInitDone;
+   return !!(header.querySelector('#dewMobileMenuToggle')&&document.getElementById('dewMobileMenu'));
   }catch(error){
-   menuInitDone=false;
-   console.error('DEW navigation could not initialize; will retry.',error);
+   console.error('DEW navigation could not initialize; it will retry.',error);
    return false;
   }
  };
- if(!bootMenu()){
-  const menuObserver=new MutationObserver(()=>{if(bootMenu())menuObserver.disconnect()});
-  menuObserver.observe(document.documentElement,{childList:true,subtree:true});
-  document.addEventListener('DOMContentLoaded',()=>{if(bootMenu())menuObserver.disconnect()},{once:true});
-  window.addEventListener('load',()=>{if(bootMenu())menuObserver.disconnect()},{once:true});
- }
+ const menuObserver=new MutationObserver(()=>{bootMenu()});
+ if(document.documentElement)menuObserver.observe(document.documentElement,{childList:true,subtree:true});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootMenu,{once:true});
+ window.addEventListener('load',bootMenu,{once:true});
+ bootMenu();
 })();
  function setupStickyAnnouncementBar(){
   const sync=()=>{
