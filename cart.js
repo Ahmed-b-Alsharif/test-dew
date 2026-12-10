@@ -4,7 +4,12 @@
 const Cart = {
   key: 'dew_cart',
   get() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch { return {}; } },
-  set(c) { try { localStorage.setItem(this.key, JSON.stringify(c)); } catch {} if(window.dewTrackCart)window.dewTrackCart(); },
+  set(c) {
+    try { localStorage.setItem(this.key, JSON.stringify(c)); } catch {}
+    if (window.dewTrackCart) window.dewTrackCart();
+    // Notify the open cart immediately; localStorage alone does not update the current page UI.
+    try { window.dispatchEvent(new CustomEvent('dew:cart-change', { detail: { cart: c } })); } catch {}
+  },
   count() { return Object.values(this.get()).reduce((a, b) => a + b, 0); },
   setQty(id, qty) { const c = this.get(); if (qty > 0) c[id] = qty; else delete c[id]; this.set(c); },
   add(id, qty, max) { const c = this.get(); c[id] = Math.min((c[id] || 0) + qty, max); if (c[id] < 1) delete c[id]; this.set(c); },
