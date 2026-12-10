@@ -3,7 +3,7 @@
  const $=s=>document.querySelector(s),money=n=>'EGP '+Number(n||0).toLocaleString('en-US'),MINIMUM_ORDER=250;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const ids={scrim:'dewCartScrim',drawer:'dewCartDrawer',items:'dewCartItems',subtotal:'dewCartSubtotal',total:'dewCartTotal',note:'dewCartNote',checkout:'dewCartCheckout'};
- let config={};
+ let config={},connected=false;
  function markup(){return '<div class="dew-scrim" id="'+ids.scrim+'"></div><aside class="dew-drawer" id="'+ids.drawer+'" data-dew-cart-version="2" aria-label="Shopping cart"><header><b>Your cart</b><button type="button" id="dewCartClose" aria-label="Close cart">×</button></header><div id="'+ids.items+'"></div><footer><div class="dew-cart-summary"><div class="dew-total"><span>Subtotal</span><b id="'+ids.subtotal+'">EGP 0</b></div><div class="dew-total"><span>Total savings</span><b id="dewCartSavings">− EGP 0</b></div><div class="dew-total"><span>Total</span><b id="'+ids.total+'">EGP 0</b></div></div><p id="'+ids.note+'"></p><a class="dew-btn" id="'+ids.checkout+'" href="checkout.html">Continue to checkout ↗</a></footer></aside>';}
  function open(){config.onOpen?.();$('#'+ids.drawer)?.classList.add('open');$('#'+ids.scrim)?.classList.add('open');}
  function close(){$('#'+ids.drawer)?.classList.remove('open');$('#'+ids.scrim)?.classList.remove('open');}
@@ -41,6 +41,8 @@
   if(drawer&&drawer.parentElement!==document.body)document.body.appendChild(drawer);
  }
  function connect(options){
+  if(connected)return {refresh:window.DewCartUI?.refresh||(()=>{})};
+  connected=true;
   mount();
   options=options||{};
   const products=options.products||[],catalogs=options.catalogs||[],discounts=options.discounts||[],offer=options.offer||{},minOrder=Math.max(MINIMUM_ORDER,Number(options.minOrder)||0);
@@ -95,6 +97,49 @@
   window.DewCartUI.refresh=refresh;
   return {refresh};
  }
+
+ // Mount the homepage cart immediately, then initialize its shared product data.
+ // Page-specific storefront scripts may provide their already-loaded data first;
+ // connect() accepts only the first successful connection to prevent competing carts.
+ mount();
+ init({openSelector:'#openCart',countSelector:'#cartCount'});
+ async function bootstrapSharedCart(){
+  if(!window.Cart)return;
+  try{
+   const response=await fetch('/products.json',{cache:'no-cache'});
+   if(!response.ok)throw new Error('Store products unavailable');
+   const data=await response.json(),products=(data.products||[]).filter(p=>p.visible!==false);
+   try{
+    const inventoryResponse=await fetch('https://dew-orders-api.aalshari.workers.dev/api/inventory',{cache:'no-store'});
+    const inventory=await inventoryResponse.json();
+    if(inventoryResponse.ok&&inventory.ok&&Array.isArray(inventory.items)){
+     const stockByKey=new Map(inventory.items.map(item=>[String(item.productId)+'::'+String(item.variantId||''),Math.max(0,Number(item.stock)||0)]));
+     for(const product of products){
+      if(Array.isArray(product.variants)&&product.variants.length){
+       for(const variant of product.variants){const key=String(product.id)+'::'+String(variant.id);if(stockByKey.has(key))variant.stock=stockByKey.get(key);}
+       product.stock=product.variants.reduce((sum,variant)=>sum+Math.max(0,Number(variant.stock)||0),0);
+      }else{const key=String(product.id)+'::';if(stockByKey.has(key))product.stock=stockByKey.get(key);}
+     }
+    }
+   }catch(error){console.warn('Shared cart is using published stock until live inventory is available.',error);}
+   connect({
+    products,
+    catalogs:data.catalogs||[],
+    discounts:data.discounts||[],
+    offer:data.settings?.offer||{},
+    minOrder:data.settings?.minOrder,
+    openSelector:'#openCart',
+    countSelector:'#cartCount',
+    onAdd:item=>{
+     const id=String(item.p.id),unit=Number(item.unit)||0;
+     const payload={content_ids:[id],content_type:'product',contents:[{id,quantity:1,item_price:unit}],value:unit,currency:'EGP'};
+     if(typeof window.dewMetaTrack==='function')window.dewMetaTrack('AddToCart',payload);
+     else if(typeof window.fbq==='function')window.fbq('track','AddToCart',payload);
+    }
+   });
+  }catch(error){console.warn('The shared DEW cart could not load store data.',error);}
+ }
+ bootstrapSharedCart();
 
  window.DewCartUI={markup,init,open,close,render,connect,refresh:()=>{}};
 })();
