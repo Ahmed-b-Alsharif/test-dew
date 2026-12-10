@@ -71,7 +71,6 @@ if(typeof window.fbq==='function'&&Array.isArray(window.dewMetaPendingEvents)){w
   drawer.addEventListener('close',()=>{drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Open menu');document.body.classList.remove('dew-menu-open')});
  }
  function sharedSocialMarkup(settings){
-  const digits=value=>String(value||'').replace(/\D/g,'').replace(/^00/,'');
   const ig=/^https?:\/\//i.test(String(settings.instagramUrl||''))?settings.instagramUrl:(settings.instagram?'https://www.instagram.com/'+String(settings.instagram).replace(/^@/,'')+'/':'');
   const fb=/^https?:\/\//i.test(String(settings.facebookUrl||''))?settings.facebookUrl:'';
   const items=[
