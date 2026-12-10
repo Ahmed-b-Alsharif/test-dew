@@ -7,7 +7,10 @@ const Cart = {
   set(c) {
     try { localStorage.setItem(this.key, JSON.stringify(c)); } catch {}
     if (window.dewTrackCart) window.dewTrackCart();
-    // Notify the open cart immediately; localStorage alone does not update the current page UI.
+    // Refresh the shared drawer synchronously. This avoids relying only on a
+    // CustomEvent listener being attached at the exact moment of a mobile tap.
+    try { window.DewCartUI?.refresh?.(); } catch {}
+    // Keep the event for other storefront listeners and cross-page integrations.
     try { window.dispatchEvent(new CustomEvent('dew:cart-change', { detail: { cart: c } })); } catch {}
   },
   count() { return Object.values(this.get()).reduce((a, b) => a + b, 0); },

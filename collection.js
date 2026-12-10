@@ -68,8 +68,14 @@ async function boot(){
    const toast=$('#collectionToast');toast.textContent=p.name+' added to cart';toast.classList.add('show');clearTimeout(window.dewCollectionToastTimer);window.dewCollectionToastTimer=setTimeout(()=>toast.classList.remove('show'),2300);
   }
 DewCartUI.connect({products:S.products,catalogs:S.catalogs,discounts:S.discounts,offer:store.offer,openSelector:'#openCart',countSelector:'#cartCount',optimizeImage:src=>optimizedImage(src,240),onAdd:x=>metaTrack('AddToCart',{content_ids:[String(x.p.id)],content_type:'product',contents:[{id:String(x.p.id),quantity:1,item_price:Number(x.unit)||0}],value:Number(x.unit)||0,currency:'EGP'})});
-  document.querySelectorAll('[data-collection-add]').forEach(b=>b.onclick=()=>addProduct(b.dataset.collectionAdd,false));
-  document.querySelectorAll('[data-collection-buy]').forEach(b=>b.onclick=()=>addProduct(b.dataset.collectionBuy,true));
+  // Delegate collection purchase taps from the stable collection root.
+  // This remains reliable if product cards are rebuilt after the page has loaded.
+  root.addEventListener('click',event=>{
+   const addButton=event.target.closest?.('[data-collection-add]');
+   if(addButton&&root.contains(addButton)){event.preventDefault();addProduct(addButton.dataset.collectionAdd,false);return;}
+   const buyButton=event.target.closest?.('[data-collection-buy]');
+   if(buyButton&&root.contains(buyButton)){event.preventDefault();addProduct(buyButton.dataset.collectionBuy,true);}
+  });
   renderCollectionCart();
    // storefront-ui.js is loaded once by collection.html after this template renders.
  }catch(e){console.error(e);root.innerHTML='<main class="dew-main"><h1>Could not load this collection</h1><p>Please refresh the page.</p></main>'}

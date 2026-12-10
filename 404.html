@@ -132,13 +132,13 @@ h1 em{color:var(--pink-soft);font-style:italic}
     notFoundApp.hidden=true;
     collectionApp.hidden=false;
     var cart=document.createElement('script');
-    cart.src='/cart.js?v=20261210-live-cart-sync-1';
+    cart.src='/cart.js?v=20261211-mobile-cart-refresh-1';
     cart.onload=function(){
       var cartUI=document.createElement('script');
       cartUI.src='/cart-ui.js?v=20261210-mobile-shared-cart-2';
       cartUI.onload=function(){
         var page=document.createElement('script');
-        page.src='/collection.js?v=20261210-mobile-shared-cart-2';
+        page.src='/collection.js?v=20261211-mobile-cart-refresh-1';
         page.onload=function(){
           var shared=document.createElement('script');
           shared.src='/storefront-ui.js?v=20261210-shared-header-component-1';
