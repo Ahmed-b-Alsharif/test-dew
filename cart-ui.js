@@ -3,7 +3,7 @@
  const $=s=>document.querySelector(s),money=n=>'EGP '+Number(n||0).toLocaleString('en-US'),MINIMUM_ORDER=250;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const ids={scrim:'dewCartScrim',drawer:'dewCartDrawer',items:'dewCartItems',subtotal:'dewCartSubtotal',total:'dewCartTotal',note:'dewCartNote',checkout:'dewCartCheckout'};
- let config={},connected=false;
+ let config={};
  function markup(){return '<div class="dew-scrim" id="'+ids.scrim+'"></div><aside class="dew-drawer" id="'+ids.drawer+'" data-dew-cart-version="2" aria-label="Shopping cart"><header><b>Your cart</b><button type="button" id="dewCartClose" aria-label="Close cart">×</button></header><div id="'+ids.items+'"></div><footer><div class="dew-cart-summary"><div class="dew-total"><span>Subtotal</span><b id="'+ids.subtotal+'">EGP 0</b></div><div class="dew-total"><span>Total savings</span><b id="dewCartSavings">− EGP 0</b></div><div class="dew-total"><span>Total</span><b id="'+ids.total+'">EGP 0</b></div></div><p id="'+ids.note+'"></p><a class="dew-btn" id="'+ids.checkout+'" href="checkout.html">Continue to checkout ↗</a></footer></aside>';}
  function open(){config.onOpen?.();$('#'+ids.drawer)?.classList.add('open');$('#'+ids.scrim)?.classList.add('open');}
  function close(){$('#'+ids.drawer)?.classList.remove('open');$('#'+ids.scrim)?.classList.remove('open');}
@@ -41,9 +41,7 @@
   if(drawer&&drawer.parentElement!==document.body)document.body.appendChild(drawer);
  }
  function connect(options){
-  if(connected)return {refresh:window.DewCartUI?.refresh||(()=>{})};
-  connected=true;
-  mount();
+    mount();
   options=options||{};
   const products=options.products||[],catalogs=options.catalogs||[],discounts=options.discounts||[],offer=options.offer||{},minOrder=Math.max(MINIMUM_ORDER,Number(options.minOrder)||0);
   const productFor=id=>products.find(p=>String(p.id)===String(id));
@@ -84,6 +82,13 @@
    const lines=valid.map(key=>{const x=resolve(key),qty=Math.max(0,Number(cart[key])||0);return {...x,qty,total:x.unit*qty};}),saleSubtotal=lines.reduce((n,x)=>n+x.total,0),discount=calculate(lines,saleSubtotal),total=Math.max(0,Math.round((saleSubtotal-discount.amount)*100)/100),originalSubtotal=lines.reduce((n,x)=>n+(Number(x.originalUnit)||0)*x.qty,0),savings=Math.max(0,Math.round((originalSubtotal-total)*100)/100);
    const belowMinimum=lines.length>0&&saleSubtotal<minOrder,remaining=Math.max(0,minOrder-saleSubtotal);render({lines:lines.map((x,i)=>({key:x.key,name:x.name,image:x.image?(options.optimizeImage?options.optimizeImage(x.image):x.image):'',qty:x.qty,max:x.max,unit:x.unit,originalUnit:x.originalUnit,discountAmount:discount.lineDiscounts?.[i]||0,discountLabel:discount.label,discountKind:discount.kind,lineTotal:Math.max(0,Math.round((x.total-(discount.lineDiscounts?.[i]||0))*100)/100)})),subtotal:originalSubtotal,savings,total,checkoutEnabled:lines.length>0&&!belowMinimum,note:belowMinimum?'Add '+money(remaining)+' more to reach the EGP '+minOrder+' minimum order.':''});
   }
+  function add(key,qty=1,maxOverride){
+   const item=resolve(key);if(!item||item.max<1)return false;
+   const amount=Math.max(1,Math.floor(Number(qty)||1)),limit=Math.min(item.max,Number(maxOverride)>0?Number(maxOverride):item.max),before=Number(Cart.get()[key])||0;
+   Cart.add(key,amount,limit);
+   refresh();
+   return (Number(Cart.get()[key])||0)>before;
+  }
   init({openSelector:options.openSelector,countSelector:options.countSelector,onOpen:refresh,onRemove:key=>{Cart.setQty(key,0);refresh();},onQuantity:(key,delta)=>{Cart.setQty(key,(Number(Cart.get()[key])||1)+delta);refresh();},onAdd:key=>{const x=resolve(key);if(x&&x.max>0){Cart.add(key,1,x.max);options.onAdd?.(x);}refresh();}});
   // Keep the drawer and header count synchronized with every cart mutation, including
   // changes made by product cards, product pages, quantity controls, and other tabs.
@@ -94,8 +99,9 @@
   window.addEventListener('dew:cart-change',window.__dewCartRefreshHandler);
   window.addEventListener('storage',window.__dewCartStorageHandler);
   refresh();
+  window.DewCartUI.add=add;
   window.DewCartUI.refresh=refresh;
-  return {refresh};
+  return {refresh,add};
  }
 
  // Mount the homepage cart immediately, then initialize its shared product data.
