@@ -155,6 +155,6 @@ const catalogItemId=(p,v)=>feedVariantsFor(p).length>1&&v?.id?String(p.id)+'_'+S
     }
   })();
   if(!document.querySelector('link[rel~="icon"]')){const icon=document.createElement('link');icon.rel='icon';icon.type='image/png';icon.href='favicon.png?v=20261118-product-page-fix-2';document.head.appendChild(icon);}
-  if(![...document.scripts].some(script=>script.src.includes('storefront-ui.js'))){const storefrontUI=document.createElement('script');storefrontUI.src='storefront-ui.js?v=20261210-shared-menu-1';document.body.appendChild(storefrontUI);}
+   // storefront-ui.js is loaded once by product.html after this template renders.
  }catch(e){console.error(e);root.innerHTML='<main class="product-page"><h2>Could not load this product.</h2><p>Please refresh and try again.</p><a href="./#shop">Back to shop</a></main>';markProductReady();}
 })();
