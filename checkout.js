@@ -168,8 +168,10 @@ function render() {
   }
 
   const productDiscount = t.chosen && (t.chosen.discountKind==='amount_off_products'||t.chosen.discountKind==='buy_x_get_y');
-  const discHtml = t.chosen && !productDiscount && !t.validationRequired && t.discount>0 ? `<div class="sum-line" style="color:var(--green)"><span>Discount (${esc(t.discountLabel)})</span><b>-${egp(t.discount)}</b></div>` : '';
+  const productSavings=Math.max(0,Math.round((t.originalItems-t.itemsAfterDiscount)*100)/100);
+  const deliverySavings=Math.max(0,Math.round((t.deliveryBeforeDiscount-t.delivery)*100)/100);
   const discountNotice = t.validationRequired ? '<p class="note">Discount eligibility and usage limits will be verified when you place the order. The discount shown is an estimate.</p>' : '';
+
 
   const displayRows=[];
   const groupedQty=t.ls.map(()=>0);
@@ -204,12 +206,10 @@ function render() {
   $('#sumBody').innerHTML =
     '<div class="checkout-summary-products">' + displayRows.join('') +
     '</div><div class="checkout-summary-breakdown">' +
-    `<div class="sum-line"><span>Items subtotal</span><b>${egp(t.items)}</b></div>
-     <div class="sum-line"><span>Delivery</span><b>${area ? (t.delivery>0?egp(t.delivery):'Free') : 'Choose area'}</b></div>
-     ${discHtml}
+    `<div class="sum-line original"><span>Subtotal <small>(${t.ls.reduce((n,line)=>n+line.qty,0)} items)</small></span><b>${egp(t.originalItems)}</b></div>
+     <div class="sum-line saved"><span>Discounts &amp; offers</span><b>−${egp(productSavings)}</b></div>
+     <div class="sum-line"><span>Delivery</span><b>${!area?'Choose area':deliverySavings>0&&t.delivery===0?'<del>'+egp(t.deliveryBeforeDiscount)+'</del> Free':deliverySavings>0?'<del>'+egp(t.deliveryBeforeDiscount)+'</del> '+egp(t.delivery):t.delivery>0?egp(t.delivery):'Free'}</b></div>
      ${discountNotice}
-     <div class="sum-line original"><span>Price before discounts</span><b>${egp(t.originalOrderTotal)}</b></div>
-     <div class="sum-line saved"><span>You saved</span><b>−${egp(t.totalSavings)}</b></div>
      <div class="sum-line total"><span>Total</span><strong>${egp(t.total)}</strong></div></div>` +
     `<div class="checkout-promo">
        <input id="promoInput" placeholder="Promo code" aria-label="Promo code" value="${appliedDiscount ? esc(appliedDiscount.code) : ''}">
