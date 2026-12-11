@@ -228,24 +228,29 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
 }
 
 function saveOrders(message,targetOrder){
- if(!targetOrder||!targetOrder.number) return Promise.reject(new Error('Could not identify the order to save. Refresh the Orders page and try again.'));
+ if(!targetOrder||!targetOrder.number) return Promise.reject(new Error('Could not identify the order to save. Refresh the order list and try again.'));
  const save=chain.catch(()=>{}).then(async()=>{
+  const orderNumber=String(targetOrder.number);
+  const expected={};
+  for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','note']){
+   if(targetOrder[key]!==undefined)expected[key]=targetOrder[key];
+  }
   const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:[targetOrder]})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok)throw Error(result.error||'Could not update order.');
-  if(Number.isFinite(Number(result.updatedCount))&&Number(result.updatedCount)!==1)throw Error('The server did not update this order. Refresh and try again.');
-  const returned=Array.isArray(result.orders)?result.orders.find(x=>String(x.number)===String(targetOrder.number)):null;
-  if(!returned)throw Error('The server did not return the updated order.');
-  const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken(),'Cache-Control':'no-cache'},cache:'no-store'});
+  if(result.updatedCount!==undefined&&Number(result.updatedCount)!==1)throw Error('The server did not update this order. Refresh and try again.');
+  // The PUT response may acknowledge the update without including an orders array.
+  // Always verify persistence from the authoritative, freshly fetched order list.
+  const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken(),'Cache-Control':'no-cache','Pragma':'no-cache'},cache:'no-store'});
   const verified=await verifyResponse.json().catch(()=>({}));
-  if(!verifyResponse.ok||!verified.ok||!Array.isArray(verified.orders))throw Error(verified.error||'Saved, but the order could not be verified. Refresh and check its status.');
-  const saved=verified.orders.find(x=>String(x.number)===String(targetOrder.number));
-  if(!saved)throw Error('The order could not be found after saving. Please refresh and check again.');
-  for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','note']){
-   if(targetOrder[key]!==undefined&&String(saved[key]??'')!==String(targetOrder[key]??''))throw Error('The '+key+' change was not persisted. Please try saving again.');
+  if(!verifyResponse.ok||!verified.ok||!Array.isArray(verified.orders))throw Error(verified.error||'The save was accepted, but the order could not be verified. Refresh and check its status.');
+  const saved=verified.orders.find(x=>String(x.number)===orderNumber);
+  if(!saved)throw Error('The order was not found in the refreshed order list. Please refresh and check again.');
+  for(const [key,value] of Object.entries(expected)){
+   if(String(saved[key]??'')!==String(value??''))throw Error('The '+key+' change was not persisted. The server returned '+String(saved[key]??'blank')+'. Please try again.');
   }
   Object.assign(targetOrder,saved);
-  const index=ordersList.findIndex(x=>String(x.number)===String(targetOrder.number));
+  const index=ordersList.findIndex(x=>String(x.number)===orderNumber);
   if(index>=0)ordersList[index]=targetOrder;
   return saved;
  });
