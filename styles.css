@@ -4775,3 +4775,21 @@ body:has(.collections-page-header) .logo{filter:none!important}
 #modal:has(.dew-admin-order-detail) .dew-admin-order-detail{padding:22px;}
 @media(max-width:760px){.dew-admin-order-layout{grid-template-columns:minmax(0,1fr);}.dew-admin-order-sidebar{grid-template-columns:minmax(0,1fr);}}
 @media(max-width:699px){.dew-admin-order-detail{padding:10px 0 22px;font-size:12px;}.dew-admin-order-header{align-items:flex-start;flex-direction:column;gap:11px;padding:0 0 13px;}.dew-admin-order-heading h2{font-size:23px!important;}.dew-admin-order-actions{width:100%;justify-content:flex-start;}.dew-admin-order-actions .btn{flex:1;min-height:39px;}.dew-admin-order-statuses{padding:11px 0 13px;}.dew-admin-order-layout{gap:10px;}.dew-admin-order-main,.dew-admin-order-sidebar{gap:10px;}.dew-admin-order-card{padding:13px;border-radius:12px;}.dew-admin-order-thumb{width:46px;height:46px;flex-basis:46px;}.dew-admin-order-item{gap:9px;padding:10px 0;}.dew-admin-order-item-total>b{font-size:12px;}}
+
+
+/* Checkout-matched order summary in admin order details */
+.dew-admin-checkout-summary{margin-top:18px;padding:16px 18px;background:#fff;border:1px solid #e5ebe7;border-radius:12px;color:#263d36}
+.dew-admin-checkout-summary h4{margin:0;padding:0 0 12px;border-bottom:1px solid rgba(26,46,40,.1);font-size:15px;font-weight:750;color:#1a2e28}
+.dew-admin-summary-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;font-size:13px;line-height:1.4}
+.dew-admin-summary-row>span{min-width:0;color:#52645a}
+.dew-admin-summary-row>b{flex:0 0 auto;text-align:right;white-space:nowrap;color:#263d36;font-weight:700}
+.dew-admin-summary-row.subtotal{margin-top:5px;padding-top:13px}
+.dew-admin-summary-row.saving{color:#c62828}
+.dew-admin-summary-row.saving>span,.dew-admin-summary-row.saving>b{color:#c62828;font-weight:700}
+.dew-admin-summary-row.total-savings{padding-top:7px;border-top:1px dashed #e7eae7;font-size:12px}
+.dew-admin-summary-row.delivery del{margin-right:5px;color:#929b95;font-weight:400}
+.dew-admin-summary-total{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:8px;padding:14px 0 2px;border-top:1px solid rgba(26,46,40,.14);font-size:16px;font-weight:750;color:#1a2e28}
+.dew-admin-summary-total strong{font-size:22px;font-weight:800;white-space:nowrap}
+.dew-admin-summary-you-save{margin:10px 0 0;color:#267448;font-size:12px;font-weight:700}
+.dew-admin-summary-legacy{margin:8px 0 0;color:#7b817b;font-size:11px;line-height:1.45}
+@media(max-width:699px){.dew-admin-checkout-summary{padding:14px}.dew-admin-summary-total strong{font-size:20px}}
