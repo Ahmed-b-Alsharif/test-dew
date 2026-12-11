@@ -198,7 +198,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
    const product=(D?.products||[]).find(p=>String(p.id)===String(line.id));
    const variant=product?.variants?.find(v=>String(v.id)===String(line.variantId));
    const image=variant?.image||product?.images?.[0]||'';
-   const imageUrl=image?(String(image).startsWith('http')?String(image):'/'+String(image).replace(/^\\/+/,'')):'';
+   const imageUrl=image?(String(image).startsWith('http')?String(image):'/'+String(image).replace(/^[/]+/,'')):'';
    const thumb=imageUrl?'<img src="'+esc(imageUrl)+'" alt="" loading="lazy">':'<span>'+esc((line.name||'P').trim()[0]||'P')+'</span>';
    const options=line.options&&Object.keys(line.options).length?Object.entries(line.options).map(([k,v])=>esc(k)+': '+esc(v)).join(' · '):'';
    const sku=variant?.sku||'';
@@ -1371,7 +1371,6 @@ function orders() {
     $('#dewSaveOrderStatus').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveOrderStatus');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);closeModal();orders();toast('Order updated.');}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save order updates';toast(e.message||'Could not save order.',true);}};
     $('#mCloseBtn').onclick=closeModal;
     $('#dewDeleteOrder').onclick=()=>{if(!confirm('Delete this order record?'))return;fetch(ADMIN_API+'/api/orders/'+encodeURIComponent(o.number),{method:'DELETE',headers:{Authorization:'Bearer '+adminToken()}}).then(async response=>{const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not delete order');ordersList.splice(idx,1);closeModal();orders();toast('Order deleted.');}).catch(err=>toast(err.message,true));};
-  }
   }
 }
 
