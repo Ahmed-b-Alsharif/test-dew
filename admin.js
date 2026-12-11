@@ -235,6 +235,14 @@ function saveOrders(message){
   const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:ordersList})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok)throw Error(result.error||'Could not update orders.');
+  if(Number.isFinite(Number(result.updatedCount))&&Number(result.updatedCount)!==ordersList.length)throw Error('The server did not update every order. Refresh the order list and try again.');
+  if(Array.isArray(result.orders)){
+   for(const local of ordersList){
+    const saved=result.orders.find(x=>String(x.number)===String(local.number));
+    if(!saved)throw Error('The server did not return the saved order '+String(local.number)+'.');
+    if(local.confirmationStatus!==undefined&&String(saved.confirmationStatus??'')!==String(local.confirmationStatus??''))throw Error('The confirmation status was not saved for '+String(local.number)+'.');
+   }
+  }
   const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken(),'Cache-Control':'no-cache'},cache:'no-store'});
   const verified=await verifyResponse.json().catch(()=>({}));
   if(!verifyResponse.ok||!verified.ok||!Array.isArray(verified.orders))throw Error(verified.error||'Saved, but could not verify the order. Refresh and check its status.');
