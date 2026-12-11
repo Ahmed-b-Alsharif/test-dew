@@ -154,31 +154,32 @@ function save(message, propagateError=false) {
 
 function orderFinancialBreakdown(o,money){
  const lines=Array.isArray(o.lines)?o.lines:[];
- const itemsTotal=Math.max(0,Number(o.itemsTotal)||lines.reduce((n,l)=>n+Number(l.total||0),0));
+ const itemsTotal=Math.max(0,Number(o.itemsTotal)||lines.reduce((n,l)=>n+Math.max(0,Number(l.total)||0),0));
  const hasHistoricalOriginal=Number.isFinite(Number(o.originalItemsTotal))||lines.some(l=>Number(l.originalUnit)>Number(l.unit));
  const originalItemsTotal=Math.max(itemsTotal,Number.isFinite(Number(o.originalItemsTotal))?Number(o.originalItemsTotal):lines.reduce((n,l)=>n+Math.max(Number(l.unit)||0,Number(l.originalUnit)||Number(l.unit)||0)*Math.max(0,Number(l.qty)||0),0));
- const saleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
- const discount=Math.max(0,Number(o.discount)||0),shippingDiscount=Math.max(0,Number(o.shippingDiscount)||0);
- const delivery=Math.max(0,Number(o.delivery)||0),deliveryBeforeDiscount=delivery+shippingDiscount;
+ const productSaleDiscount=Math.max(0,Number(o.productSaleDiscount)||Math.round((originalItemsTotal-itemsTotal)*100)/100);
+ const appliedDiscount=Math.max(0,Number(o.discount)||0);
+ const shippingDiscount=Math.max(0,Number(o.shippingDiscount)||0);
+ const delivery=Math.max(0,Number(o.delivery)||0);
+ const deliveryBeforeDiscount=delivery+shippingDiscount;
+ const totalSavings=productSaleDiscount+appliedDiscount+shippingDiscount;
  const method=String(o.discountInfo?.method||(o.promoCode?'code':'')).toLowerCase();
- const label=o.promoCode?(o.promoCode+(o.discountInfo?.title?' · '+o.discountInfo.title:'')):(o.discountInfo?.title||o.discountInfo?.name||(method==='automatic'?'Automatic discount':'Discount'));
- const discountLabel=method==='automatic'?'Automatic discount':method==='code'?'Promo code discount':'Applied discount';
- const totalSavings=saleDiscount+discount+shippingDiscount;
- const row=(title,value,saving=false)=>'<div style="display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #edf0eb;'+(saving?'color:#24734b;font-weight:650;':'')+'"><span>'+title+'</span><b style="text-align:right;white-space:nowrap">'+value+'</b></div>';
- let html='<div style="margin-top:18px;padding:16px;background:#f7f9f6;border:1px solid #e5ebe4;border-radius:12px"><h4 style="margin:0 0 8px;font-size:1rem">Order price breakdown</h4>';
- html+=row('Original product prices',money(originalItemsTotal));
- if(saleDiscount>0)html+=row('Product sale discount','−'+money(saleDiscount),true);
- html+=row('Subtotal after sale prices',money(itemsTotal));
- if(discount>0)html+=row(esc(discountLabel)+' · '+esc(label),'−'+money(discount),true);
- html+=row('Delivery before discount',money(deliveryBeforeDiscount));
- if(shippingDiscount>0)html+=row('Free-shipping discount','−'+money(shippingDiscount),true);
- html+=row('Delivery charged',money(delivery));
- html+=row('Total customer savings','−'+money(totalSavings),true);
- if(!hasHistoricalOriginal)html+='<p style="margin:8px 0 0;color:#7b817b;font-size:.78rem">Original product prices were not recorded for this older order.</p>';
- html+='<div style="display:flex;justify-content:space-between;gap:12px;padding-top:14px;margin-top:8px;border-top:2px solid #dce4dc;font-size:1.08rem;font-weight:800"><span>Final amount to collect</span><b>'+money(o.total)+'</b></div></div>';
+ const discountName=o.promoCode?String(o.promoCode):(o.discountInfo?.title||o.discountInfo?.name||'');
+ const discountType=method==='automatic'?'Automatic discount':method==='code'?'Promo code':'Applied discount';
+ const row=(label,value,kind='')=>'<div class="dew-admin-summary-row '+kind+'"><span>'+label+'</span><b>'+value+'</b></div>';
+ let html='<section class="dew-admin-checkout-summary" aria-label="Order price summary"><h4>Order summary</h4>';
+ html+=row('Subtotal',money(originalItemsTotal),'subtotal');
+ if(productSaleDiscount>0)html+=row('Product sale savings','−'+money(productSaleDiscount),'saving');
+ if(appliedDiscount>0)html+=row((discountName?esc(discountType)+' · '+esc(discountName):esc(discountType)),'−'+money(appliedDiscount),'saving');
+ if(shippingDiscount>0)html+=row('Free delivery discount','−'+money(shippingDiscount),'saving');
+ html+=row('Discounts & offers','−'+money(productSaleDiscount+appliedDiscount),'saving total-savings');
+ html+=row('Delivery',deliveryBeforeDiscount>delivery?'<del>'+money(deliveryBeforeDiscount)+'</del> '+(delivery>0?money(delivery):'<strong>Free</strong>'):delivery>0?money(delivery):'Free','delivery');
+ html+='<div class="dew-admin-summary-total"><span>Total</span><strong>'+money(o.total)+'</strong></div>';
+ if(totalSavings>0)html+='<p class="dew-admin-summary-you-save">You save '+money(totalSavings)+' on this order</p>';
+ if(!hasHistoricalOriginal)html+='<p class="dew-admin-summary-legacy">Original product prices were not recorded for this older order.</p>';
+ html+='</section>';
  return html;
 }
-
 function adminOrderDetailMarkup(o,money,mode='desktop'){
  const customer=o.customer||{},lines=Array.isArray(o.lines)?o.lines:[];
  const date=new Date(o.date||Date.now());
@@ -230,36 +231,31 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
   '</aside></div></div>';
 }
 
-function saveOrders(message){
+function saveOrders(message,targetOrder){
+ if(!targetOrder||!targetOrder.number) return Promise.reject(new Error('Could not identify the order to save. Refresh the Orders page and try again.'));
  const save=chain.catch(()=>{}).then(async()=>{
-  const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:ordersList})});
+  const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:[targetOrder]})});
   const result=await response.json().catch(()=>({}));
-  if(!response.ok||!result.ok)throw Error(result.error||'Could not update orders.');
-  if(Number.isFinite(Number(result.updatedCount))&&Number(result.updatedCount)!==ordersList.length)throw Error('The server did not update every order. Refresh the order list and try again.');
-  if(Array.isArray(result.orders)){
-   for(const local of ordersList){
-    const saved=result.orders.find(x=>String(x.number)===String(local.number));
-    if(!saved)throw Error('The server did not return the saved order '+String(local.number)+'.');
-    if(local.confirmationStatus!==undefined&&String(saved.confirmationStatus??'')!==String(local.confirmationStatus??''))throw Error('The confirmation status was not saved for '+String(local.number)+'.');
-   }
-  }
+  if(!response.ok||!result.ok)throw Error(result.error||'Could not update order.');
+  if(Number.isFinite(Number(result.updatedCount))&&Number(result.updatedCount)!==1)throw Error('The server did not update this order. Refresh and try again.');
+  const returned=Array.isArray(result.orders)?result.orders.find(x=>String(x.number)===String(targetOrder.number)):null;
+  if(!returned)throw Error('The server did not return the updated order.');
   const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken(),'Cache-Control':'no-cache'},cache:'no-store'});
   const verified=await verifyResponse.json().catch(()=>({}));
-  if(!verifyResponse.ok||!verified.ok||!Array.isArray(verified.orders))throw Error(verified.error||'Saved, but could not verify the order. Refresh and check its status.');
-  for(const local of ordersList){
-   const saved=verified.orders.find(x=>String(x.number)===String(local.number));
-   if(!saved)throw Error('The order could not be found after saving. Please refresh and check again.');
-   for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','note']){
-    if(local[key]!==undefined&&String(saved[key]??'')!==String(local[key]??''))throw Error('The '+key+' change was not persisted. Please try saving again.');
-   }
+  if(!verifyResponse.ok||!verified.ok||!Array.isArray(verified.orders))throw Error(verified.error||'Saved, but the order could not be verified. Refresh and check its status.');
+  const saved=verified.orders.find(x=>String(x.number)===String(targetOrder.number));
+  if(!saved)throw Error('The order could not be found after saving. Please refresh and check again.');
+  for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','note']){
+   if(targetOrder[key]!==undefined&&String(saved[key]??'')!==String(targetOrder[key]??''))throw Error('The '+key+' change was not persisted. Please try saving again.');
   }
-  ordersList=verified.orders;
-  return result;
+  Object.assign(targetOrder,saved);
+  const index=ordersList.findIndex(x=>String(x.number)===String(targetOrder.number));
+  if(index>=0)ordersList[index]=targetOrder;
+  return saved;
  });
  chain=save.catch(()=>{});
  return save;
 }
-
 async function refreshImageLibrary() {
   const files = await gh('GET', 'contents/images');
   imageLibrary = Array.isArray(files) ? files.filter(x => x.type === 'file' && /\.(webp|png|jpe?g|gif|avif)$/i.test(x.name || '')).map(x => ({ name: x.name, path: x.path, sha:x.sha, url:new URL(x.path,document.baseURI).href })) : [];
@@ -1264,8 +1260,8 @@ function renderDetail(i){
   $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span></div>'+adminOrderDetailMarkup(o,money,'native')+'</section>';
   $('#dewNativeBackOrders').onclick=renderList;$('#dewNativeCloseOrder').onclick=renderList;$('#dewNativePrintOrder').onclick=()=>printCustomerOrder(o);
   const waButton=document.createElement('button');waButton.type='button';waButton.className='dew-admin-order-secondary';waButton.textContent='WhatsApp';$('#dewNativePrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
-  $('#dewSaveNativeOrder').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveNativeOrder');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);toast('Order updated.');renderDetail(i);}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save changes';toast(e.message||'Could not save order.',true);}};
-  $('#saveNativeOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveNativeOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number);toast('Order note saved.');renderDetail(i);}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
+  $('#dewSaveNativeOrder').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveNativeOrder');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number,o);toast('Order updated.');renderDetail(i);}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save changes';toast(e.message||'Could not save order.',true);}};
+  $('#saveNativeOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveNativeOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number,o);toast('Order note saved.');renderDetail(i);}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
   $('#dewDeleteNativeOrder').onclick=()=>{if(!confirm('Delete this order record?'))return;fetch(ADMIN_API+'/api/orders/'+encodeURIComponent(o.number),{method:'DELETE',headers:{Authorization:'Bearer '+adminToken()}}).then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok||!v.ok)throw Error(v.error||'Could not delete order');ordersList.splice(i,1);toast('Order deleted.');renderList();}).catch(e=>toast(e.message,true));};
  }
  renderList();
