@@ -152,11 +152,48 @@ function save(message, propagateError=false) {
   return chain.catch(error => { if(propagateError) throw error; });
 }
 
+function orderFinancialBreakdown(o,money){
+ const lines=Array.isArray(o.lines)?o.lines:[];
+ const itemsTotal=Math.max(0,Number(o.itemsTotal)||lines.reduce((n,l)=>n+Number(l.total||0),0));
+ const hasHistoricalOriginal=Number.isFinite(Number(o.originalItemsTotal))||lines.some(l=>Number(l.originalUnit)>Number(l.unit));
+ const originalItemsTotal=Math.max(itemsTotal,Number.isFinite(Number(o.originalItemsTotal))?Number(o.originalItemsTotal):lines.reduce((n,l)=>n+Math.max(Number(l.unit)||0,Number(l.originalUnit)||Number(l.unit)||0)*Math.max(0,Number(l.qty)||0),0));
+ const saleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
+ const discount=Math.max(0,Number(o.discount)||0),shippingDiscount=Math.max(0,Number(o.shippingDiscount)||0);
+ const delivery=Math.max(0,Number(o.delivery)||0),deliveryBeforeDiscount=delivery+shippingDiscount;
+ const method=String(o.discountInfo?.method||(o.promoCode?'code':'')).toLowerCase();
+ const label=o.promoCode?(o.promoCode+(o.discountInfo?.title?' · '+o.discountInfo.title:'')):(o.discountInfo?.title||o.discountInfo?.name||(method==='automatic'?'Automatic discount':'Discount'));
+ const discountLabel=method==='automatic'?'Automatic discount':method==='code'?'Promo code discount':'Applied discount';
+ const totalSavings=saleDiscount+discount+shippingDiscount;
+ const row=(title,value,saving=false)=>'<div style="display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #edf0eb;'+(saving?'color:#24734b;font-weight:650;':'')+'"><span>'+title+'</span><b style="text-align:right;white-space:nowrap">'+value+'</b></div>';
+ let html='<div style="margin-top:18px;padding:16px;background:#f7f9f6;border:1px solid #e5ebe4;border-radius:12px"><h4 style="margin:0 0 8px;font-size:1rem">Order price breakdown</h4>';
+ html+=row('Original product prices',money(originalItemsTotal));
+ if(saleDiscount>0)html+=row('Product sale discount','−'+money(saleDiscount),true);
+ html+=row('Subtotal after sale prices',money(itemsTotal));
+ if(discount>0)html+=row(esc(discountLabel)+' · '+esc(label),'−'+money(discount),true);
+ html+=row('Delivery before discount',money(deliveryBeforeDiscount));
+ if(shippingDiscount>0)html+=row('Free-shipping discount','−'+money(shippingDiscount),true);
+ html+=row('Delivery charged',money(delivery));
+ html+=row('Total customer savings','−'+money(totalSavings),true);
+ if(!hasHistoricalOriginal)html+='<p style="margin:8px 0 0;color:#7b817b;font-size:.78rem">Original product prices were not recorded for this older order.</p>';
+ html+='<div style="display:flex;justify-content:space-between;gap:12px;padding-top:14px;margin-top:8px;border-top:2px solid #dce4dc;font-size:1.08rem;font-weight:800"><span>Final amount to collect</span><b>'+money(o.total)+'</b></div></div>';
+ return html;
+}
 function saveOrders(message){
- const save=chain.then(async()=>{
+ const save=chain.catch(()=>{}).then(async()=>{
   const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:ordersList})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok)throw Error(result.error||'Could not update orders.');
+  const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken(),'Cache-Control':'no-cache'},cache:'no-store'});
+  const verified=await verifyResponse.json().catch(()=>({}));
+  if(!verifyResponse.ok||!verified.ok||!Array.isArray(verified.orders))throw Error(verified.error||'Saved, but could not verify the order. Refresh and check its status.');
+  for(const local of ordersList){
+   const saved=verified.orders.find(x=>String(x.number)===String(local.number));
+   if(!saved)throw Error('The order could not be found after saving. Please refresh and check again.');
+   for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','note']){
+    if(local[key]!==undefined&&String(saved[key]??'')!==String(local[key]??''))throw Error('The '+key+' change was not persisted. Please try saving again.');
+   }
+  }
+  ordersList=verified.orders;
   return result;
  });
  chain=save.catch(()=>{});
@@ -1163,11 +1200,11 @@ function renderList(){
 }
 function renderDetail(i){
   const o=ordersList[i];if(!o)return;const c=o.customer||{},lines=Array.isArray(o.lines)?o.lines:[];
-  const items=lines.length?lines.map(l=>'<div class="dew-native-order-item"><div class="dew-native-order-product-thumb">'+esc((l.name||'P').trim()[0]||'P')+'</div><div class="dew-native-order-item-info"><b>'+esc(l.name||'Product')+'</b><small>Qty '+Number(l.qty||0)+' · '+money(l.unit)+' each</small></div><strong>'+money(l.total)+'</strong></div>').join(''):'<p class="note">No item details available.</p>';
+  const items=lines.length?lines.map(l=>'<div class="dew-native-order-item"><div class="dew-native-order-product-thumb">'+esc((l.name||'P').trim()[0]||'P')+'</div><div class="dew-native-order-item-info"><b>'+esc(l.name||'Product')+'</b><small>Qty '+Number(l.qty||0)+' · '+money(l.unit)+' each'+(Number(l.originalUnit)>Number(l.unit)?' · Was '+money(l.originalUnit):'')+'</small></div><strong>'+money(l.total)+'</strong></div>').join(''):'<p class="note">No item details available.</p>';
   $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span><button type="button" id="dewNativePrintOrder">Print / Save PDF</button><button id="dewNativeCloseOrder">×</button></div>'+
    '<header class="dew-native-detail-heading"><div><span class="admin-eyebrow">ORDER</span><h2>'+esc(o.number||'Order')+'</h2><p>'+dateText(o.date)+' · '+timeText(o.date)+'</p></div><div class="dew-native-detail-status">'+badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')+badge(fulfillment(o),fulfilled(o)?'fulfilled':fulfillment(o)==='Cancelled'?'cancelled':'pending')+'</div></header>'+
    '<section class="dew-native-detail-card"><div class="dew-native-detail-card-head"><h3>Items</h3><span>'+lines.reduce((n,l)=>n+Number(l.qty||0),0)+' items</span></div>'+items+
-   '<div class="dew-native-detail-totals"><div><span>Subtotal</span><b>'+money(o.itemsTotal)+'</b></div><div><span>Shipping</span><b>'+money(o.delivery)+'</b></div>'+(Number(o.discount||0)+Number(o.shippingDiscount||0)>0?'<div><span>Discount '+esc(o.promoCode||'')+'</span><b>−'+money(Number(o.discount||0)+Number(o.shippingDiscount||0))+'</b></div>':'')+'<div class="grand"><span>Total</span><b>'+money(o.total)+'</b></div></div></section>'+
+   ''+orderFinancialBreakdown(o,money)+'</section>'+
    '<section class="dew-native-detail-card"><h3>Customer</h3><b>'+esc(customerName(o))+'</b><p>'+esc(c.phone||'No phone number')+'</p><p>'+esc(c.address||'No address supplied')+'</p>'+(c.whatsapp?'<p>WhatsApp: '+esc(c.whatsapp)+'</p>':'')+'</section>'+
    (c.note?'<section class="dew-native-detail-card"><h3>Customer note</h3><p>'+esc(c.note)+'</p></section>':'')+
    '<section class="dew-native-detail-card"><h3>Confirmation status</h3><label class="dew-native-order-field">Confirmation<select id="dewOrderConfirmation"><option '+((o.confirmationStatus||'Not confirmed')==='Not confirmed'?'selected':'')+'>Not confirmed</option><option '+(o.confirmationStatus==='Confirmed'?'selected':'')+'>Confirmed</option></select></label></section>'+
@@ -1285,12 +1322,12 @@ function orders() {
     const c=o.customer||{};
     const lines=Array.isArray(o.lines)?o.lines:[];
     const itemsHtml=lines.length?lines.map(l=>`
-      <div class="dew-order-line"><div class="dew-order-product-thumb">${esc((l.name||'P').trim()[0]||'P')}</div><div class="dew-order-line-info"><b>${esc(l.name||'Product')}</b><small>Qty ${Number(l.qty||0)} · ${money(l.unit)} each</small></div><b>${money(l.total)}</b></div>`).join(''):'<p class="note">No item details available.</p>';
+      <div class="dew-order-line"><div class="dew-order-product-thumb">${esc((l.name||'P').trim()[0]||'P')}</div><div class="dew-order-line-info"><b>${esc(l.name||'Product')}</b><small>Qty ${Number(l.qty||0)} · ${money(l.unit)} each${Number(l.originalUnit)>Number(l.unit)?' · Was '+money(l.originalUnit):''}</small></div><b>${money(l.total)}</b></div>`).join(''):'<p class="note">No item details available.</p>';
     modal(`
       <div class="dew-order-detail">
         <div class="dew-order-detail-head"><div><p class="dew-orders-eyebrow">ORDER DETAILS</p><h2>${esc(o.number)}</h2><p class="note">${dateText(o.date)} at ${timeText(o.date)}</p></div><div><button class="btn" id="dewPrintOrder">Print / Save PDF</button> <button class="btn ghost" id="mCloseBtn">Close</button></div></div>
         <div class="dew-order-detail-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}${badge(fulfillment(o),isFulfilled(o)?'fulfilled':fulfillment(o)==='Cancelled'?'cancelled':'pending')}</div>
-        <section class="dew-order-detail-section"><h3>Items</h3>${itemsHtml}<div class="dew-order-totals"><div><span>Subtotal</span><b>${money(o.itemsTotal)}</b></div><div><span>Shipping</span><b>${money(o.delivery)}</b></div>${Number(o.discount||0)+Number(o.shippingDiscount||0)>0?'<div><span>Discount '+esc(o.promoCode||'')+'</span><b>−'+money(Number(o.discount||0)+Number(o.shippingDiscount||0))+'</b></div>':''}<div class="grand"><span>Total</span><b>${money(o.total)}</b></div></div></section>
+        <section class="dew-order-detail-section"><h3>Items</h3>${itemsHtml}${orderFinancialBreakdown(o,money)}</section>
         <section class="dew-order-detail-section"><h3>Customer</h3><b>${esc(customerName(o))}</b><p>${esc(c.phone||'—')} ${c.whatsapp?' · WhatsApp '+esc(c.whatsapp):''}</p><p>${esc(c.address||'No address supplied')}</p><p>${o.area==='alex'?'Alexandria':'Cairo & Giza'}</p></section>${c.note?`<section class="dew-order-detail-section"><h3>Customer note</h3><p>${esc(c.note)}</p></section>`:''}
         <section class="dew-order-detail-section"><h3>Confirmation status</h3><label class="dew-order-field">Confirmation<select id="dewOrderConfirmation"><option ${ (o.confirmationStatus||'Not confirmed')==='Not confirmed'?'selected':'' }>Not confirmed</option><option ${ o.confirmationStatus==='Confirmed'?'selected':'' }>Confirmed</option></select></label></section>
         <section class="dew-order-detail-section"><h3>Payment & fulfilment</h3><label class="dew-order-field">Payment status<select id="dewOrderPayment"><option ${payment(o)==='Unpaid (COD)'?'selected':''}>Unpaid (COD)</option><option ${payment(o)==='Awaiting InstaPay payment'?'selected':''}>Awaiting InstaPay payment</option><option ${payment(o)==='Paid'?'selected':''}>Paid</option></select></label><label class="dew-order-field">Fulfilment status<select id="dewOrderFulfillment"><option ${fulfillment(o)==='Pending'?'selected':''}>Pending</option><option ${fulfillment(o)==='Processing'?'selected':''}>Processing</option><option ${fulfillment(o)==='Shipped'?'selected':''}>Shipped</option><option ${fulfillment(o)==='Delivered'?'selected':''}>Delivered</option><option ${fulfillment(o)==='Cancelled'?'selected':''}>Cancelled</option></select></label><label class="dew-order-field">Tracking number<input id="dewOrderTracking" value="${esc(o.trackingNumber||'')}" placeholder="Add tracking number"></label><button class="btn" id="dewSaveOrderStatus">Save order updates</button></section>

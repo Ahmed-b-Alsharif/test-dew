@@ -425,9 +425,11 @@ async function createOrder(request, env) {
     const salePrice=variant?Number(variant.salePrice||0):Number(p.salePrice||0);
     const unit=salePrice>0&&salePrice<basePrice?salePrice:basePrice;
     const variantLabel=variant?" · "+Object.values(variant.options||{}).join(" / "):"";
-    lines.push({id:p.id,variantId:variant?.id||null,options:variant?.options||{},name:p.name+variantLabel,qty,unit,total:unit*qty});
+    lines.push({id:p.id,variantId:variant?.id||null,options:variant?.options||{},name:p.name+variantLabel,qty,unit,originalUnit:basePrice,total:unit*qty});
   }
   const itemsTotal=lines.reduce((n,l)=>n+l.total,0);
+  const originalItemsTotal=lines.reduce((n,l)=>n+(Number(l.originalUnit??l.unit)||0)*l.qty,0);
+  const productSaleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
   const minimumOrder=Math.max(250,Number(settings.minOrder)||0);
   if (itemsTotal < minimumOrder) return json({ok:false,error:"Minimum order is " + money(minimumOrder) + "."},400);
   let delivery=Math.max(0,Number(selectedArea.fee)||0);
@@ -454,7 +456,7 @@ async function createOrder(request, env) {
       shippingDiscount=result.shipping;
       delivery=Math.max(0,delivery-shippingDiscount);
       promoCode=promo.method==="automatic"?"":promo.code;
-      discountInfo={id:promo.id||"",title:result.title,kind:result.kind,method:promo.method||"code",discountedLines:result.discountedLines||[]};
+      discountInfo={id:promo.id||"",title:result.title,kind:result.kind,method:promo.method||"code",amount:result.amount,shipping:result.shipping,discountedLines:result.discountedLines||[]};
     }
   }
   const total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
@@ -466,7 +468,7 @@ async function createOrder(request, env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
   const order={
     number:"__DEW_ORDER_NUMBER__",date:now.toISOString(),status:"Pending",paymentMethod,paymentStatus:paymentMethod==="instapay"?"Awaiting InstaPay payment":"Unpaid (COD)",fulfillmentStatus:"Pending",trackingNumber:"",
-    lines,itemsTotal,delivery,discount,shippingDiscount,promoCode,discountInfo,total,area:selectedArea.name,areaId:selectedArea.id,
+    lines,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount,promoCode,discountInfo,total,area:selectedArea.name,areaId:selectedArea.id,
     customer:{first,last,phone,address,note}
   };
   const statements=[];
@@ -614,7 +616,8 @@ export default {
           const result=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
           if (!result) continue;
           const previous=JSON.parse(result.order_json);
-          const updated={...previous,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
+          const confirmationStatus=["Confirmed","Not confirmed"].includes(o.confirmationStatus)?o.confirmationStatus:(previous.confirmationStatus||"Not confirmed");
+          const updated={...previous,confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
             const quantities=new Map();
