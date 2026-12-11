@@ -612,12 +612,17 @@ export default {
         if (!await authorized(request,env)) return json({ok:false,error:"Unauthorized"},401);
         const body=await request.json(), orders=Array.isArray(body.orders)?body.orders:[];
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_restocks (order_number TEXT PRIMARY KEY, stage TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+        const updatedOrders=[];
         for (const o of orders) {
           if (!o.number) continue;
           const result=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
-          if (!result) continue;
+          if (!result) return json({ok:false,error:"Order "+String(o.number)+" was not found. Refresh the order list and try again."},404);
           const previous=JSON.parse(result.order_json);
-          const confirmationStatus=["Confirmed","Not confirmed"].includes(o.confirmationStatus)?o.confirmationStatus:(previous.confirmationStatus||"Not confirmed");
+          const requestedConfirmation=typeof o.confirmationStatus==="string"?o.confirmationStatus.trim():"";
+          if (requestedConfirmation && !["Confirmed","Not confirmed"].includes(requestedConfirmation)) {
+            return json({ok:false,error:"Invalid confirmation status for order "+String(o.number)+"."},400);
+          }
+          const confirmationStatus=requestedConfirmation||previous.confirmationStatus||"Not confirmed";
           const updated={...previous,confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
@@ -643,8 +648,13 @@ export default {
           }else{
             await env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number).run();
           }
+          const saved=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
+          if(!saved) return json({ok:false,error:"Order "+String(o.number)+" could not be verified after saving."},500);
+          const savedOrder=JSON.parse(saved.order_json);
+          if(savedOrder.confirmationStatus!==confirmationStatus) return json({ok:false,error:"Confirmation status for order "+String(o.number)+" was not saved. Please retry."},500);
+          updatedOrders.push(savedOrder);
         }
-        return json({ok:true});
+        return json({ok:true,updatedCount:updatedOrders.length,orders:updatedOrders});
       }
       if (path.startsWith("/api/orders/") && request.method==="DELETE") {
         if (!await authorized(request,env)) return json({ok:false,error:"Unauthorized"},401);
