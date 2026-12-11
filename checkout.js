@@ -171,9 +171,38 @@ function render() {
   const discHtml = t.chosen && !productDiscount && !t.validationRequired && t.discount>0 ? `<div class="sum-line" style="color:var(--green)"><span>Discount (${esc(t.discountLabel)})</span><b>-${egp(t.discount)}</b></div>` : '';
   const discountNotice = t.validationRequired ? '<p class="note">Discount eligibility and usage limits will be verified when you place the order. The discount shown is an estimate.</p>' : '';
 
+  const displayRows=[];
+  const groupedQty=t.ls.map(()=>0);
+  const moneyRow=(name,qty,originalTotal,net,subLabel='')=>{
+    const saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0;
+    return `<div class="checkout-product-line"><div class="checkout-product-info"><div class="checkout-product-name">${esc(name)} <span class="checkout-product-qty">× ${qty}</span></div>${subLabel?`<div class="checkout-product-unit">${esc(subLabel)}</div>`:''}${hasPriceCut?`<div class="checkout-item-discount">You save ${egp(saving)}</div>`:''}</div><div class="checkout-product-amount">${hasPriceCut?`<del>${egp(originalTotal)}</del>`:''}<strong class="${hasPriceCut?'is-discounted':''}">${egp(net)}</strong></div></div>`;
+  };
+  if(t.offerGroups?.length&&t.chosen?.discountKind==='buy_x_get_y'){
+    const offer=t.chosen,buyQty=Math.max(1,Number(offer.buyQuantity||1)),getQty=Math.max(1,Number(offer.getQuantity||1));
+    const offerLabel=`Buy ${buyQty} Get ${getQty}${offer.getValue==='free'?' Free':' Offer'}`;
+    for(const group of t.offerGroups){
+      const counts=new Map();let original=0,net=0;
+      for(const unit of group.units){
+        const line=t.ls[unit.lineIndex];if(!line)continue;
+        groupedQty[unit.lineIndex]++;
+        counts.set(line.name,(counts.get(line.name)||0)+1);
+        original+=Number(line.originalUnit||line.unit);
+        net+=Math.max(0,Number(line.unit||0)-Number(unit.discount||0));
+      }
+      const name=[...counts].map(([product,qty])=>product+(qty>1?' × '+qty:'')).join(' + ');
+      const totalQty=group.units.length;
+      displayRows.push(moneyRow(name,totalQty,original,net,`${offerLabel} · ${totalQty} products`));
+    }
+  }
+  t.ls.forEach((line,index)=>{
+    const remaining=Math.max(0,line.qty-(groupedQty[index]||0));
+    if(!remaining)return;
+    const original=Number(line.originalUnit||line.unit)*remaining;
+    const net=Number(line.unit||0)*remaining;
+    displayRows.push(moneyRow(line.name,remaining,original,net,remaining>1?'Additional products':''));
+  });
   $('#sumBody').innerHTML =
-    '<div class="checkout-summary-products">' +
-    t.ls.map((l,index) => {const lineSaving=Math.min(l.total,Number(t.lineDiscounts[index]||0)),net=Math.max(0,l.total-lineSaving),originalTotal=l.originalUnit*l.qty,saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0,finalUnit=l.qty?net/l.qty:l.unit;return `<div class="checkout-product-line"><div class="checkout-product-info"><div class="checkout-product-name">${esc(l.name)} <span class="checkout-product-qty">× ${l.qty}</span></div><div class="checkout-product-unit">${hasPriceCut?`<del>${egp(l.originalUnit)} each</del><strong>${egp(finalUnit)} each</strong>`:`${egp(l.unit)} each`}</div>${hasPriceCut?`<div class="checkout-item-discount">You save ${egp(saving)}${lineSaving>0&&t.discountLabel?' · '+esc(t.discountLabel):''}</div>`:''}</div><div class="checkout-product-amount">${hasPriceCut?`<del>${egp(originalTotal)}</del>`:''}<strong class="${hasPriceCut?'is-discounted':''}">${egp(net)}</strong></div></div>`;}).join('') +
+    '<div class="checkout-summary-products">' + displayRows.join('') +
     '</div><div class="checkout-summary-breakdown">' +
     `<div class="sum-line"><span>Items subtotal</span><b>${egp(t.items)}</b></div>
      <div class="sum-line"><span>Delivery</span><b>${area ? (t.delivery>0?egp(t.delivery):'Free') : 'Choose area'}</b></div>
