@@ -431,7 +431,6 @@ async function createOrder(request, env) {
   const originalItemsTotal=lines.reduce((n,l)=>n+(Number(l.originalUnit??l.unit)||0)*l.qty,0);
   const productSaleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
   const minimumOrder=Math.max(250,Number(settings.minOrder)||0);
-  if (itemsTotal < minimumOrder) return json({ok:false,error:"Minimum order is " + money(minimumOrder) + "."},400);
   let delivery=Math.max(0,Number(selectedArea.fee)||0);
   const code=clean(body.promoCode).toUpperCase();
   const customerPhone=phone.replace(/\D/g,"");
@@ -459,6 +458,8 @@ async function createOrder(request, env) {
       discountInfo={id:promo.id||"",title:result.title,kind:result.kind,method:promo.method||"code",amount:result.amount,shipping:result.shipping,discountedLines:result.discountedLines||[]};
     }
   }
+  const itemsAfterDiscount=Math.max(0,Math.round((itemsTotal-discount)*100)/100);
+  if(itemsAfterDiscount<minimumOrder)return json({ok:false,error:"Minimum order is "+money(minimumOrder)+" after discounts (delivery excluded). Your products total is "+money(itemsAfterDiscount)+"."},400);
   const total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
   const now=new Date();
   // Stock deduction, order numbering and order creation are one atomic D1 batch.

@@ -135,11 +135,15 @@ function totals(){
   let delivery=deliveryBeforeDiscount,lineDiscounts={};
   const chosen=appliedDiscount||automaticDiscount();let discount=0,discountShipping=0,discountLabel='',validationRequired=false;
   if(chosen){
-    if(discountNeedsServerValidation(chosen))validationRequired=true;
-    else {const result=previewDiscount(chosen,ls,items,delivery);if(result.ok){discount=result.amount;discountShipping=result.shipping;delivery=Math.max(0,delivery-discountShipping);discountLabel=result.label;lineDiscounts=result.lineDiscounts||{};}}
+    validationRequired=discountNeedsServerValidation(chosen);
+    // Preview server-validated discounts for the minimum-order estimate.
+    // The Worker still performs the authoritative eligibility and total checks.
+    const result=previewDiscount(chosen,ls,items,delivery);
+    if(result.ok){discount=result.amount;discountShipping=result.shipping;delivery=Math.max(0,delivery-discountShipping);discountLabel=result.label;lineDiscounts=result.lineDiscounts||{};}
   }
   const total=Math.max(0,Math.round((items+delivery-discount)*100)/100),originalOrderTotal=originalItems+deliveryBeforeDiscount,totalSavings=Math.max(0,Math.round((originalOrderTotal-total)*100)/100);
-  return {ls,items,originalItems,deliveryBeforeDiscount,delivery,discount,discountShipping,total,originalOrderTotal,totalSavings,discountLabel,chosen,validationRequired,lineDiscounts};
+  const itemsAfterDiscount=Math.max(0,Math.round((items-discount)*100)/100);
+  return {ls,items,itemsAfterDiscount,originalItems,deliveryBeforeDiscount,delivery,discount,discountShipping,total,originalOrderTotal,totalSavings,discountLabel,chosen,validationRequired,lineDiscounts};
 }
 function render() {
   const t = totals();
@@ -150,7 +154,7 @@ function render() {
 
   const productDiscount = t.chosen && (t.chosen.discountKind==='amount_off_products'||t.chosen.discountKind==='buy_x_get_y');
   const discHtml = t.chosen && !productDiscount && !t.validationRequired && t.discount>0 ? `<div class="sum-line" style="color:var(--green)"><span>Discount (${esc(t.discountLabel)})</span><b>-${egp(t.discount)}</b></div>` : '';
-  const discountNotice = t.validationRequired ? '<p class="note">Discount eligibility and usage limits will be checked when you place the order. This total does not include the discount yet.</p>' : '';
+  const discountNotice = t.validationRequired ? '<p class="note">Discount eligibility and usage limits will be verified when you place the order. The discount shown is an estimate.</p>' : '';
 
   $('#sumBody').innerHTML = t.ls.map((l,index) => {const lineSaving=Math.min(l.total,Number(t.lineDiscounts[index]||0)),net=Math.max(0,l.total-lineSaving),originalTotal=l.originalUnit*l.qty,saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0,finalUnit=l.qty?net/l.qty:l.unit;return `<div class="sum-line checkout-product-line"><span>${esc(l.name)} &times; ${l.qty}<br><span class="note">${hasPriceCut?`<del style="color:#8a918b">${egp(l.originalUnit)} each</del> <strong style="color:#c62828">${egp(finalUnit)} each</strong>`:`${egp(l.unit)} each`}</span>${hasPriceCut?`<br><span class="checkout-item-discount" style="display:inline-block;margin-top:4px;color:#c62828;font-size:.78rem;font-weight:700;line-height:1.35">You save ${egp(saving)}${lineSaving>0&&t.discountLabel?' · '+esc(t.discountLabel):''}</span>`:''}</span><b>${hasPriceCut?`<span class="checkout-item-old-price" style="color:#8a918b;text-decoration:line-through;font-size:.82rem;font-weight:400">${egp(originalTotal)}</span><br>`:''}<span style="${hasPriceCut?'color:#c62828;font-weight:800':''}">${egp(net)}</span></b></div>`;}).join('') +
     `<div class="sum-line"><span>Items</span><b>${egp(t.items)}</b></div>
@@ -165,7 +169,7 @@ function render() {
        <button type="button" class="btn small" id="applyPromo">${appliedDiscount ? 'Remove' : 'Apply'}</button>
      </div>
      <div id="promoErr" class="note" style="margin-bottom:8px"></div>` +
-    (t.items < minimumOrder() ? `<div class="warn">Minimum order is ${egp(minimumOrder())} for items.</div>` : '');
+    (t.itemsAfterDiscount < minimumOrder() ? `<div class="warn">Minimum order is ${egp(minimumOrder())} after discounts (delivery excluded). Add ${egp(minimumOrder()-t.itemsAfterDiscount)} more.</div>` : '');
 
   $('#applyPromo').onclick = () => {
     const codeInput = $('#promoInput').value.trim().toUpperCase();
@@ -192,7 +196,7 @@ function render() {
     $('#promoErr').style.color = 'var(--green)';
   };
 
-  $('#submit').disabled = t.items < minimumOrder();
+  $('#submit').disabled = t.itemsAfterDiscount < minimumOrder();
 }
 
 const ref = () => { const d = new Date(); return 'DEW-' + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000); };
@@ -216,7 +220,7 @@ $('#form').onsubmit = async e => {
   if (!/^01[0125]\d{8}$/.test(normalizedPhone)) { $('#err').textContent = 'Enter a valid Egyptian mobile number, for example 01012345678.'; $('#phone').focus(); return; }
   if (street.length < 3 || city.length < 2) { $('#err').textContent = 'Please enter your city or area and street address.'; return; }
   if (!t.ls.length) { $('#err').textContent = 'Your cart is empty.'; return; }
-  if (t.items < minimumOrder()) { $('#err').textContent = `Minimum order is ${egp(minimumOrder())}.`; return; }
+  if (t.itemsAfterDiscount < minimumOrder()) { $('#err').textContent = `Your product total after discounts must be at least ${egp(minimumOrder())} (delivery excluded). Add ${egp(minimumOrder()-t.itemsAfterDiscount)} more.`; return; }
   const api=(S.settings.ordersApiUrl||'').trim().replace(/\/$/,'');
   if (!api) { $('#err').textContent = 'Online ordering is being set up. Please contact Dew Skincare to place your order.'; return; }
   const button=$('#submit'), oldLabel=button.textContent;
