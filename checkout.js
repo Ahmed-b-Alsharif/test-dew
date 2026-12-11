@@ -95,7 +95,7 @@ function previewDiscount(d,ls,items,delivery){
   if(!d||!discountIsLive(d))return {ok:false,error:'This discount is not active.'};
   if(Number(d.minSpend||0)>items)return {ok:false,error:'Minimum spend is '+egp(d.minSpend)+'.'};
   if(Number(d.minQuantity||0)>ls.reduce((n,l)=>n+l.qty,0))return {ok:false,error:'Add more items to use this discount.'};
-  let amount=0,shipping=0,label=d.title||d.code||'Discount',lineDiscounts={};
+  let amount=0,shipping=0,label=d.title||d.code||'Discount',lineDiscounts={},offerGroups=[];
   if(d.discountKind==='free_shipping'||d.type==='free_shipping'){
     if(Number(d.shippingLimit||0)>0&&delivery>Number(d.shippingLimit))return {ok:false,error:'This discount does not apply to this shipping rate.'};
     shipping=delivery;
@@ -118,6 +118,21 @@ function previewDiscount(d,ls,items,delivery){
     let remaining=maxUses>0?Math.min(targetRewards,maxUses):targetRewards,rewardCount=0;
     for(const item of rewards){if(remaining<=0)break;amount+=d.getValue==='free'?item.unit:d.getValue==='percentage'?item.unit*Math.min(100,Number(d.getAmount||0))/100:Math.min(item.unit,Number(d.getAmount||0));remaining--;lineDiscounts[item.lineIndex]=(lineDiscounts[item.lineIndex]||0)+(d.getValue==='free'?item.unit:d.getValue==='percentage'?item.unit*Math.min(100,Number(d.getAmount||0))/100:Math.min(item.unit,Number(d.getAmount||0)));rewardCount++;}
     if(!rewardCount)return {ok:false,error:'Add an eligible reward product to your cart.'};
+    // Keep a presentation-only record of the exact units grouped by the offer.
+    // The discount calculation above remains the source of truth.
+    if(buyMode==='quantity'&&rewardCount>=getQty){
+      const buySlots=[];
+      for(const item of buys){const take=consumed.get(item.index)||0;for(let n=0;n<take;n++)buySlots.push({lineIndex:item.index});}
+      const rewardSlots=rewards.slice(0,rewardCount).map(item=>({lineIndex:item.lineIndex,discount:d.getValue==='free'?item.unit:d.getValue==='percentage'?item.unit*Math.min(100,Number(d.getAmount||0))/100:Math.min(item.unit,Number(d.getAmount||0))}));
+      const completeGroups=Math.min(Math.floor(buySlots.length/requiredQty),Math.floor(rewardSlots.length/getQty));
+      let buyCursor=0,rewardCursor=0;
+      for(let groupIndex=0;groupIndex<completeGroups;groupIndex++){
+        const units=[];
+        for(let n=0;n<requiredQty;n++)units.push(buySlots[buyCursor++]);
+        for(let n=0;n<getQty;n++)units.push(rewardSlots[rewardCursor++]);
+        offerGroups.push({units});
+      }
+    }
   }else{
     const eligible=d.discountKind==='amount_off_products'?ls.filter(l=>discountProductMatch(d,l)):ls;
     const base=eligible.reduce((n,l)=>n+l.total,0);
@@ -126,24 +141,24 @@ function previewDiscount(d,ls,items,delivery){
     amount=kind==='fixed'?Math.min(base,value):Math.round(base*Math.min(100,value)/100);
     if(base>0){for(const line of eligible){const index=ls.indexOf(line);lineDiscounts[index]=amount*(line.total/base);}}
   }
-  return {ok:true,amount:Math.min(items,Math.round(amount*100)/100),shipping:Math.min(delivery,shipping),label,kind:d.discountKind||d.type,lineDiscounts};
+  return {ok:true,amount:Math.min(items,Math.round(amount*100)/100),shipping:Math.min(delivery,shipping),label,kind:d.discountKind||d.type,lineDiscounts,offerGroups};
 }
 function automaticDiscount(){return (S.discounts||[]).find(d=>d.active!==false&&d.method==='automatic'&&!d.code&&discountIsLive(d))||null;}
 function totals(){
   const ls=lines(),items=ls.reduce((a,l)=>a+l.total,0),originalItems=ls.reduce((a,l)=>a+(Number(l.originalUnit||l.unit)*l.qty),0),selectedArea=deliveryAreas.find(x=>x.id===area);
   const deliveryBeforeDiscount=selectedArea?Number(selectedArea.fee)||0:0;
-  let delivery=deliveryBeforeDiscount,lineDiscounts={};
+  let delivery=deliveryBeforeDiscount,lineDiscounts={},offerGroups=[];
   const chosen=appliedDiscount||automaticDiscount();let discount=0,discountShipping=0,discountLabel='',validationRequired=false;
   if(chosen){
     validationRequired=discountNeedsServerValidation(chosen);
     // Preview server-validated discounts for the minimum-order estimate.
     // The Worker still performs the authoritative eligibility and total checks.
     const result=previewDiscount(chosen,ls,items,delivery);
-    if(result.ok){discount=result.amount;discountShipping=result.shipping;delivery=Math.max(0,delivery-discountShipping);discountLabel=result.label;lineDiscounts=result.lineDiscounts||{};}
+    if(result.ok){discount=result.amount;discountShipping=result.shipping;delivery=Math.max(0,delivery-discountShipping);discountLabel=result.label;lineDiscounts=result.lineDiscounts||{};offerGroups=result.offerGroups||[];}
   }
   const total=Math.max(0,Math.round((items+delivery-discount)*100)/100),originalOrderTotal=originalItems+deliveryBeforeDiscount,totalSavings=Math.max(0,Math.round((originalOrderTotal-total)*100)/100);
   const itemsAfterDiscount=Math.max(0,Math.round((items-discount)*100)/100);
-  return {ls,items,itemsAfterDiscount,originalItems,deliveryBeforeDiscount,delivery,discount,discountShipping,total,originalOrderTotal,totalSavings,discountLabel,chosen,validationRequired,lineDiscounts};
+  return {ls,items,itemsAfterDiscount,originalItems,deliveryBeforeDiscount,delivery,discount,discountShipping,total,originalOrderTotal,totalSavings,discountLabel,chosen,validationRequired,lineDiscounts,offerGroups};
 }
 function render() {
   const t = totals();
@@ -156,9 +171,38 @@ function render() {
   const discHtml = t.chosen && !productDiscount && !t.validationRequired && t.discount>0 ? `<div class="sum-line" style="color:var(--green)"><span>Discount (${esc(t.discountLabel)})</span><b>-${egp(t.discount)}</b></div>` : '';
   const discountNotice = t.validationRequired ? '<p class="note">Discount eligibility and usage limits will be verified when you place the order. The discount shown is an estimate.</p>' : '';
 
+  const displayRows=[];
+  const groupedQty=t.ls.map(()=>0);
+  const moneyRow=(name,qty,originalTotal,net,subLabel='')=>{
+    const saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0;
+    return `<div class="checkout-product-line"><div class="checkout-product-info"><div class="checkout-product-name">${esc(name)} ${qty?`<span class="checkout-product-qty">× ${qty}</span>`:'' }</div>${subLabel?`<div class="checkout-product-unit">${esc(subLabel)}</div>`:''}${hasPriceCut?`<div class="checkout-item-discount">You save ${egp(saving)}</div>`:''}</div><div class="checkout-product-amount">${hasPriceCut?`<del>${egp(originalTotal)}</del>`:''}<strong class="${hasPriceCut?'is-discounted':''}">${egp(net)}</strong></div></div>`;
+  };
+  if(t.offerGroups?.length&&t.chosen?.discountKind==='buy_x_get_y'){
+    const offer=t.chosen,buyQty=Math.max(1,Number(offer.buyQuantity||1)),getQty=Math.max(1,Number(offer.getQuantity||1));
+    const offerLabel=`Buy ${buyQty} Get ${getQty}${offer.getValue==='free'?' Free':' Offer'}`;
+    for(const group of t.offerGroups){
+      const counts=new Map();let original=0,net=0;
+      for(const unit of group.units){
+        const line=t.ls[unit.lineIndex];if(!line)continue;
+        groupedQty[unit.lineIndex]++;
+        counts.set(line.name,(counts.get(line.name)||0)+1);
+        original+=Number(line.originalUnit||line.unit);
+        net+=Math.max(0,Number(line.unit||0)-Number(unit.discount||0));
+      }
+      const entries=[...counts],totalQty=group.units.length;
+      const name=entries.length===1?entries[0][0]:entries.map(([product,qty])=>product+' × '+qty).join(' + ');
+      displayRows.push(moneyRow(name,entries.length===1?totalQty:0,original,net,`${offerLabel} · ${totalQty} products`));
+    }
+  }
+  t.ls.forEach((line,index)=>{
+    const remaining=Math.max(0,line.qty-(groupedQty[index]||0));
+    if(!remaining)return;
+    const original=Number(line.originalUnit||line.unit)*remaining;
+    const net=Number(line.unit||0)*remaining;
+    displayRows.push(moneyRow(line.name,remaining,original,net));
+  });
   $('#sumBody').innerHTML =
-    '<div class="checkout-summary-products">' +
-    t.ls.map((l,index) => {const lineSaving=Math.min(l.total,Number(t.lineDiscounts[index]||0)),net=Math.max(0,l.total-lineSaving),originalTotal=l.originalUnit*l.qty,saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0,finalUnit=l.qty?net/l.qty:l.unit;return `<div class="checkout-product-line"><div class="checkout-product-info"><div class="checkout-product-name">${esc(l.name)} <span class="checkout-product-qty">× ${l.qty}</span></div><div class="checkout-product-unit">${hasPriceCut?`<del>${egp(l.originalUnit)} each</del><strong>${egp(finalUnit)} each</strong>`:`${egp(l.unit)} each`}</div>${hasPriceCut?`<div class="checkout-item-discount">You save ${egp(saving)}${lineSaving>0&&t.discountLabel?' · '+esc(t.discountLabel):''}</div>`:''}</div><div class="checkout-product-amount">${hasPriceCut?`<del>${egp(originalTotal)}</del>`:''}<strong class="${hasPriceCut?'is-discounted':''}">${egp(net)}</strong></div></div>`;}).join('') +
+    '<div class="checkout-summary-products">' + displayRows.join('') +
     '</div><div class="checkout-summary-breakdown">' +
     `<div class="sum-line"><span>Items subtotal</span><b>${egp(t.items)}</b></div>
      <div class="sum-line"><span>Delivery</span><b>${area ? (t.delivery>0?egp(t.delivery):'Free') : 'Choose area'}</b></div>
