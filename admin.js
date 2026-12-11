@@ -178,6 +178,58 @@ function orderFinancialBreakdown(o,money){
  html+='<div style="display:flex;justify-content:space-between;gap:12px;padding-top:14px;margin-top:8px;border-top:2px solid #dce4dc;font-size:1.08rem;font-weight:800"><span>Final amount to collect</span><b>'+money(o.total)+'</b></div></div>';
  return html;
 }
+
+function adminOrderDetailMarkup(o,money,mode='desktop'){
+ const customer=o.customer||{},lines=Array.isArray(o.lines)?o.lines:[];
+ const date=new Date(o.date||Date.now());
+ const dateLabel=isNaN(date.getTime())?'—':date.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+ const timeLabel=isNaN(date.getTime())?'':date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ const paymentStatus=o.paymentStatus||'Unpaid (COD)';
+ const fulfillmentStatus=o.fulfillmentStatus||'Pending';
+ const confirmationStatus=o.confirmationStatus||'Not confirmed';
+ const method=String(o.paymentMethod||'cod').toLowerCase();
+ const methodLabel=method==='instapay'?'InstaPay':'Cash on delivery';
+ const area=o.area||o.areaName||o.areaId||'Not specified';
+ const badge=(label,kind)=>'<span class="dew-admin-status-badge '+kind+'">'+esc(label)+'</span>';
+ const itemRows=lines.length?lines.map(line=>{
+   const qty=Math.max(0,Number(line.qty)||0),unit=Math.max(0,Number(line.unit)||0),original=Math.max(unit,Number(line.originalUnit??line.unit)||unit);
+   const lineTotal=Number.isFinite(Number(line.total))?Number(line.total):unit*qty;
+   const saving=Math.max(0,(original-unit)*qty);
+   const product=(D?.products||[]).find(p=>String(p.id)===String(line.id));
+   const variant=product?.variants?.find(v=>String(v.id)===String(line.variantId));
+   const image=variant?.image||product?.images?.[0]||'';
+   const imageUrl=image?(String(image).startsWith('http')?String(image):'/'+String(image).replace(/^\\/+/,'')):'';
+   const thumb=imageUrl?'<img src="'+esc(imageUrl)+'" alt="" loading="lazy">':'<span>'+esc((line.name||'P').trim()[0]||'P')+'</span>';
+   const options=line.options&&Object.keys(line.options).length?Object.entries(line.options).map(([k,v])=>esc(k)+': '+esc(v)).join(' · '):'';
+   const sku=variant?.sku||'';
+   return '<div class="dew-admin-order-item"><div class="dew-admin-order-thumb">'+thumb+'</div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||product?.name||'Product')+'</b>'+(options?'<small>'+options+'</small>':'')+(sku?'<small>SKU: '+esc(sku)+'</small>':'')+'<small>Qty '+qty+' · '+money(unit)+' each'+(original>unit?' · Was '+money(original)+' each':'')+'</small>'+(saving>0?'<small class="dew-admin-item-saving">Item savings: −'+money(saving)+'</small>':'')+'</div><div class="dew-admin-order-item-total"><b>'+money(lineTotal)+'</b><small>Line total</small></div></div>';
+ }).join(''):'<p class="note">No item details were saved for this order.</p>';
+ const customerPhone=customer.phone||'';
+ const whatsapp=customer.whatsapp||'';
+ const address=customer.address||'No delivery address supplied';
+ const customerNote=customer.note||'';
+ const printId=mode==='native'?'dewNativePrintOrder':'dewPrintOrder';
+ const closeId=mode==='native'?'dewNativeCloseOrder':'mCloseBtn';
+ const saveStatusId=mode==='native'?'dewSaveNativeOrder':'dewSaveOrderStatus';
+ const saveNoteId=mode==='native'?'saveNativeOrderNote':'saveOrderNote';
+ const deleteId=mode==='native'?'dewDeleteNativeOrder':'dewDeleteOrder';
+ const saveStatusLabel=mode==='native'?'Save changes':'Save order updates';
+ return '<div class="dew-admin-order-detail">'+
+  '<header class="dew-admin-order-header"><div class="dew-admin-order-heading"><span class="admin-eyebrow">ORDER DETAILS</span><h2>'+esc(o.number||'Order')+'</h2><p>Placed '+dateLabel+(timeLabel?' at '+timeLabel:'')+'</p></div><div class="dew-admin-order-actions"><button type="button" class="btn" id="'+printId+'">Print / Save PDF</button><button type="button" class="btn ghost" id="'+closeId+'">'+(mode==='native'?'Back to orders':'Close')+'</button></div></header>'+
+  '<div class="dew-admin-order-statuses">'+badge(confirmationStatus,confirmationStatus==='Confirmed'?'confirmed':'unconfirmed')+badge(paymentStatus,paymentStatus==='Paid'?'paid':'pending')+badge(fulfillmentStatus,fulfillmentStatus==='Delivered'?'fulfilled':fulfillmentStatus==='Cancelled'?'cancelled':'pending')+'</div>'+
+  '<div class="dew-admin-order-layout"><main class="dew-admin-order-main">'+
+   '<section class="dew-admin-order-card"><div class="dew-admin-order-card-head"><h3>Items ordered</h3><span>'+lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0)+' total items</span></div><div class="dew-admin-order-items">'+itemRows+'</div>'+orderFinancialBreakdown(o,money)+'</section>'+
+   (customerNote?'<section class="dew-admin-order-card"><h3>Customer note</h3><p class="dew-admin-order-note">'+esc(customerNote)+'</p></section>':'')+
+   '<section class="dew-admin-order-card"><h3>Internal notes</h3><p class="dew-admin-order-muted">Private notes for your team. Customers cannot see these.</p><textarea id="orderNote" rows="4" placeholder="Add a note about this order...">'+esc(o.note||'')+'</textarea><button type="button" class="dew-admin-order-secondary" id="'+saveNoteId+'">Save note</button></section>'+
+  '</main><aside class="dew-admin-order-sidebar">'+
+   '<section class="dew-admin-order-card"><h3>Customer</h3><b class="dew-admin-customer-name">'+esc([customer.first,customer.last].filter(Boolean).join(' ')||'Guest customer')+'</b><div class="dew-admin-detail-pair"><span>Phone</span><b>'+(customerPhone?'<a href="tel:'+esc(customerPhone)+'">'+esc(customerPhone)+'</a>':'—')+'</b></div>'+(whatsapp&&whatsapp!==customerPhone?'<div class="dew-admin-detail-pair"><span>WhatsApp</span><b>'+esc(whatsapp)+'</b></div>':'')+'<div class="dew-admin-detail-pair"><span>Customer type</span><b>Website order</b></div></section>'+
+   '<section class="dew-admin-order-card"><h3>Delivery</h3><div class="dew-admin-detail-pair"><span>Area</span><b>'+esc(area)+'</b></div><p class="dew-admin-address">'+esc(address)+'</p></section>'+
+   '<section class="dew-admin-order-card"><h3>Payment</h3><div class="dew-admin-detail-pair"><span>Method</span><b>'+esc(methodLabel)+'</b></div><label class="dew-admin-order-field">Payment status<select id="dewOrderPayment"><option '+(paymentStatus==='Unpaid (COD)'?'selected':'')+'>Unpaid (COD)</option><option '+(paymentStatus==='Awaiting InstaPay payment'?'selected':'')+'>Awaiting InstaPay payment</option><option '+(paymentStatus==='Paid'?'selected':'')+'>Paid</option></select></label></section>'+
+   '<section class="dew-admin-order-card"><h3>Fulfilment</h3><label class="dew-admin-order-field">Order status<select id="dewOrderFulfillment">'+['Pending','Processing','Shipped','Delivered','Cancelled'].map(x=>'<option '+(fulfillmentStatus===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label class="dew-admin-order-field">Tracking number<input id="dewOrderTracking" value="'+esc(o.trackingNumber||'')+'" placeholder="Add tracking number"></label><label class="dew-admin-order-field">Confirmation<select id="dewOrderConfirmation"><option '+(confirmationStatus==='Not confirmed'?'selected':'')+'>Not confirmed</option><option '+(confirmationStatus==='Confirmed'?'selected':'')+'>Confirmed</option></select></label><button type="button" class="dew-admin-order-primary" id="'+saveStatusId+'">'+saveStatusLabel+'</button></section>'+
+   '<button type="button" class="dew-admin-order-delete" id="'+deleteId+'">Delete order</button>'+
+  '</aside></div></div>';
+}
+
 function saveOrders(message){
  const save=chain.catch(()=>{}).then(async()=>{
   const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:ordersList})});
@@ -1199,18 +1251,11 @@ function renderList(){
   };
 }
 function renderDetail(i){
-  const o=ordersList[i];if(!o)return;const c=o.customer||{},lines=Array.isArray(o.lines)?o.lines:[];
-  const items=lines.length?lines.map(l=>'<div class="dew-native-order-item"><div class="dew-native-order-product-thumb">'+esc((l.name||'P').trim()[0]||'P')+'</div><div class="dew-native-order-item-info"><b>'+esc(l.name||'Product')+'</b><small>Qty '+Number(l.qty||0)+' · '+money(l.unit)+' each'+(Number(l.originalUnit)>Number(l.unit)?' · Was '+money(l.originalUnit):'')+'</small></div><strong>'+money(l.total)+'</strong></div>').join(''):'<p class="note">No item details available.</p>';
-  $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span><button type="button" id="dewNativePrintOrder">Print / Save PDF</button><button id="dewNativeCloseOrder">×</button></div>'+
-   '<header class="dew-native-detail-heading"><div><span class="admin-eyebrow">ORDER</span><h2>'+esc(o.number||'Order')+'</h2><p>'+dateText(o.date)+' · '+timeText(o.date)+'</p></div><div class="dew-native-detail-status">'+badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')+badge(fulfillment(o),fulfilled(o)?'fulfilled':fulfillment(o)==='Cancelled'?'cancelled':'pending')+'</div></header>'+
-   '<section class="dew-native-detail-card"><div class="dew-native-detail-card-head"><h3>Items</h3><span>'+lines.reduce((n,l)=>n+Number(l.qty||0),0)+' items</span></div>'+items+
-   ''+orderFinancialBreakdown(o,money)+'</section>'+
-   '<section class="dew-native-detail-card"><h3>Customer</h3><b>'+esc(customerName(o))+'</b><p>'+esc(c.phone||'No phone number')+'</p><p>'+esc(c.address||'No address supplied')+'</p>'+(c.whatsapp?'<p>WhatsApp: '+esc(c.whatsapp)+'</p>':'')+'</section>'+
-   (c.note?'<section class="dew-native-detail-card"><h3>Customer note</h3><p>'+esc(c.note)+'</p></section>':'')+
-   '<section class="dew-native-detail-card"><h3>Confirmation status</h3><label class="dew-native-order-field">Confirmation<select id="dewOrderConfirmation"><option '+((o.confirmationStatus||'Not confirmed')==='Not confirmed'?'selected':'')+'>Not confirmed</option><option '+(o.confirmationStatus==='Confirmed'?'selected':'')+'>Confirmed</option></select></label></section>'+
-   '<section class="dew-native-detail-card"><h3>Payment & fulfilment</h3><label class="dew-native-order-field">Payment status<select id="dewOrderPayment"><option '+(payment(o)==='Unpaid (COD)'?'selected':'')+'>Unpaid (COD)</option><option '+(payment(o)==='Awaiting InstaPay payment'?'selected':'')+'>Awaiting InstaPay payment</option><option '+(payment(o)==='Paid'?'selected':'')+'>Paid</option></select></label><label class="dew-native-order-field">Fulfilment status<select id="dewOrderFulfillment"><option '+(fulfillment(o)==='Pending'?'selected':'')+'>Pending</option><option '+(fulfillment(o)==='Processing'?'selected':'')+'>Processing</option><option '+(fulfillment(o)==='Shipped'?'selected':'')+'>Shipped</option><option '+(fulfillment(o)==='Delivered'?'selected':'')+'>Delivered</option><option '+(fulfillment(o)==='Cancelled'?'selected':'')+'>Cancelled</option></select></label><label class="dew-native-order-field">Tracking number<input id="dewOrderTracking" value="'+esc(o.trackingNumber||'')+'" placeholder="Add tracking number"></label><button class="dew-native-order-primary" id="dewSaveNativeOrder">Save changes</button></section>'+
-   '<section class="dew-native-detail-card"><h3>Order notes</h3><p class="note">Private note for your team. Customers cannot see it.</p><textarea id="orderNote" rows="3" placeholder="Add a note about this order...">'+esc(o.note||'')+'</textarea><button class="dew-native-order-secondary" id="saveNativeOrderNote">Save note</button></section><button class="dew-native-order-delete" id="dewDeleteNativeOrder">Delete order</button></section>';
-  $('#dewNativeBackOrders').onclick=renderList;$('#dewNativeCloseOrder').onclick=renderList;$('#dewNativePrintOrder').onclick=()=>printCustomerOrder(o);const waButton=document.createElement('button');waButton.type='button';waButton.textContent='WhatsApp';$('#dewNativePrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
+  const o=ordersList[i];if(!o)return;
+  const money=value=>egp(Number(value||0));
+  $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span><button type="button" id="dewNativePrintOrder">Print</button><button id="dewNativeCloseOrder">×</button></div>'+adminOrderDetailMarkup(o,money,'native')+'</section>';
+  $('#dewNativeBackOrders').onclick=renderList;$('#dewNativeCloseOrder').onclick=renderList;$('#dewNativePrintOrder').onclick=()=>printCustomerOrder(o);
+  const waButton=document.createElement('button');waButton.type='button';waButton.className='dew-admin-order-secondary';waButton.textContent='WhatsApp';$('#dewNativePrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
   $('#dewSaveNativeOrder').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveNativeOrder');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);toast('Order updated.');renderDetail(i);}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save changes';toast(e.message||'Could not save order.',true);}};
   $('#saveNativeOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveNativeOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number);toast('Order note saved.');renderDetail(i);}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
   $('#dewDeleteNativeOrder').onclick=()=>{if(!confirm('Delete this order record?'))return;fetch(ADMIN_API+'/api/orders/'+encodeURIComponent(o.number),{method:'DELETE',headers:{Authorization:'Bearer '+adminToken()}}).then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok||!v.ok)throw Error(v.error||'Could not delete order');ordersList.splice(i,1);toast('Order deleted.');renderList();}).catch(e=>toast(e.message,true));};
@@ -1318,33 +1363,15 @@ function orders() {
   });
 
   function openOrder(idx){
-    const o=ordersList[idx]; if(!o) return;
-    const c=o.customer||{};
-    const lines=Array.isArray(o.lines)?o.lines:[];
-    const itemsHtml=lines.length?lines.map(l=>`
-      <div class="dew-order-line"><div class="dew-order-product-thumb">${esc((l.name||'P').trim()[0]||'P')}</div><div class="dew-order-line-info"><b>${esc(l.name||'Product')}</b><small>Qty ${Number(l.qty||0)} · ${money(l.unit)} each${Number(l.originalUnit)>Number(l.unit)?' · Was '+money(l.originalUnit):''}</small></div><b>${money(l.total)}</b></div>`).join(''):'<p class="note">No item details available.</p>';
-    modal(`
-      <div class="dew-order-detail">
-        <div class="dew-order-detail-head"><div><p class="dew-orders-eyebrow">ORDER DETAILS</p><h2>${esc(o.number)}</h2><p class="note">${dateText(o.date)} at ${timeText(o.date)}</p></div><div><button class="btn" id="dewPrintOrder">Print / Save PDF</button> <button class="btn ghost" id="mCloseBtn">Close</button></div></div>
-        <div class="dew-order-detail-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}${badge(fulfillment(o),isFulfilled(o)?'fulfilled':fulfillment(o)==='Cancelled'?'cancelled':'pending')}</div>
-        <section class="dew-order-detail-section"><h3>Items</h3>${itemsHtml}${orderFinancialBreakdown(o,money)}</section>
-        <section class="dew-order-detail-section"><h3>Customer</h3><b>${esc(customerName(o))}</b><p>${esc(c.phone||'—')} ${c.whatsapp?' · WhatsApp '+esc(c.whatsapp):''}</p><p>${esc(c.address||'No address supplied')}</p><p>${o.area==='alex'?'Alexandria':'Cairo & Giza'}</p></section>${c.note?`<section class="dew-order-detail-section"><h3>Customer note</h3><p>${esc(c.note)}</p></section>`:''}
-        <section class="dew-order-detail-section"><h3>Confirmation status</h3><label class="dew-order-field">Confirmation<select id="dewOrderConfirmation"><option ${ (o.confirmationStatus||'Not confirmed')==='Not confirmed'?'selected':'' }>Not confirmed</option><option ${ o.confirmationStatus==='Confirmed'?'selected':'' }>Confirmed</option></select></label></section>
-        <section class="dew-order-detail-section"><h3>Payment & fulfilment</h3><label class="dew-order-field">Payment status<select id="dewOrderPayment"><option ${payment(o)==='Unpaid (COD)'?'selected':''}>Unpaid (COD)</option><option ${payment(o)==='Awaiting InstaPay payment'?'selected':''}>Awaiting InstaPay payment</option><option ${payment(o)==='Paid'?'selected':''}>Paid</option></select></label><label class="dew-order-field">Fulfilment status<select id="dewOrderFulfillment"><option ${fulfillment(o)==='Pending'?'selected':''}>Pending</option><option ${fulfillment(o)==='Processing'?'selected':''}>Processing</option><option ${fulfillment(o)==='Shipped'?'selected':''}>Shipped</option><option ${fulfillment(o)==='Delivered'?'selected':''}>Delivered</option><option ${fulfillment(o)==='Cancelled'?'selected':''}>Cancelled</option></select></label><label class="dew-order-field">Tracking number<input id="dewOrderTracking" value="${esc(o.trackingNumber||'')}" placeholder="Add tracking number"></label><button class="btn" id="dewSaveOrderStatus">Save order updates</button></section>
-        <section class="dew-order-detail-section"><h3>Order notes</h3><p class="note">Private notes for your team. Customers cannot see these.</p><textarea id="orderNote" rows="3" placeholder="Add a note about this order...">${esc(o.note||'')}</textarea><button class="btn ghost" id="saveOrderNote">Save note</button></section>
-        <button class="btn ghost dew-order-delete" id="dewDeleteOrder">Delete order</button>
-      </div>`);
+    const o=ordersList[idx];if(!o)return;
+    modal(adminOrderDetailMarkup(o,money,'desktop'));
     $('#dewPrintOrder').onclick=()=>printCustomerOrder(o);
     const waButton=document.createElement('button');waButton.type='button';waButton.className='btn';waButton.textContent='WhatsApp confirmation';$('#dewPrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
     $('#saveOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number);closeModal();toast('Order note saved.');}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
     $('#dewSaveOrderStatus').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveOrderStatus');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number);closeModal();orders();toast('Order updated.');}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save order updates';toast(e.message||'Could not save order.',true);}};
     $('#mCloseBtn').onclick=closeModal;
-    $('#dewDeleteOrder').onclick=()=>{
-      if(!confirm('Delete this order record?')) return;
-      fetch(ADMIN_API+'/api/orders/'+encodeURIComponent(o.number),{method:'DELETE',headers:{Authorization:'Bearer '+adminToken()}})
-       .then(async response=>{const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not delete order');ordersList.splice(idx,1);closeModal();orders();toast('Order deleted.');})
-       .catch(err=>toast(err.message,true));
-    };
+    $('#dewDeleteOrder').onclick=()=>{if(!confirm('Delete this order record?'))return;fetch(ADMIN_API+'/api/orders/'+encodeURIComponent(o.number),{method:'DELETE',headers:{Authorization:'Bearer '+adminToken()}}).then(async response=>{const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not delete order');ordersList.splice(idx,1);closeModal();orders();toast('Order deleted.');}).catch(err=>toast(err.message,true));};
+  }
   }
 }
 
