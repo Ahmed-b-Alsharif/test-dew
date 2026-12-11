@@ -156,20 +156,23 @@ function render() {
   const discHtml = t.chosen && !productDiscount && !t.validationRequired && t.discount>0 ? `<div class="sum-line" style="color:var(--green)"><span>Discount (${esc(t.discountLabel)})</span><b>-${egp(t.discount)}</b></div>` : '';
   const discountNotice = t.validationRequired ? '<p class="note">Discount eligibility and usage limits will be verified when you place the order. The discount shown is an estimate.</p>' : '';
 
-  $('#sumBody').innerHTML = t.ls.map((l,index) => {const lineSaving=Math.min(l.total,Number(t.lineDiscounts[index]||0)),net=Math.max(0,l.total-lineSaving),originalTotal=l.originalUnit*l.qty,saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0,finalUnit=l.qty?net/l.qty:l.unit;return `<div class="sum-line checkout-product-line"><span>${esc(l.name)} &times; ${l.qty}<br><span class="note">${hasPriceCut?`<del style="color:#8a918b">${egp(l.originalUnit)} each</del> <strong style="color:#c62828">${egp(finalUnit)} each</strong>`:`${egp(l.unit)} each`}</span>${hasPriceCut?`<br><span class="checkout-item-discount" style="display:inline-block;margin-top:4px;color:#c62828;font-size:.78rem;font-weight:700;line-height:1.35">You save ${egp(saving)}${lineSaving>0&&t.discountLabel?' · '+esc(t.discountLabel):''}</span>`:''}</span><b>${hasPriceCut?`<span class="checkout-item-old-price" style="color:#8a918b;text-decoration:line-through;font-size:.82rem;font-weight:400">${egp(originalTotal)}</span><br>`:''}<span style="${hasPriceCut?'color:#c62828;font-weight:800':''}">${egp(net)}</span></b></div>`;}).join('') +
-    `<div class="sum-line"><span>Items</span><b>${egp(t.items)}</b></div>
-     <div class="sum-line"><span>Delivery</span><b>${area ? (t.delivery>0?egp(t.delivery):'Free') : 'Choose area'}</b></div>
-     ${discHtml}
-     ${discountNotice}
-     <div class="sum-line" style="border-top:1px solid #e4e7e1;padding-top:10px;margin-top:8px"><span>Price before discounts</span><b>${egp(t.originalOrderTotal)}</b></div>
-     <div class="sum-line" style="color:#c62828;font-weight:700"><span>You saved</span><b>-${egp(t.totalSavings)}</b></div>
-     <div class="sum-line total"><span>Total</span><span>${egp(t.total)}</span></div>` +
-    `<div style="margin:14px 0 8px;display:flex;gap:8px">
-       <input id="promoInput" placeholder="Promo code" style="flex:1;padding:8px 12px;border:1.5px solid #cfd3cc;border-radius:999px;font-size:.9rem" value="${appliedDiscount ? esc(appliedDiscount.code) : ''}">
-       <button type="button" class="btn small" id="applyPromo">${appliedDiscount ? 'Remove' : 'Apply'}</button>
+  $('#sumBody').innerHTML =
+    '<div class="checkout-summary-products">' +
+    t.ls.map((l,index) => {const lineSaving=Math.min(l.total,Number(t.lineDiscounts[index]||0)),net=Math.max(0,l.total-lineSaving),originalTotal=l.originalUnit*l.qty,saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0,finalUnit=l.qty?net/l.qty:l.unit;return \`<div class="checkout-product-line"><div class="checkout-product-info"><div class="checkout-product-name">\${esc(l.name)} <span class="checkout-product-qty">× \${l.qty}</span></div><div class="checkout-product-unit">\${hasPriceCut?\`<del>\${egp(l.originalUnit)} each</del><strong>\${egp(finalUnit)} each</strong>\`:\`\${egp(l.unit)} each\`}</div>\${hasPriceCut?\`<div class="checkout-item-discount">You save \${egp(saving)}\${lineSaving>0&&t.discountLabel?' · '+esc(t.discountLabel):''}</div>\`:''}</div><div class="checkout-product-amount">\${hasPriceCut?\`<del>\${egp(originalTotal)}</del>\`:''}<strong class="\${hasPriceCut?'is-discounted':''}">\${egp(net)}</strong></div></div>\`;}).join('') +
+    '</div><div class="checkout-summary-breakdown">' +
+    \`<div class="sum-line"><span>Items subtotal</span><b>\${egp(t.items)}</b></div>
+     <div class="sum-line"><span>Delivery</span><b>\${area ? (t.delivery>0?egp(t.delivery):'Free') : 'Choose area'}</b></div>
+     \${discHtml}
+     \${discountNotice}
+     <div class="sum-line original"><span>Price before discounts</span><b>\${egp(t.originalOrderTotal)}</b></div>
+     <div class="sum-line saved"><span>You saved</span><b>−\${egp(t.totalSavings)}</b></div>
+     <div class="sum-line total"><span>Total</span><strong>\${egp(t.total)}</strong></div></div>\` +
+    \`<div class="checkout-promo">
+       <input id="promoInput" placeholder="Promo code" aria-label="Promo code" value="\${appliedDiscount ? esc(appliedDiscount.code) : ''}">
+       <button type="button" class="btn small" id="applyPromo">\${appliedDiscount ? 'Remove' : 'Apply'}</button>
      </div>
-     <div id="promoErr" class="note" style="margin-bottom:8px"></div>` +
-    (t.itemsAfterDiscount < minimumOrder() ? `<div class="warn">Minimum order is ${egp(minimumOrder())} after discounts (delivery excluded). Add ${egp(minimumOrder()-t.itemsAfterDiscount)} more.</div>` : '');
+     <div id="promoErr" class="note checkout-promo-error" style="margin-bottom:8px"></div>\` +
+    (t.itemsAfterDiscount < minimumOrder() ? \`<div class="warn">Minimum order is \${egp(minimumOrder())} after discounts (delivery excluded). Add \${egp(minimumOrder()-t.itemsAfterDiscount)} more.</div>\` : '');
 
   $('#applyPromo').onclick = () => {
     const codeInput = $('#promoInput').value.trim().toUpperCase();
