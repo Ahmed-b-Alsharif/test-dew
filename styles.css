@@ -4793,3 +4793,5 @@ body:has(.collections-page-header) .logo{filter:none!important}
 .dew-admin-summary-you-save{margin:10px 0 0;color:#267448;font-size:12px;font-weight:700}
 .dew-admin-summary-legacy{margin:8px 0 0;color:#7b817b;font-size:11px;line-height:1.45}
 @media(max-width:699px){.dew-admin-checkout-summary{padding:14px}.dew-admin-summary-total strong{font-size:20px}}
+
+.dew-admin-order-item-total>del{font-size:10px;color:#929b95;font-weight:400;}
