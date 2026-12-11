@@ -175,9 +175,13 @@ function render() {
 
   const displayRows=[];
   const groupedQty=t.ls.map(()=>0);
-  const moneyRow=(name,qty,originalTotal,net,subLabel='')=>{
+  const unitPriceLabel=(original,price)=>{
+    const before=Number(original||price||0),after=Number(price||0);
+    return before>after?`<del>${egp(before)} each</del> <strong class="is-discounted">${egp(after)} each</strong>`:`<strong>${egp(after)} each</strong>`;
+  };
+  const moneyRow=(name,qty,originalTotal,net,subLabel='',unitDetails='')=>{
     const saving=Math.max(0,originalTotal-net),hasPriceCut=saving>0;
-    return `<div class="checkout-product-line"><div class="checkout-product-info"><div class="checkout-product-name">${esc(name)} ${qty?`<span class="checkout-product-qty">× ${qty}</span>`:'' }</div>${subLabel?`<div class="checkout-product-unit">${esc(subLabel)}</div>`:''}${hasPriceCut?`<div class="checkout-item-discount">You save ${egp(saving)}</div>`:''}</div><div class="checkout-product-amount">${hasPriceCut?`<del>${egp(originalTotal)}</del>`:''}<strong class="${hasPriceCut?'is-discounted':''}">${egp(net)}</strong></div></div>`;
+    return `<div class="checkout-product-line"><div class="checkout-product-info"><div class="checkout-product-name">${esc(name)} ${qty?`<span class="checkout-product-qty">× ${qty}</span>`:'' }</div>${unitDetails?`<div class="checkout-product-unit">${unitDetails}</div>`:''}${subLabel?`<div class="checkout-product-unit">${esc(subLabel)}</div>`:''}${hasPriceCut?`<div class="checkout-item-discount">You save ${egp(saving)}</div>`:''}</div><div class="checkout-product-amount">${hasPriceCut?`<del>${egp(originalTotal)}</del>`:''}<strong class="${hasPriceCut?'is-discounted':''}">${egp(net)}</strong></div></div>`;
   };
   if(t.offerGroups?.length&&t.chosen?.discountKind==='buy_x_get_y'){
     const offer=t.chosen,buyQty=Math.max(1,Number(offer.buyQuantity||1)),getQty=Math.max(1,Number(offer.getQuantity||1));
@@ -187,13 +191,15 @@ function render() {
       for(const unit of group.units){
         const line=t.ls[unit.lineIndex];if(!line)continue;
         groupedQty[unit.lineIndex]++;
-        counts.set(line.name,(counts.get(line.name)||0)+1);
+        const entry=counts.get(line.name)||{qty:0,originalUnit:Number(line.originalUnit||line.unit),unit:Number(line.unit||0)};
+        entry.qty++;counts.set(line.name,entry);
         original+=Number(line.originalUnit||line.unit);
         net+=Math.max(0,Number(line.unit||0)-Number(unit.discount||0));
       }
       const entries=[...counts],totalQty=group.units.length;
-      const name=entries.length===1?entries[0][0]:entries.map(([product,qty])=>product+' × '+qty).join(' + ');
-      displayRows.push(moneyRow(name,entries.length===1?totalQty:0,original,net,`${offerLabel} · ${totalQty} products`));
+      const name=entries.length===1?entries[0][0]:entries.map(([product,data])=>product+' × '+data.qty).join(' + ');
+      const unitDetails=entries.map(([product,data])=>entries.length===1?unitPriceLabel(data.originalUnit,data.unit):`<span>${esc(product)}: ${unitPriceLabel(data.originalUnit,data.unit)}</span>`).join(entries.length===1?'':' · ');
+      displayRows.push(moneyRow(name,entries.length===1?totalQty:0,original,net,`${offerLabel} · ${totalQty} products`,unitDetails));
     }
   }
   t.ls.forEach((line,index)=>{
@@ -201,7 +207,7 @@ function render() {
     if(!remaining)return;
     const original=Number(line.originalUnit||line.unit)*remaining;
     const net=Number(line.unit||0)*remaining;
-    displayRows.push(moneyRow(line.name,remaining,original,net));
+    displayRows.push(moneyRow(line.name,remaining,original,net,'',unitPriceLabel(line.originalUnit||line.unit,line.unit)));
   });
   $('#sumBody').innerHTML =
     '<div class="checkout-summary-products">' + displayRows.join('') +
