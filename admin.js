@@ -239,20 +239,17 @@ function saveOrders(message,targetOrder){
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok)throw Error(result.error||'Could not update order.');
   if(result.updatedCount!==undefined&&Number(result.updatedCount)!==1)throw Error('The server did not update this order. Refresh and try again.');
-  // The PUT response may acknowledge the update without including an orders array.
-  // Always verify persistence from the authoritative, freshly fetched order list.
-  const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken(),'Cache-Control':'no-cache','Pragma':'no-cache'},cache:'no-store'});
-  const verified=await verifyResponse.json().catch(()=>({}));
-  if(!verifyResponse.ok||!verified.ok||!Array.isArray(verified.orders))throw Error(verified.error||'The save was accepted, but the order could not be verified. Refresh and check its status.');
-  const saved=verified.orders.find(x=>String(x.number)===orderNumber);
-  if(!saved)throw Error('The order was not found in the refreshed order list. Please refresh and check again.');
+  // The Worker returns the saved order in the successful PUT response.
+  // Use that authoritative record directly instead of making a second GET request.
+  const saved=Array.isArray(result.orders)?result.orders.find(x=>String(x.number)===orderNumber):null;
+  if(!saved)throw Error('The server saved the request but did not return the updated order. Please refresh the order list and check its status.');
   for(const [key,value] of Object.entries(expected)){
    if(String(saved[key]??'')!==String(value??''))throw Error('The '+key+' change was not persisted. The server returned '+String(saved[key]??'blank')+'. Please try again.');
   }
   Object.assign(targetOrder,saved);
   const index=ordersList.findIndex(x=>String(x.number)===orderNumber);
   if(index>=0)ordersList[index]=targetOrder;
-  return saved;
+  return targetOrder;
  });
  chain=save.catch(()=>{});
  return save;
