@@ -1217,8 +1217,15 @@ function renderList(){
   const fulfillmentBadge = o => {
     const f = fulfillment(o);
     const cls = fulfilled(o)?'fulfilled':f==='Cancelled'?'cancelled':'pending';
-    return '<span class="dew-shopify-badge '+cls+'">'+esc(f==='Pending'?'Unfulfilled':f)+'</span>';
+    return '<span class="dew-shopify-badge '+cls+'">Order: '+esc(f==='Pending'?'Unfulfilled':f)+'</span>';
   };
+  const confirmationBadge = o => {
+    const raw=o.confirmationStatus||'Not Yet';
+    const status=raw==='Not confirmed'?'Not Yet':raw==='Cancelled'?'Canceled':raw;
+    const cls=status==='Confirmed'?'confirmed':status==='Canceled'?'cancelled':'unconfirmed';
+    return '<span class="dew-shopify-badge '+cls+'">Confirmation: '+esc(status)+'</span>';
+  };
+  const orderIsCancelled = o => fulfillment(o)==='Cancelled' || ['Canceled','Cancelled'].includes(o.confirmationStatus);
 
   $('#view').innerHTML =
     '<section class="dew-native-orders dew-shopify-orders">'+
@@ -1244,7 +1251,7 @@ function renderList(){
           const c=o.customer||{};
           const qty=Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0;
           const location=[c.city,c.area,c.governorate].filter(Boolean).join(', ');
-          return '<div class="dew-shopify-order" data-native-open="'+i+'">'+
+          return '<div class="dew-shopify-order'+(orderIsCancelled(o)?' is-cancelled':'')+'" data-native-open="'+i+'">'+
             '<div class="dew-shopify-order-main">'+
               '<input class="dew-shopify-select" type="checkbox" disabled aria-label="Order selection">'+
               '<div class="dew-shopify-order-content">'+
@@ -1252,7 +1259,7 @@ function renderList(){
                   '<span class="dew-shopify-order-date">'+dateText(o.date)+' · '+timeText(o.date)+'</span>'+
                   '<b class="dew-shopify-order-number">'+esc(o.number||'Order')+'</b>'+
                 '</div><b class="dew-shopify-order-total">'+money(o.total)+'</b></div>'+
-                '<div class="dew-shopify-badges">'+paymentBadge(o)+fulfillmentBadge(o)+'</div>'+
+                '<div class="dew-shopify-badges">'+paymentBadge(o)+fulfillmentBadge(o)+confirmationBadge(o)+'</div>'+
                 '<div class="dew-shopify-customer">'+esc(customerName(o))+' <span>· '+qty+' '+(qty===1?'item':'items')+'</span></div>'+
                 (location?'<div class="dew-shopify-location">⌖ '+esc(location)+'</div>':'')+
               '</div>'+
@@ -1308,6 +1315,11 @@ function orders() {
   const payment = o => o.paymentStatus || 'Unpaid (COD)';
   const isFulfilled = o => ['Shipped','Delivered'].includes(fulfillment(o));
   const badge = (value, kind) => '<span class="dew-order-badge '+kind+'">'+esc(value)+'</span>';
+  const confirmationStatus = o => {
+    const raw=o.confirmationStatus||'Not Yet';
+    return raw==='Not confirmed'?'Not Yet':raw==='Cancelled'?'Canceled':raw;
+  };
+  const orderIsCancelled = o => fulfillment(o)==='Cancelled' || confirmationStatus(o)==='Canceled';
 
   $('#view').innerHTML = `
     <section class="dew-orders-page">
@@ -1345,24 +1357,26 @@ function orders() {
       if(activeFilter==='COD') return o.paymentMethod!=='instapay';
       return true;
     });
-    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Total</span><span>Items</span><span>Delivery method</span><span>Tags</span></div>';
+    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Total</span><span>Items</span><span>Delivery method</span><span>Order status / Confirmation</span></div>';
     if(!filtered.length){
       list.innerHTML=tableHead+'<div class="dew-orders-empty"><b>No matching orders</b><span>Try another search or filter.</span></div>';
       return;
     }
     list.innerHTML=tableHead+filtered.map(({o,idx})=>{
       const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
-      const rawConfirmation=o.confirmationStatus||'Not Yet';
-      const confirmation=rawConfirmation==='Not confirmed'?'Not Yet':rawConfirmation==='Cancelled'?'Canceled':rawConfirmation;
+      const confirmation=confirmationStatus(o);
+      const orderStatus=fulfillment(o);
+      const orderStatusLabel=orderStatus==='Pending'?'Unfulfilled':orderStatus;
+      const orderStatusClass=['Shipped','Delivered'].includes(orderStatus)?'fulfilled':orderStatus==='Cancelled'?'cancelled':'pending';
       return `
-      <article class="dew-order-card" data-open-order="${idx}">
+      <article class="dew-order-card${orderIsCancelled(o)?' is-cancelled':''}" data-open-order="${idx}">
         <div class="dew-order-cell dew-order-number-cell"><span class="dew-order-cell-label">Order</span><b class="dew-order-number">${esc(o.number || 'Order')}</b></div>
         <div class="dew-order-cell dew-order-date-cell"><span class="dew-order-cell-label">Date</span><b class="dew-order-date">${dateText(o.date)}</b><small class="dew-order-time">${timeText(o.date)}</small></div>
         <div class="dew-order-customer"><span class="dew-order-avatar">${esc((customerName(o).trim()[0]||'G').toUpperCase())}</span><div><span class="dew-order-cell-label">Customer</span><b>${esc(customerName(o))}</b><small>${esc(o.customer?.phone || 'No phone number')}</small></div></div>
         <div class="dew-order-cell dew-order-total-cell"><span class="dew-order-cell-label">Total</span><b class="dew-order-total">${money(o.total)}</b></div>
         <div class="dew-order-cell dew-order-items-cell"><span class="dew-order-cell-label">Items</span><b>${itemCount}</b></div>
         <div class="dew-order-cell dew-order-delivery-cell"><span class="dew-order-cell-label">Delivery method</span><b>${esc(o.area || o.areaName || o.areaId || '—')}</b></div>
-        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Tags</span><div class="dew-order-badges">${badge(confirmation,confirmation==='Confirmed'?'confirmed':confirmation==='Canceled'?'cancelled':'unconfirmed')}</div></div>
+        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Order status / Confirmation</span><div class="dew-order-badges">${badge(orderStatusLabel,orderStatusClass)}${badge(confirmation,confirmation==='Confirmed'?'confirmed':confirmation==='Canceled'?'cancelled':'unconfirmed')}</div></div>
       </article>`;
     }).join('');
     list.querySelectorAll('[data-open-order]').forEach(card=>card.onclick=()=>openOrder(Number(card.dataset.openOrder)));
@@ -1370,10 +1384,10 @@ function orders() {
   drawOrderCards();
   $('#dewExportOrders').onclick=()=>{
     const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-    const rows=[['Order','Date','Customer','Total','Items','Delivery method','Tags']];
+    const rows=[['Order','Date','Customer','Total','Items','Delivery method','Order status','Confirmation']];
     ordersList.forEach(o=>{
       const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
-      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),itemCount,o.area||o.areaName||o.areaId||'',(o.confirmationStatus==='Not confirmed'?'Not Yet':o.confirmationStatus==='Cancelled'?'Canceled':o.confirmationStatus||'Not Yet')]);
+      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),itemCount,o.area||o.areaName||o.areaId||'',fulfillment(o),confirmationStatus(o)]);
     });
     const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
