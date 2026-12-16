@@ -664,8 +664,10 @@ async function createOrder(request, env, ctx) {
   const orderInsertIndex=statements.length;
   statements.push(env.DB.prepare("INSERT INTO orders (order_number,created_at,total,order_json) SELECT 'DEW#'||last_number,?,?,json_set(?, '$.number', 'DEW#'||last_number) FROM order_counter WHERE id=1 RETURNING order_number,order_json")
     .bind(order.date,total,JSON.stringify(order)));
+  // Give the customer two minutes after checkout before the first WhatsApp message.
+  const whatsappFirstMessageAt = now.getTime() + 2 * 60 * 1000;
   statements.push(env.DB.prepare("INSERT OR IGNORE INTO dew_whatsapp_outbox (order_number,status,attempts,next_attempt_at,lease_until,created_at,updated_at) SELECT 'DEW#'||last_number,'pending',0,?,0,?,? FROM order_counter WHERE id=1")
-    .bind(now.getTime(),now.toISOString(),now.toISOString()));
+    .bind(whatsappFirstMessageAt,now.toISOString(),now.toISOString()));
   if(recoveryTokenHash){
     statements.push(env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=(SELECT order_number FROM orders WHERE order_number=(SELECT 'DEW#'||last_number FROM order_counter WHERE id=1)),last_activity=? WHERE cart_id=(SELECT cart_id FROM dew_cart_recovery WHERE token_hash=?)")
       .bind(Date.now(),recoveryTokenHash));
