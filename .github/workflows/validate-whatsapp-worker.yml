@@ -5,6 +5,8 @@ on:
     paths:
       - "worker.js"
       - "whatsapp-webhook.js"
+      - "admin.js"
+      - "tests/test_whatsapp_safety.py"
       - ".github/workflows/validate-whatsapp-worker.yml"
   push:
     branches:
