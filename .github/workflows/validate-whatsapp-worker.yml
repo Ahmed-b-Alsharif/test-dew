@@ -5,6 +5,8 @@ on:
     paths:
       - "worker.js"
       - "whatsapp-webhook.js"
+      - "admin.js"
+      - "tests/test_whatsapp_safety.py"
       - ".github/workflows/validate-whatsapp-worker.yml"
   push:
     branches:
@@ -24,5 +26,6 @@ jobs:
         run: |
           node --input-type=module --check < worker.js
           node --input-type=module --check < whatsapp-webhook.js
+          node --input-type=module --check < admin.js
       - name: Test WhatsApp cancellation and stock-restock safeguards
         run: python3 -m unittest discover -s tests -p "test_*.py" -v
