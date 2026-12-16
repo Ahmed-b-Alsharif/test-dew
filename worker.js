@@ -366,6 +366,7 @@ const WHATSAPP_POLL_OPTIONS = ["تأكيد الطلب 💚", "إلغاء الط�
 
 async function ensureWhatsAppOutbox(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_outbox (order_number TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, text_message_id TEXT, poll_message_id TEXT UNIQUE, last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_followups (id TEXT PRIMARY KEY, order_number TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, message_id TEXT, last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(order_number,kind))").run();
 }
 
 function whatsappChatId(value) {
@@ -478,27 +479,59 @@ async function processWhatsAppOutboxJob(env, job) {
     const latest = await db.prepare("SELECT attempts FROM dew_whatsapp_outbox WHERE order_number=?")
       .bind(job.order_number).first();
     const attempts = Number(latest && latest.attempts || 1);
-    // Keep retrying with a capped backoff instead of silently abandoning a paid/accepted order.
-    // The last error remains visible in D1 for diagnosis; a temporary OpenWA outage must not
-    // permanently strand a customer notification after an arbitrary attempt count.
+    const failed = attempts >= 8;
     const delay = Math.min(30 * 60 * 1000, 15 * 1000 * Math.pow(2, Math.min(7, Math.max(0, attempts - 1))));
-    await db.prepare("UPDATE dew_whatsapp_outbox SET status='retry', next_attempt_at=?, lease_until=0, last_error=?, updated_at=? WHERE order_number=?")
-      .bind(Date.now() + delay, String(error && error.message || error).slice(0, 500),
-        new Date().toISOString(), job.order_number).run();
+    await db.prepare("UPDATE dew_whatsapp_outbox SET status=?, next_attempt_at=?, lease_until=0, last_error=?, updated_at=? WHERE order_number=?")
+      .bind(failed ? "failed" : "retry", Date.now() + delay,
+        String(error && error.message || error).slice(0, 500), new Date().toISOString(), job.order_number).run();
     console.error("DEW WhatsApp order notification failed", job.order_number, error);
   }
 }
 
-async function drainWhatsAppOutbox(env) {
-  if (!env.DB) return;
-  await ensureWhatsAppOutbox(env.DB);
-  const now = Date.now();
-  const jobs = await env.DB.prepare(
-    "SELECT order_number FROM dew_whatsapp_outbox WHERE ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<?)) ORDER BY created_at LIMIT 10"
-  ).bind(now, now).all();
-  for (const job of jobs.results || []) {
-    await processWhatsAppOutboxJob(env, job);
+function buildWhatsAppFollowupMessage(order, kind) {
+  const customer = order.customer || {};
+  const name = [customer.first, customer.last].filter(Boolean).join(" ") || "عميلتنا العزيزة";
+  if (kind === "confirmed") {
+    return "أهلاً " + name + " 💚\n\n" +
+      "شكراً لتأكيد طلبك من DEW Skincare! ✨\n\n" +
+      "تم تأكيد طلبك بنجاح، وهنبدأ نجهزه بعناية علشان يصلك لحد باب بيتك في أسرع وقت.\n\n" +
+      "بنشكرِك على ثقتك في DEW 🌿";
   }
+  return "أهلاً " + name + " 💚\n\n" +
+    "وصلنا إلغاء طلبك من DEW Skincare.\n\n" +
+    "بنعتذر إننا مش هنكون معاكي في الطلب ده المرة دي، ونتمنى نشوفك قريب تاني 💚\n\n" +
+    "لو كان الإلغاء بالخطأ أو حابة تطلبي في أي وقت، إحنا دايماً هنا لمساعدتك.\n\n" +
+    "شكراً لاهتمامك بـ DEW Skincare 🌿";
+}
+async function processWhatsAppFollowupJob(env, job) {
+  const db=env.DB,now=Date.now(),leaseUntil=now+2*60*1000;
+  const claim=await db.prepare("UPDATE dew_whatsapp_followups SET status='sending',attempts=attempts+1,lease_until=?,updated_at=? WHERE id=? AND ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<?))").bind(leaseUntil,new Date(now).toISOString(),job.id,now,now).run();
+  if(!claim.meta||Number(claim.meta.changes||0)!==1)return;
+  const row=await db.prepare("SELECT * FROM dew_whatsapp_followups WHERE id=?").bind(job.id).first();
+  try {
+    const orderRow=await db.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(job.order_number).first();
+    if(!orderRow)throw new Error("Order row was not found.");
+    const order=JSON.parse(orderRow.order_json),chatId=whatsappChatId(order.customer&&order.customer.phone);
+    if(!chatId)throw new Error("Customer phone is not a valid Egyptian WhatsApp number.");
+    const base="dew-"+String(job.order_number).replace(/[^a-z0-9]/gi,"").toLowerCase();
+    const result=await sendOpenWaMessage(env,env.OPENWA_SESSION_ID,"send-text",{chatId,text:buildWhatsAppFollowupMessage(order,row.kind)},base+"-"+row.kind);
+    await db.prepare("UPDATE dew_whatsapp_followups SET status='sent',message_id=?,lease_until=0,last_error=NULL,updated_at=? WHERE id=?").bind(String(result.messageId),new Date().toISOString(),job.id).run();
+  } catch(error) {
+    const latest=await db.prepare("SELECT attempts FROM dew_whatsapp_followups WHERE id=?").bind(job.id).first();
+    const attempts=Number(latest&&latest.attempts||1),failed=attempts>=8;
+    const delay=Math.min(30*60*1000,15*1000*Math.pow(2,Math.min(7,Math.max(0,attempts-1))));
+    await db.prepare("UPDATE dew_whatsapp_followups SET status=?,next_attempt_at=?,lease_until=0,last_error=?,updated_at=? WHERE id=?").bind(failed?"failed":"retry",Date.now()+delay,String(error&&error.message||error).slice(0,500),new Date().toISOString(),job.id).run();
+    console.error("DEW WhatsApp follow-up failed",job.order_number,row&&row.kind,error);
+  }
+}
+async function drainWhatsAppOutbox(env) {
+  if(!env.DB)return;
+  await ensureWhatsAppOutbox(env.DB);
+  const now=Date.now();
+  const jobs=await env.DB.prepare("SELECT order_number FROM dew_whatsapp_outbox WHERE ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<?)) ORDER BY created_at LIMIT 10").bind(now,now).all();
+  for(const job of jobs.results||[])await processWhatsAppOutboxJob(env,job);
+  const followups=await env.DB.prepare("SELECT id,order_number FROM dew_whatsapp_followups WHERE ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<?)) ORDER BY created_at LIMIT 10").bind(now,now).all();
+  for(const job of followups.results||[])await processWhatsAppFollowupJob(env,job);
 }
 
 async function createOrder(request, env, ctx) {
@@ -752,8 +785,35 @@ export default {
       }
       if (path==="/api/orders" && request.method==="GET") {
         if (!await authorized(request,env)) return json({ok:false,error:"Unauthorized"},401);
-        const result=await env.DB.prepare("SELECT order_json FROM orders ORDER BY created_at DESC").all();
-        return json({ok:true,orders:(result.results||[]).map(r=>JSON.parse(r.order_json))});
+        await ensureWhatsAppOutbox(env.DB);
+        const result=await env.DB.prepare(`
+          SELECT o.order_json,w.status AS wa_order_status,w.attempts AS wa_order_attempts,w.last_error AS wa_order_error,
+            fc.status AS wa_confirm_status,fc.attempts AS wa_confirm_attempts,fc.last_error AS wa_confirm_error,
+            fx.status AS wa_cancel_status,fx.attempts AS wa_cancel_attempts,fx.last_error AS wa_cancel_error
+          FROM orders o LEFT JOIN dew_whatsapp_outbox w ON w.order_number=o.order_number
+          LEFT JOIN dew_whatsapp_followups fc ON fc.order_number=o.order_number AND fc.kind='confirmed'
+          LEFT JOIN dew_whatsapp_followups fx ON fx.order_number=o.order_number AND fx.kind='cancelled'
+          ORDER BY o.created_at DESC
+        `).all();
+        const orders=(result.results||[]).map(r=>({...JSON.parse(r.order_json),
+          whatsappOrderStatus:r.wa_order_status||"not_queued",whatsappOrderAttempts:Number(r.wa_order_attempts||0),whatsappOrderError:r.wa_order_error||"",
+          whatsappConfirmStatus:r.wa_confirm_status||"not_sent",whatsappConfirmAttempts:Number(r.wa_confirm_attempts||0),whatsappConfirmError:r.wa_confirm_error||"",
+          whatsappCancelStatus:r.wa_cancel_status||"not_sent",whatsappCancelAttempts:Number(r.wa_cancel_attempts||0),whatsappCancelError:r.wa_cancel_error||""
+        }));
+        return json({ok:true,orders});
+      }
+      if (path==="/api/admin/whatsapp/retry" && request.method==="POST") {
+        if(!await authorized(request,env))return adminJson(request,{ok:false,error:"Unauthorized"},401);
+        await ensureWhatsAppOutbox(env.DB);
+        let body={};try{body=await request.json()}catch{return adminJson(request,{ok:false,error:"Invalid retry request."},400)}
+        const orderNumber=String(body.orderNumber||"").trim(),kind=String(body.kind||"");
+        if(!orderNumber||!["order","confirmed","cancelled"].includes(kind))return adminJson(request,{ok:false,error:"Invalid WhatsApp retry request."},400);
+        const now=Date.now(),iso=new Date(now).toISOString();
+        if(kind==="order")await env.DB.prepare("UPDATE dew_whatsapp_outbox SET status='pending',attempts=0,next_attempt_at=?,lease_until=0,last_error=NULL,updated_at=? WHERE order_number=?").bind(now,iso,orderNumber).run();
+        else await env.DB.prepare("UPDATE dew_whatsapp_followups SET status='pending',attempts=0,next_attempt_at=?,lease_until=0,last_error=NULL,updated_at=? WHERE order_number=? AND kind=?").bind(now,iso,orderNumber,kind).run();
+        const exists=kind==="order"?await env.DB.prepare("SELECT order_number FROM dew_whatsapp_outbox WHERE order_number=?").bind(orderNumber).first():await env.DB.prepare("SELECT id FROM dew_whatsapp_followups WHERE order_number=? AND kind=?").bind(orderNumber,kind).first();
+        if(!exists)return adminJson(request,{ok:false,error:"There is no WhatsApp message of that type for this order."},404);
+        return adminJson(request,{ok:true,orderNumber,kind,status:"pending"});
       }
       if (path==="/api/orders" && request.method==="PUT") {
         if (!await authorized(request,env)) return json({ok:false,error:"Unauthorized"},401);
