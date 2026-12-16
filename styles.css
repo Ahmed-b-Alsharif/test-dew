@@ -2152,7 +2152,7 @@ body{background:var(--dew-cream);color:var(--dew-ink);font-family:"DM Sans",Inte
 @media(min-width:901px){
  #view .dew-orders-page{max-width:1500px}
  #view .dew-orders-list{display:flex;flex-direction:column;gap:0;background:#fff;border:1px solid #e2e8e3;border-radius:12px;overflow:hidden}
- #view .dew-order-card{display:grid;grid-template-columns:110px 125px minmax(165px,1.5fr) 100px 55px minmax(145px,1.2fr) 125px;align-items:center;gap:15px;padding:14px 18px;border:0;border-bottom:1px solid #edf0ed;border-radius:0;box-shadow:none;min-height:82px}
+ #view .dew-order-card{display:grid;grid-template-columns:110px 125px minmax(165px,1.5fr) 100px 55px minmax(145px,1.2fr) 190px;align-items:center;gap:15px;padding:14px 18px;border:0;border-bottom:1px solid #edf0ed;border-radius:0;box-shadow:none;min-height:82px}
  #view .dew-order-card:last-child{border-bottom:0}
  #view .dew-order-card:hover{background:#fbfdfb;box-shadow:none}
  #view .dew-order-cell{display:flex;min-width:0;flex-direction:column;gap:4px}
@@ -2170,7 +2170,7 @@ body{background:var(--dew-cream);color:var(--dew-ink);font-family:"DM Sans",Inte
  #view .dew-order-badge{font-size:9px;padding:4px 7px}
  #view .dew-order-open{justify-self:end;font-size:10px}
 
- #view .dew-order-table-head{display:grid;grid-template-columns:110px 125px minmax(165px,1.5fr) 100px 55px minmax(145px,1.2fr) 125px;align-items:center;gap:15px;padding:12px 18px;background:#f7f9f7;border-bottom:1px solid #e2e8e3;color:#78847b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.55px}
+ #view .dew-order-table-head{display:grid;grid-template-columns:110px 125px minmax(165px,1.5fr) 100px 55px minmax(145px,1.2fr) 190px;align-items:center;gap:15px;padding:12px 18px;background:#f7f9f7;border-bottom:1px solid #e2e8e3;color:#78847b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.55px}
  #view .dew-order-table-head span{min-width:0}
  #view .dew-order-cell-label{display:none}
  #view .dew-order-items-cell{display:flex;flex-direction:column;gap:4px;font-size:13px}
@@ -2182,7 +2182,7 @@ body{background:var(--dew-cream);color:var(--dew-ink);font-family:"DM Sans",Inte
 
 }
 @media(min-width:901px) and (max-width:1150px){
- #view .dew-order-card{grid-template-columns:85px 100px minmax(125px,1.2fr) 78px 42px minmax(115px,1fr) 105px;gap:8px;padding:12px}
+ #view .dew-order-card{grid-template-columns:85px 100px minmax(125px,1.2fr) 78px 42px minmax(115px,1fr) 155px;gap:8px;padding:12px}
 }
 
 
@@ -4795,3 +4795,15 @@ body:has(.collections-page-header) .logo{filter:none!important}
 @media(max-width:699px){.dew-admin-checkout-summary{padding:14px}.dew-admin-summary-total strong{font-size:20px}}
 
 .dew-admin-order-item-total>del{font-size:10px;color:#929b95;font-weight:400;}
+
+/* Cancelled orders: Shopify-style strike-through and clear status labels on every screen. */
+#view .dew-order-card.is-cancelled .dew-order-number,
+#view .dew-order-card.is-cancelled .dew-order-total,
+.dew-native-app .dew-shopify-order.is-cancelled .dew-shopify-order-number,
+.dew-native-app .dew-shopify-order.is-cancelled .dew-shopify-order-total{ text-decoration:line-through; text-decoration-thickness:1.5px; text-decoration-color:#a23f39; color:#89918b; }
+#view .dew-order-card.is-cancelled{background:#fcfaf9;}
+.dew-native-app .dew-shopify-order.is-cancelled{background:#fcfaf9;}
+#view .dew-order-badge.confirmed{background:#e5f4eb;color:#176b3a}
+#view .dew-order-badge.unconfirmed{background:#fff2df;color:#94600d}
+.dew-native-app .dew-shopify-badge.confirmed{background:#aee6c1;color:#174b2c}
+.dew-native-app .dew-shopify-badge.unconfirmed{background:#f8e6bd;color:#72500a}
