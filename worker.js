@@ -366,6 +366,10 @@ const WHATSAPP_POLL_OPTIONS = ["تأكيد الطلب 💚", "إلغاء الط�
 
 async function ensureWhatsAppOutbox(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_outbox (order_number TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, text_message_id TEXT, poll_message_id TEXT UNIQUE, last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+  const outboxColumns = await db.prepare("PRAGMA table_info(dew_whatsapp_outbox)").all();
+  if (!(outboxColumns.results || []).some(column => column.name === "idempotency_generation")) {
+    await db.prepare("ALTER TABLE dew_whatsapp_outbox ADD COLUMN idempotency_generation INTEGER NOT NULL DEFAULT 0").run();
+  }
   await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_followups (id TEXT PRIMARY KEY, order_number TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, message_id TEXT, last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(order_number,kind))").run();
 }
 
@@ -417,8 +421,12 @@ async function sendOpenWaMessage(env, sessionId, endpoint, payload, idempotencyK
   let result = {};
   try { result = await response.json(); } catch {}
   if (!response.ok || !result.messageId) {
-    throw new Error("OpenWA " + endpoint + " failed (" + response.status + "): " +
-      String(result.error || result.message || "No message ID returned").slice(0, 300));
+    const error = new Error("OpenWA " + endpoint + " failed (" + response.status + ")" +
+      (result.code ? " [" + String(result.code).slice(0, 64) + "]" : "") + ": " +
+      String(result.message || result.error || "No message ID returned").slice(0, 300));
+    error.code = typeof result.code === "string" ? result.code : "";
+    error.status = response.status;
+    throw error;
   }
   return result;
 }
@@ -443,13 +451,15 @@ async function processWhatsAppOutboxJob(env, job) {
     if (!chatId) throw new Error("Customer phone is not a valid Egyptian WhatsApp number.");
 
     const idempotencyBase = "dew-" + String(job.order_number).replace(/[^a-z0-9]/gi, "").toLowerCase();
+    const idempotencyGeneration = Number(outbox.idempotency_generation || 0);
+    const idempotencySuffix = idempotencyGeneration ? "-g" + idempotencyGeneration : "";
     if (!outbox.text_message_id) {
       const textResult = await sendOpenWaMessage(
         env,
         env.OPENWA_SESSION_ID,
         "send-text",
         { chatId, text: buildWhatsAppOrderMessage(order) },
-        idempotencyBase + "-text"
+        idempotencyBase + "-text" + idempotencySuffix
       );
       await db.prepare("UPDATE dew_whatsapp_outbox SET text_message_id=?, updated_at=? WHERE order_number=?")
         .bind(String(textResult.messageId), new Date().toISOString(), job.order_number).run();
@@ -467,7 +477,7 @@ async function processWhatsAppOutboxJob(env, job) {
           options: WHATSAPP_POLL_OPTIONS,
           allowMultipleAnswers: false
         },
-        idempotencyBase + "-poll"
+        idempotencyBase + "-poll" + idempotencySuffix
       );
       await db.prepare("UPDATE dew_whatsapp_outbox SET poll_message_id=?, status='sent', lease_until=0, last_error=NULL, updated_at=? WHERE order_number=?")
         .bind(String(pollResult.messageId), new Date().toISOString(), job.order_number).run();
@@ -479,11 +489,14 @@ async function processWhatsAppOutboxJob(env, job) {
     const latest = await db.prepare("SELECT attempts FROM dew_whatsapp_outbox WHERE order_number=?")
       .bind(job.order_number).first();
     const attempts = Number(latest && latest.attempts || 1);
-    const failed = attempts >= 8;
+    const outcomeUnknown = error && error.code === "IDEMPOTENCY_OUTCOME_UNKNOWN";
+    const failed = outcomeUnknown || attempts >= 8;
     const delay = Math.min(30 * 60 * 1000, 15 * 1000 * Math.pow(2, Math.min(7, Math.max(0, attempts - 1))));
+    const failureMessage = String(error && error.message || error).slice(0, 500);
     await db.prepare("UPDATE dew_whatsapp_outbox SET status=?, next_attempt_at=?, lease_until=0, last_error=?, updated_at=? WHERE order_number=?")
-      .bind(failed ? "failed" : "retry", Date.now() + delay,
-        String(error && error.message || error).slice(0, 500), new Date().toISOString(), job.order_number).run();
+      .bind(failed ? "failed" : "retry", outcomeUnknown ? Date.now() : Date.now() + delay,
+        failureMessage, new Date().toISOString(), job.order_number).run();
+    if (outcomeUnknown) console.error("DEW WhatsApp send outcome is unknown; manual chat verification is required before retry", job.order_number);
     console.error("DEW WhatsApp order notification failed", job.order_number, error);
   }
 }
@@ -811,7 +824,7 @@ export default {
         const orderNumber=String(body.orderNumber||"").trim(),kind=String(body.kind||"");
         if(!orderNumber||!["order","confirmed","cancelled"].includes(kind))return adminJson(request,{ok:false,error:"Invalid WhatsApp retry request."},400);
         const now=Date.now(),iso=new Date(now).toISOString();
-        if(kind==="order")await env.DB.prepare("UPDATE dew_whatsapp_outbox SET status='pending',attempts=0,next_attempt_at=?,lease_until=0,last_error=NULL,updated_at=? WHERE order_number=?").bind(now,iso,orderNumber).run();
+        if(kind==="order")await env.DB.prepare("UPDATE dew_whatsapp_outbox SET status='pending',attempts=0,next_attempt_at=?,lease_until=0,idempotency_generation=CASE WHEN last_error LIKE '%IDEMPOTENCY_OUTCOME_UNKNOWN%' THEN idempotency_generation+1 ELSE idempotency_generation END,last_error=NULL,updated_at=? WHERE order_number=?").bind(now,iso,orderNumber).run();
         else await env.DB.prepare("UPDATE dew_whatsapp_followups SET status='pending',attempts=0,next_attempt_at=?,lease_until=0,last_error=NULL,updated_at=? WHERE order_number=? AND kind=?").bind(now,iso,orderNumber,kind).run();
         const exists=kind==="order"?await env.DB.prepare("SELECT order_number FROM dew_whatsapp_outbox WHERE order_number=?").bind(orderNumber).first():await env.DB.prepare("SELECT id FROM dew_whatsapp_followups WHERE order_number=? AND kind=?").bind(orderNumber,kind).first();
         if(!exists)return adminJson(request,{ok:false,error:"There is no WhatsApp message of that type for this order."},404);
