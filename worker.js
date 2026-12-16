@@ -655,7 +655,7 @@ async function createOrder(request, env, ctx) {
   // A CHECK constraint deliberately aborts the whole D1 batch if any stock update fails.
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
   const order={
-    number:"__DEW_ORDER_NUMBER__",date:now.toISOString(),status:"Pending",paymentMethod,paymentStatus:paymentMethod==="instapay"?"Awaiting InstaPay payment":"Unpaid (COD)",fulfillmentStatus:"Pending",trackingNumber:"",
+    number:"__DEW_ORDER_NUMBER__",date:now.toISOString(),status:"Pending",confirmationStatus:"Not Yet",paymentMethod,paymentStatus:paymentMethod==="instapay"?"Awaiting InstaPay payment":"Unpaid (COD)",fulfillmentStatus:"Pending",trackingNumber:"",
     lines,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount,promoCode,discountInfo,total,area:selectedArea.name,areaId:selectedArea.id,
     customer:{first,last,phone,address,note}
   };
@@ -841,10 +841,12 @@ export default {
           if (!result) return json({ok:false,error:"Order "+String(o.number)+" was not found. Refresh the order list and try again."},404);
           const previous=JSON.parse(result.order_json);
           const requestedConfirmation=typeof o.confirmationStatus==="string"?o.confirmationStatus.trim():"";
-          if (requestedConfirmation && !["Confirmed","Not confirmed"].includes(requestedConfirmation)) {
+          const normalizedRequestedConfirmation=requestedConfirmation==="Not confirmed"?"Not Yet":requestedConfirmation==="Cancelled"?"Canceled":requestedConfirmation;
+          if (normalizedRequestedConfirmation && !["Confirmed","Canceled","Not Yet"].includes(normalizedRequestedConfirmation)) {
             return json({ok:false,error:"Invalid confirmation status for order "+String(o.number)+"."},400);
           }
-          const confirmationStatus=requestedConfirmation||previous.confirmationStatus||"Not confirmed";
+          const previousConfirmation=previous.confirmationStatus==="Not confirmed"?"Not Yet":previous.confirmationStatus==="Cancelled"?"Canceled":previous.confirmationStatus;
+          const confirmationStatus=normalizedRequestedConfirmation||previousConfirmation||"Not Yet";
           const updated={...previous,confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
