@@ -148,7 +148,10 @@ class WhatsAppCancellationSafetyTests(unittest.TestCase):
     def test_whatsapp_failures_are_bounded_visible_and_retryable(self):
         worker = (REPO / "worker.js").read_text(encoding="utf-8")
         admin = (REPO / "admin.js").read_text(encoding="utf-8")
-        self.assertIn("const failed = attempts >= 8", worker)
+        self.assertIn('error.code === "IDEMPOTENCY_OUTCOME_UNKNOWN"', worker)
+        self.assertIn("const failed = outcomeUnknown || attempts >= 8", worker)
+        self.assertIn("THEN idempotency_generation+1", worker)
+        self.assertIn("IDEMPOTENCY_OUTCOME_UNKNOWN", admin)
         self.assertIn('failed?"failed":"retry"', worker)
         self.assertIn("whatsappOrderError", worker)
         self.assertIn("WhatsApp delivery", admin)
