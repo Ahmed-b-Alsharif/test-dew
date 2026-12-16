@@ -128,6 +128,17 @@ async function handlePollVote(delivery, env) {
       quantities.set(key, { productId, variantId, qty: (existing && existing.qty || 0) + qty });
     }
 
+    // Do not mark an order cancelled unless every affected inventory row exists.
+    // Otherwise the webhook could acknowledge cancellation while silently losing stock.
+    for (const item of quantities.values()) {
+      const inventoryRow = await env.DB.prepare(
+        "SELECT stock FROM inventory WHERE product_id=? AND variant_id=?"
+      ).bind(item.productId, item.variantId).first();
+      if (!inventoryRow || !Number.isSafeInteger(Number(inventoryRow.stock))) {
+        return json({ ok: false, error: "Inventory row is missing; cancellation will be retried safely." }, 503);
+      }
+    }
+
     const now = new Date().toISOString();
     const statements = [
       env.DB.prepare(
