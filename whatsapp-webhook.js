@@ -45,6 +45,7 @@ async function ensureTables(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_webhook_events (idempotency_key TEXT PRIMARY KEY, processed_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS inventory_restocks (order_number TEXT PRIMARY KEY, stage TEXT NOT NULL, created_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_outbox (order_number TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, text_message_id TEXT, poll_message_id TEXT UNIQUE, last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_followups (id TEXT PRIMARY KEY, order_number TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, message_id TEXT, last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(order_number,kind))").run();
 }
 
 async function handlePollVote(delivery, env) {
@@ -110,12 +111,12 @@ async function handlePollVote(delivery, env) {
     : { ...previous, confirmationStatus: "Not confirmed", fulfillmentStatus: "Cancelled" };
 
   if (isConfirm) {
-    const result = await env.DB.prepare(
-      "UPDATE orders SET order_json=? WHERE order_number=? AND json_extract(order_json,'$.fulfillmentStatus')='Pending' AND EXISTS (SELECT 1 FROM dew_whatsapp_outbox WHERE order_number=? AND poll_message_id=? AND status='sent')"
-    ).bind(JSON.stringify(updated), row.order_number, row.order_number, pollMessageId).run();
-    if (!result.meta || Number(result.meta.changes || 0) !== 1) {
-      return json({ ok: true, ignored: "Order was already updated" });
-    }
+    const now = new Date().toISOString();
+    const results = await env.DB.batch([
+      env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=? AND json_extract(order_json,'$.fulfillmentStatus')='Pending' AND EXISTS (SELECT 1 FROM dew_whatsapp_outbox WHERE order_number=? AND poll_message_id=? AND status='sent')").bind(JSON.stringify(updated), row.order_number, row.order_number, pollMessageId),
+      env.DB.prepare("INSERT OR IGNORE INTO dew_whatsapp_followups (id,order_number,kind,status,attempts,next_attempt_at,lease_until,created_at,updated_at) SELECT ?,?,'confirmed','pending',0,?,0,?,? WHERE EXISTS (SELECT 1 FROM orders WHERE order_number=? AND json_extract(order_json,'$.confirmationStatus')='Confirmed')").bind(row.order_number+"::confirmed",row.order_number,Date.now(),now,now,row.order_number)
+    ]);
+    if (!results[0].meta || Number(results[0].meta.changes || 0) !== 1) return json({ ok: true, ignored: "Order was already updated" });
   } else {
     const quantities = new Map();
     for (const line of Array.isArray(previous.lines) ? previous.lines : []) {
@@ -162,6 +163,9 @@ async function handlePollVote(delivery, env) {
     statements.push(
       env.DB.prepare("UPDATE inventory_restocks SET stage='done' WHERE order_number=? AND stage='restocking'")
         .bind(row.order_number)
+    );
+    statements.push(
+      env.DB.prepare("INSERT OR IGNORE INTO dew_whatsapp_followups (id,order_number,kind,status,attempts,next_attempt_at,lease_until,created_at,updated_at) SELECT ?,?,'cancelled','pending',0,?,0,?,? WHERE EXISTS (SELECT 1 FROM orders WHERE order_number=? AND json_extract(order_json,'$.fulfillmentStatus')='Cancelled')").bind(row.order_number+"::cancelled",row.order_number,Date.now(),now,now,row.order_number)
     );
     await env.DB.batch(statements);
   }
