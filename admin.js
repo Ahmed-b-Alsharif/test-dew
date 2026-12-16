@@ -188,6 +188,13 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
  const methodLabel=method==='instapay'?'InstaPay':'Cash on delivery';
  const area=o.area||o.areaName||o.areaId||'Not specified';
  const badge=(label,kind)=>'<span class="dew-admin-status-badge '+kind+'">'+esc(label)+'</span>';
+ const waRows=[
+  {kind:'order',label:'Order details + confirmation poll',status:o.whatsappOrderStatus||'not_queued',attempts:o.whatsappOrderAttempts||0,error:o.whatsappOrderError||''},
+  {kind:'confirmed',label:'After-confirmation message',status:o.whatsappConfirmStatus||'not_sent',attempts:o.whatsappConfirmAttempts||0,error:o.whatsappConfirmError||''},
+  {kind:'cancelled',label:'Cancellation message',status:o.whatsappCancelStatus||'not_sent',attempts:o.whatsappCancelAttempts||0,error:o.whatsappCancelError||''}
+ ];
+ const waLabel=s=>({sent:'Sent',pending:'Queued',retry:'Retry scheduled',sending:'Sending',failed:'Failed',not_sent:'Not triggered',not_queued:'Not queued'})[s]||s;
+ const waHtml='<section class="dew-admin-order-card"><h3>WhatsApp delivery</h3>'+waRows.map(x=>'<div class="dew-admin-detail-pair"><span>'+esc(x.label)+'</span><b>'+esc(waLabel(x.status))+'</b></div>'+(x.error?'<p class="dew-admin-order-muted">Attempts: '+Number(x.attempts)+' · '+esc(x.error)+'</p>':'')+(x.status==='failed'?'<button type="button" class="dew-admin-order-secondary" data-whatsapp-retry="'+x.kind+'">Retry WhatsApp message</button>':'')).join('')+'</section>';
  const itemRows=lines.length?lines.map(line=>{
    const qty=Math.max(0,Number(line.qty)||0),unit=Math.max(0,Number(line.unit)||0),original=Math.max(unit,Number(line.originalUnit??line.unit)||unit);
    const lineTotal=Number.isFinite(Number(line.total))?Number(line.total):unit*qty;
@@ -1133,6 +1140,18 @@ function dewOpenWhatsApp(phone, message) {
 }
 
 function dewOrderWhatsApp(o){const c=o.customer||{},name=[c.first,c.last].filter(Boolean).join(" ")||"عميلتنا العزيزة";const lines=(Array.isArray(o.lines)?o.lines:[]).map(x=>"• "+(x.name||"منتج")+" × "+Number(x.qty||0)).join("\n")||"تفاصيل المنتجات غير متاحة";const address=[c.address,o.area].filter(Boolean).join("، ");const message="أهلاً "+name+" 💚\n\nشكراً لطلبك من DEW Skincare! ✨\n\nدي تفاصيل طلبك:\n🧾 رقم الطلب: "+(o.number||"—")+"\n\n🛍️ المنتجات:\n"+lines+"\n\n💰 إجمالي الطلب: "+egp(Number(o.total||0))+"\n📍 عنوان التوصيل: "+(address||"غير مسجل")+"\n\nعلشان نبدأ تجهيز طلبك، ياريت تردّي بكلمة تأكيد 💚\nلو محتاجة تعدّلي أي تفاصيل، ابعتي لنا قبل التأكيد.\n\nشكراً لاختيارك DEW Skincare 🌿";dewOpenWhatsApp(c.whatsapp||c.phone,message);}
+async function bindWhatsAppRetryButtons(o,refresh) {
+ document.querySelectorAll('[data-whatsapp-retry]').forEach(button=>button.onclick=async()=>{
+  const kind=button.dataset.whatsappRetry;button.disabled=true;button.textContent='Retrying…';
+  try{
+   const response=await fetch(ADMIN_API+'/api/admin/whatsapp/retry',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orderNumber:o.number,kind})});
+   const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not queue WhatsApp retry.');
+   const rr=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()},cache:'no-store'}),data=await rr.json().catch(()=>({}));
+   if(!rr.ok||!data.ok)throw Error(data.error||'Retry queued, but status could not be refreshed.');
+   ordersList=data.orders||[];toast('WhatsApp message queued for retry.');if(typeof refresh==='function')refresh();
+  }catch(error){button.disabled=false;button.textContent='Retry WhatsApp message';toast(error.message||'Could not retry WhatsApp message.',true);}
+ });
+}
 
 function printCustomerOrder(o){
  const c=o.customer||{},lines=Array.isArray(o.lines)?o.lines:[];
