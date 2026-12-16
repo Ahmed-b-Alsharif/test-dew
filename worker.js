@@ -360,7 +360,146 @@ async function getCartRecovery(request,env){
  return json({ok:true,items,discountCode:row.discount_code||""});
 }
 
-async function createOrder(request, env) {
+
+const WHATSAPP_POLL_NAME = "تأكيد طلبك من DEW Skincare 💚";
+const WHATSAPP_POLL_OPTIONS = ["تأكيد الطلب 💚", "إلغاء الطلب"];
+
+async function ensureWhatsAppOutbox(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS dew_whatsapp_outbox (order_number TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, text_message_id TEXT, poll_message_id TEXT UNIQUE, last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+}
+
+function whatsappChatId(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.startsWith("0020")) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = "20" + digits.slice(1);
+  if (/^1[0125]\d{8}$/.test(digits)) digits = "20" + digits;
+  return /^201[0125]\d{8}$/.test(digits) ? digits + "@c.us" : "";
+}
+
+function buildWhatsAppOrderMessage(order) {
+  const customer = order.customer || {};
+  const name = [customer.first, customer.last].filter(Boolean).join(" ") || "عميلتنا العزيزة";
+  const lines = (Array.isArray(order.lines) ? order.lines : [])
+    .map(line => "• " + (line.name || "منتج") + " × " + Number(line.qty || 0))
+    .join("\n") || "تفاصيل المنتجات غير متاحة";
+  const address = [customer.address, order.area].filter(Boolean).join("، ");
+  return "أهلاً " + name + " 💚\n\n" +
+    "شكراً لطلبك من DEW Skincare! ✨\n\n" +
+    "دي تفاصيل طلبك:\n" +
+    "🧾 رقم الطلب: " + (order.number || "—") + "\n\n" +
+    "🛍️ المنتجات:\n" + lines + "\n\n" +
+    "💰 إجمالي الطلب: " + money(Number(order.total || 0)) + "\n" +
+    "📍 عنوان التوصيل: " + (address || "غير مسجل") + "\n\n" +
+    "يرجى اختيار تأكيد الطلب أو إلغاء الطلب من الاستفتاء التالي.\n\n" +
+    "شكراً لاختيارك DEW Skincare 🌿";
+}
+
+async function sendOpenWaMessage(env, sessionId, endpoint, payload, idempotencyKey) {
+  if (!env.VPC_SERVICE || !env.OPENWA_API_KEY || !sessionId) {
+    throw new Error("OpenWA is not configured on the orders Worker.");
+  }
+  const response = await env.VPC_SERVICE.fetch(
+    "http://localhost:2785/api/sessions/" + encodeURIComponent(sessionId) + "/messages/" + endpoint,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-API-Key": env.OPENWA_API_KEY,
+        "X-Requested-With": "OpenWA-Dashboard",
+        "Idempotency-Key": idempotencyKey
+      },
+      body: JSON.stringify(payload)
+    }
+  );
+  let result = {};
+  try { result = await response.json(); } catch {}
+  if (!response.ok || !result.messageId) {
+    throw new Error("OpenWA " + endpoint + " failed (" + response.status + "): " +
+      String(result.error || result.message || "No message ID returned").slice(0, 300));
+  }
+  return result;
+}
+
+async function processWhatsAppOutboxJob(env, job) {
+  const db = env.DB;
+  const now = Date.now();
+  const leaseUntil = now + 2 * 60 * 1000;
+  const claim = await db.prepare(
+    "UPDATE dew_whatsapp_outbox SET status='sending', attempts=attempts+1, lease_until=?, updated_at=? WHERE order_number=? AND ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<?))"
+  ).bind(leaseUntil, new Date(now).toISOString(), job.order_number, now, now).run();
+  if (!claim.meta || Number(claim.meta.changes || 0) !== 1) return;
+
+  let outbox = await db.prepare("SELECT * FROM dew_whatsapp_outbox WHERE order_number=?")
+    .bind(job.order_number).first();
+  try {
+    const orderRow = await db.prepare("SELECT order_json FROM orders WHERE order_number=?")
+      .bind(job.order_number).first();
+    if (!orderRow) throw new Error("Order row was not found.");
+    const order = JSON.parse(orderRow.order_json);
+    const chatId = whatsappChatId(order.customer && order.customer.phone);
+    if (!chatId) throw new Error("Customer phone is not a valid Egyptian WhatsApp number.");
+
+    const idempotencyBase = "dew-" + String(job.order_number).replace(/[^a-z0-9]/gi, "").toLowerCase();
+    if (!outbox.text_message_id) {
+      const textResult = await sendOpenWaMessage(
+        env,
+        env.OPENWA_SESSION_ID,
+        "send-text",
+        { chatId, text: buildWhatsAppOrderMessage(order) },
+        idempotencyBase + "-text"
+      );
+      await db.prepare("UPDATE dew_whatsapp_outbox SET text_message_id=?, updated_at=? WHERE order_number=?")
+        .bind(String(textResult.messageId), new Date().toISOString(), job.order_number).run();
+      outbox.text_message_id = String(textResult.messageId);
+    }
+
+    if (!outbox.poll_message_id) {
+      const pollResult = await sendOpenWaMessage(
+        env,
+        env.OPENWA_SESSION_ID,
+        "send-poll",
+        {
+          chatId,
+          name: WHATSAPP_POLL_NAME,
+          options: WHATSAPP_POLL_OPTIONS,
+          allowMultipleAnswers: false
+        },
+        idempotencyBase + "-poll"
+      );
+      await db.prepare("UPDATE dew_whatsapp_outbox SET poll_message_id=?, status='sent', lease_until=0, last_error=NULL, updated_at=? WHERE order_number=?")
+        .bind(String(pollResult.messageId), new Date().toISOString(), job.order_number).run();
+    } else {
+      await db.prepare("UPDATE dew_whatsapp_outbox SET status='sent', lease_until=0, last_error=NULL, updated_at=? WHERE order_number=?")
+        .bind(new Date().toISOString(), job.order_number).run();
+    }
+  } catch (error) {
+    const latest = await db.prepare("SELECT attempts FROM dew_whatsapp_outbox WHERE order_number=?")
+      .bind(job.order_number).first();
+    const attempts = Number(latest && latest.attempts || 1);
+    const exhausted = attempts >= 10;
+    const delay = Math.min(30 * 60 * 1000, 15 * 1000 * Math.pow(2, Math.max(0, attempts - 1)));
+    await db.prepare("UPDATE dew_whatsapp_outbox SET status=?, next_attempt_at=?, lease_until=0, last_error=?, updated_at=? WHERE order_number=?")
+      .bind(exhausted ? "failed" : "retry", Date.now() + delay,
+        String(error && error.message || error).slice(0, 500),
+        new Date().toISOString(), job.order_number).run();
+    console.error("DEW WhatsApp order notification failed", job.order_number, error);
+  }
+}
+
+async function drainWhatsAppOutbox(env) {
+  if (!env.DB) return;
+  await ensureWhatsAppOutbox(env.DB);
+  const now = Date.now();
+  const jobs = await env.DB.prepare(
+    "SELECT order_number FROM dew_whatsapp_outbox WHERE ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<?)) ORDER BY created_at LIMIT 10"
+  ).bind(now, now).all();
+  for (const job of jobs.results || []) {
+    await processWhatsAppOutboxJob(env, job);
+  }
+}
+
+async function createOrder(request, env, ctx) {
   const rawBody=await request.text();
   if(rawBody.length>32768)return json({ok:false,error:"Your order is too large. Please remove some items and try again."},413);
   /** @type {Record<string, any>} */ let body={};try{body=JSON.parse(rawBody)}catch{return json({ok:false,error:"Invalid order request. Please refresh and try again."},400)}
@@ -472,6 +611,7 @@ async function createOrder(request, env) {
     lines,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount,promoCode,discountInfo,total,area:selectedArea.name,areaId:selectedArea.id,
     customer:{first,last,phone,address,note}
   };
+  await ensureWhatsAppOutbox(env.DB);
   const statements=[];
   if(recoveryTokenHash){
     // Claim exactly once inside the same D1 batch as stock deduction and order creation.
@@ -489,6 +629,8 @@ async function createOrder(request, env) {
   const orderInsertIndex=statements.length;
   statements.push(env.DB.prepare("INSERT INTO orders (order_number,created_at,total,order_json) SELECT 'DEW#'||last_number,?,?,json_set(?, '$.number', 'DEW#'||last_number) FROM order_counter WHERE id=1 RETURNING order_number,order_json")
     .bind(order.date,total,JSON.stringify(order)));
+  statements.push(env.DB.prepare("INSERT OR IGNORE INTO dew_whatsapp_outbox (order_number,status,attempts,next_attempt_at,lease_until,created_at,updated_at) SELECT 'DEW#'||last_number,'pending',0,?,0,?,? FROM order_counter WHERE id=1")
+    .bind(now.getTime(),now.toISOString(),now.toISOString()));
   if(recoveryTokenHash){
     statements.push(env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=(SELECT order_number FROM orders WHERE order_number=(SELECT 'DEW#'||last_number FROM order_counter WHERE id=1)),last_activity=? WHERE cart_id=(SELECT cart_id FROM dew_cart_recovery WHERE token_hash=?)")
       .bind(Date.now(),recoveryTokenHash));
@@ -509,6 +651,9 @@ async function createOrder(request, env) {
   const number=inserted.order_number;order.number=number;
   if(validAnalyticsId(body.visitorId)){try{await ensureAnalyticsTables(env);await env.DB.prepare("UPDATE dew_carts SET status='recovered',recovered_order=?,last_activity=? WHERE cart_id=?").bind(number,Date.now(),String(body.visitorId)).run();}catch(e){console.error("Cart recovery tracking failed",e);}}
   try { await notifyTelegram(order,env,settings); } catch(e) { console.error("Telegram notification failed",e); }
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(drainWhatsAppOutbox(env).catch(e => console.error("WhatsApp outbox drain failed", e)));
+  }
   return json({ok:true,order},201);
 }
 
@@ -571,7 +716,7 @@ async function getInstagramRecent(request, env) {
 }
 
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers:{...cors,...SECURITY_HEADERS}});
     const url=new URL(request.url), path=url.pathname.replace(/\/$/,"");
     try {
@@ -601,7 +746,7 @@ export default {
         const origin=request.headers.get("Origin")||"";
         if(origin&&!ADMIN_ORIGINS.has(origin))return json({ok:false,error:"Origin not allowed."},403);
         if(!await consumeRateLimit(request,env,"orders",20,15*60*1000))return json({ok:false,error:"Too many order attempts. Please wait a little and try again."},429);
-        return await createOrder(request,env);
+        return await createOrder(request,env,ctx);
       }
       if (path==="/api/orders" && request.method==="GET") {
         if (!await authorized(request,env)) return json({ok:false,error:"Unauthorized"},401);
@@ -667,5 +812,8 @@ export default {
       console.error(e);
       return json({ok:false,error:"Order service error. Please try again or contact the store."},500);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(drainWhatsAppOutbox(env));
   }
 };

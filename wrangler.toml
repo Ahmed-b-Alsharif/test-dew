@@ -6,3 +6,11 @@ compatibility_date = "2026-11-06"
 binding = "DB"
 database_name = "dew-orders"
 database_id = "e5dae706-2cb1-4f24-a517-e132b9020322"
+
+[[vpc_services]]
+binding = "VPC_SERVICE"
+service_id = "01a27e16-2234-7e61-9142-c5a31368c870"
+remote = true
+
+[triggers]
+crons = ["* * * * *"]
