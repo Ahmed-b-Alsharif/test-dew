@@ -1143,7 +1143,12 @@ function dewOpenWhatsApp(phone, message) {
 function dewOrderWhatsApp(o){const c=o.customer||{},name=[c.first,c.last].filter(Boolean).join(" ")||"عميلتنا العزيزة";const lines=(Array.isArray(o.lines)?o.lines:[]).map(x=>"• "+(x.name||"منتج")+" × "+Number(x.qty||0)).join("\n")||"تفاصيل المنتجات غير متاحة";const address=[c.address,o.area].filter(Boolean).join("، ");const message="أهلاً "+name+" 💚\n\nشكراً لطلبك من DEW Skincare! ✨\n\nدي تفاصيل طلبك:\n🧾 رقم الطلب: "+(o.number||"—")+"\n\n🛍️ المنتجات:\n"+lines+"\n\n💰 إجمالي الطلب: "+egp(Number(o.total||0))+"\n📍 عنوان التوصيل: "+(address||"غير مسجل")+"\n\nعلشان نبدأ تجهيز طلبك، ياريت تردّي بكلمة تأكيد 💚\nلو محتاجة تعدّلي أي تفاصيل، ابعتي لنا قبل التأكيد.\n\nشكراً لاختيارك DEW Skincare 🌿";dewOpenWhatsApp(c.whatsapp||c.phone,message);}
 async function bindWhatsAppRetryButtons(o,refresh) {
  document.querySelectorAll('[data-whatsapp-retry]').forEach(button=>button.onclick=async()=>{
-  const kind=button.dataset.whatsappRetry;button.disabled=true;button.textContent='Retrying…';
+  const kind=button.dataset.whatsappRetry;
+  if(kind==='order'&&String(o.whatsappOrderError||'').includes('IDEMPOTENCY_OUTCOME_UNKNOWN')){
+   const approved=window.confirm('OpenWA could not confirm whether the order message was sent. Check this customer chat first. If the message is NOT there, click OK to send it again; otherwise click Cancel to avoid a duplicate.');
+   if(!approved)return;
+  }
+  button.disabled=true;button.textContent='Retrying…';
   try{
    const response=await fetch(ADMIN_API+'/api/admin/whatsapp/retry',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orderNumber:o.number,kind})});
    const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not queue WhatsApp retry.');
