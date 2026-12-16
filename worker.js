@@ -390,7 +390,8 @@ function buildWhatsAppOrderMessage(order) {
     "🛍️ المنتجات:\n" + lines + "\n\n" +
     "💰 إجمالي الطلب: " + money(Number(order.total || 0)) + "\n" +
     "📍 عنوان التوصيل: " + (address || "غير مسجل") + "\n\n" +
-    "يرجى اختيار تأكيد الطلب أو إلغاء الطلب من الاستفتاء التالي.\n\n" +
+    "علشان نبدأ تجهيز طلبك، اختاري «تأكيد الطلب 💚» من الاستفتاء التالي.\n" +
+    "لو محتاجة تعدّلي أي تفاصيل، ابعتي لنا قبل التأكيد.\n\n" +
     "شكراً لاختيارك DEW Skincare 🌿";
 }
 
@@ -477,11 +478,12 @@ async function processWhatsAppOutboxJob(env, job) {
     const latest = await db.prepare("SELECT attempts FROM dew_whatsapp_outbox WHERE order_number=?")
       .bind(job.order_number).first();
     const attempts = Number(latest && latest.attempts || 1);
-    const exhausted = attempts >= 10;
-    const delay = Math.min(30 * 60 * 1000, 15 * 1000 * Math.pow(2, Math.max(0, attempts - 1)));
-    await db.prepare("UPDATE dew_whatsapp_outbox SET status=?, next_attempt_at=?, lease_until=0, last_error=?, updated_at=? WHERE order_number=?")
-      .bind(exhausted ? "failed" : "retry", Date.now() + delay,
-        String(error && error.message || error).slice(0, 500),
+    // Keep retrying with a capped backoff instead of silently abandoning a paid/accepted order.
+    // The last error remains visible in D1 for diagnosis; a temporary OpenWA outage must not
+    // permanently strand a customer notification after an arbitrary attempt count.
+    const delay = Math.min(30 * 60 * 1000, 15 * 1000 * Math.pow(2, Math.min(7, Math.max(0, attempts - 1))));
+    await db.prepare("UPDATE dew_whatsapp_outbox SET status='retry', next_attempt_at=?, lease_until=0, last_error=?, updated_at=? WHERE order_number=?")
+      .bind(Date.now() + delay, String(error && error.message || error).slice(0, 500),
         new Date().toISOString(), job.order_number).run();
     console.error("DEW WhatsApp order notification failed", job.order_number, error);
   }
