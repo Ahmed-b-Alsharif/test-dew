@@ -131,11 +131,24 @@ class WhatsAppCancellationSafetyTests(unittest.TestCase):
         self.assertIn("لو محتاجة تعدّلي أي تفاصيل، ابعتي لنا قبل التأكيد.", worker)
         self.assertIn("اختاري «تأكيد الطلب 💚» من الاستفتاء التالي.", worker)
 
-    def test_outbox_uses_retry_status_without_permanent_attempt_cutoff(self):
+    def test_whatsapp_followups_are_queued_after_confirmation_and_cancellation(self):
+        webhook = (REPO / "whatsapp-webhook.js").read_text(encoding="utf-8")
         worker = (REPO / "worker.js").read_text(encoding="utf-8")
-        self.assertIn("status='retry', next_attempt_at=?", worker)
-        self.assertIn("Math.min(7, Math.max(0, attempts - 1))", worker)
-        self.assertNotIn("const exhausted = attempts >= 10", worker)
+        self.assertIn('row.order_number + "::confirmed"', webhook)
+        self.assertIn('row.order_number + "::cancelled"', webhook)
+        self.assertIn("شكراً لتأكيد طلبك من DEW Skincare!", worker)
+        self.assertIn("وصلنا إلغاء طلبك من DEW Skincare.", worker)
+        self.assertIn("UNIQUE(order_number,kind)", worker)
+
+    def test_whatsapp_failures_are_bounded_visible_and_retryable(self):
+        worker = (REPO / "worker.js").read_text(encoding="utf-8")
+        admin = (REPO / "admin.js").read_text(encoding="utf-8")
+        self.assertIn("const failed = attempts>=8", worker)
+        self.assertIn("status='failed'", worker)
+        self.assertIn("whatsappOrderError", worker)
+        self.assertIn("WhatsApp delivery", admin)
+        self.assertIn("data-whatsapp-retry", admin)
+        self.assertIn("/api/admin/whatsapp/retry", admin)
 
 
 if __name__ == "__main__":
