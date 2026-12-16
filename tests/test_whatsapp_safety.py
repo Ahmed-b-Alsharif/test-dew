@@ -140,6 +140,11 @@ class WhatsAppCancellationSafetyTests(unittest.TestCase):
         self.assertIn("وصلنا إلغاء طلبك من DEW Skincare.", worker)
         self.assertIn("UNIQUE(order_number,kind)", worker)
 
+    def test_first_order_whatsapp_message_is_scheduled_two_minutes_after_order_creation(self):
+        worker = (REPO / "worker.js").read_text(encoding="utf-8")
+        self.assertIn("const whatsappFirstMessageAt = now.getTime() + 2 * 60 * 1000", worker)
+        self.assertIn(".bind(whatsappFirstMessageAt,now.toISOString(),now.toISOString())", worker)
+
     def test_whatsapp_failures_are_bounded_visible_and_retryable(self):
         worker = (REPO / "worker.js").read_text(encoding="utf-8")
         admin = (REPO / "admin.js").read_text(encoding="utf-8")
