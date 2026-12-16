@@ -183,7 +183,8 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
  const timeLabel=isNaN(date.getTime())?'':date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  const paymentStatus=o.paymentStatus||'Unpaid (COD)';
  const fulfillmentStatus=o.fulfillmentStatus||'Pending';
- const confirmationStatus=o.confirmationStatus||'Not confirmed';
+ const rawConfirmationStatus=o.confirmationStatus||'Not Yet';
+ const confirmationStatus=rawConfirmationStatus==='Not confirmed'?'Not Yet':rawConfirmationStatus==='Cancelled'?'Canceled':rawConfirmationStatus;
  const method=String(o.paymentMethod||'cod').toLowerCase();
  const methodLabel=method==='instapay'?'InstaPay':'Cash on delivery';
  const area=o.area||o.areaName||o.areaId||'Not specified';
@@ -220,7 +221,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
  const saveStatusLabel=mode==='native'?'Save changes':'Save order updates';
  return '<div class="dew-admin-order-detail">'+
   '<header class="dew-admin-order-header"><div class="dew-admin-order-heading"><span class="admin-eyebrow">ORDER DETAILS</span><h2>'+esc(o.number||'Order')+'</h2><p>Placed '+dateLabel+(timeLabel?' at '+timeLabel:'')+'</p></div><div class="dew-admin-order-actions"><button type="button" class="btn" id="'+printId+'">Print / Save PDF</button><button type="button" class="btn ghost" id="'+closeId+'">'+(mode==='native'?'Back to orders':'Close')+'</button></div></header>'+
-  '<div class="dew-admin-order-statuses">'+badge(confirmationStatus,confirmationStatus==='Confirmed'?'confirmed':'unconfirmed')+badge(paymentStatus,paymentStatus==='Paid'?'paid':'pending')+badge(fulfillmentStatus,fulfillmentStatus==='Delivered'?'fulfilled':fulfillmentStatus==='Cancelled'?'cancelled':'pending')+'</div>'+
+  '<div class="dew-admin-order-statuses">'+badge(confirmationStatus,confirmationStatus==='Confirmed'?'confirmed':confirmationStatus==='Canceled'?'cancelled':'unconfirmed')+badge(paymentStatus,paymentStatus==='Paid'?'paid':'pending')+badge(fulfillmentStatus,fulfillmentStatus==='Delivered'?'fulfilled':fulfillmentStatus==='Cancelled'?'cancelled':'pending')+'</div>'+
   '<div class="dew-admin-order-layout"><main class="dew-admin-order-main">'+
    '<section class="dew-admin-order-card"><div class="dew-admin-order-card-head"><h3>Items ordered</h3><span>'+lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0)+' total items</span></div><div class="dew-admin-order-items">'+itemRows+'</div>'+orderFinancialBreakdown(o,money)+'</section>'+
    (customerNote?'<section class="dew-admin-order-card"><h3>Customer note</h3><p class="dew-admin-order-note">'+esc(customerNote)+'</p></section>':'')+
@@ -230,7 +231,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
    '<section class="dew-admin-order-card"><h3>Customer</h3><b class="dew-admin-customer-name">'+esc([customer.first,customer.last].filter(Boolean).join(' ')||'Guest customer')+'</b><div class="dew-admin-detail-pair"><span>Phone</span><b>'+(customerPhone?'<a href="tel:'+esc(customerPhone)+'">'+esc(customerPhone)+'</a>':'—')+'</b></div>'+(whatsapp&&whatsapp!==customerPhone?'<div class="dew-admin-detail-pair"><span>WhatsApp</span><b>'+esc(whatsapp)+'</b></div>':'')+'</section>'+
    '<section class="dew-admin-order-card"><h3>Delivery</h3><div class="dew-admin-detail-pair"><span>Area</span><b>'+esc(area)+'</b></div><p class="dew-admin-address">'+esc(address)+'</p></section>'+
    '<section class="dew-admin-order-card"><h3>Payment</h3><div class="dew-admin-detail-pair"><span>Method</span><b>'+esc(methodLabel)+'</b></div><label class="dew-admin-order-field">Payment status<select id="dewOrderPayment"><option '+(paymentStatus==='Unpaid (COD)'?'selected':'')+'>Unpaid (COD)</option><option '+(paymentStatus==='Awaiting InstaPay payment'?'selected':'')+'>Awaiting InstaPay payment</option><option '+(paymentStatus==='Paid'?'selected':'')+'>Paid</option></select></label></section>'+
-   '<section class="dew-admin-order-card"><h3>Fulfilment</h3><label class="dew-admin-order-field">Order status<select id="dewOrderFulfillment">'+['Pending','Processing','Shipped','Delivered','Cancelled'].map(x=>'<option '+(fulfillmentStatus===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label class="dew-admin-order-field">Tracking number<input id="dewOrderTracking" value="'+esc(o.trackingNumber||'')+'" placeholder="Add tracking number"></label><label class="dew-admin-order-field">Confirmation<select id="dewOrderConfirmation"><option '+(confirmationStatus==='Not confirmed'?'selected':'')+'>Not confirmed</option><option '+(confirmationStatus==='Confirmed'?'selected':'')+'>Confirmed</option></select></label><button type="button" class="dew-admin-order-primary" id="'+saveStatusId+'">'+saveStatusLabel+'</button></section>'+
+   '<section class="dew-admin-order-card"><h3>Fulfilment</h3><label class="dew-admin-order-field">Order status<select id="dewOrderFulfillment">'+['Pending','Processing','Shipped','Delivered','Cancelled'].map(x=>'<option '+(fulfillmentStatus===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label class="dew-admin-order-field">Tracking number<input id="dewOrderTracking" value="'+esc(o.trackingNumber||'')+'" placeholder="Add tracking number"></label><label class="dew-admin-order-field">Confirmation<select id="dewOrderConfirmation"><option value="Not Yet" '+(confirmationStatus==='Not Yet'?'selected':'')+'>Not Yet</option><option value="Confirmed" '+(confirmationStatus==='Confirmed'?'selected':'')+'>Confirmed</option><option value="Canceled" '+(confirmationStatus==='Canceled'?'selected':'')+'>Canceled</option></select></label><button type="button" class="dew-admin-order-primary" id="'+saveStatusId+'">'+saveStatusLabel+'</button></section>'+
    '<button type="button" class="dew-admin-order-delete" id="'+deleteId+'">Delete order</button>'+
   '</aside></div></div>';
 }
@@ -1351,7 +1352,8 @@ function orders() {
     }
     list.innerHTML=tableHead+filtered.map(({o,idx})=>{
       const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
-      const confirmation=o.confirmationStatus||'Not confirmed';
+      const rawConfirmation=o.confirmationStatus||'Not Yet';
+      const confirmation=rawConfirmation==='Not confirmed'?'Not Yet':rawConfirmation==='Cancelled'?'Canceled':rawConfirmation;
       return `
       <article class="dew-order-card" data-open-order="${idx}">
         <div class="dew-order-cell dew-order-number-cell"><span class="dew-order-cell-label">Order</span><b class="dew-order-number">${esc(o.number || 'Order')}</b></div>
@@ -1360,7 +1362,7 @@ function orders() {
         <div class="dew-order-cell dew-order-total-cell"><span class="dew-order-cell-label">Total</span><b class="dew-order-total">${money(o.total)}</b></div>
         <div class="dew-order-cell dew-order-items-cell"><span class="dew-order-cell-label">Items</span><b>${itemCount}</b></div>
         <div class="dew-order-cell dew-order-delivery-cell"><span class="dew-order-cell-label">Delivery method</span><b>${esc(o.area || o.areaName || o.areaId || '—')}</b></div>
-        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Tags</span><div class="dew-order-badges">${badge(confirmation,confirmation==='Confirmed'?'confirmed':'unconfirmed')}</div></div>
+        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Tags</span><div class="dew-order-badges">${badge(confirmation,confirmation==='Confirmed'?'confirmed':confirmation==='Canceled'?'cancelled':'unconfirmed')}</div></div>
       </article>`;
     }).join('');
     list.querySelectorAll('[data-open-order]').forEach(card=>card.onclick=()=>openOrder(Number(card.dataset.openOrder)));
@@ -1371,7 +1373,7 @@ function orders() {
     const rows=[['Order','Date','Customer','Total','Items','Delivery method','Tags']];
     ordersList.forEach(o=>{
       const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
-      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),itemCount,o.area||o.areaName||o.areaId||'',o.confirmationStatus||'Not confirmed']);
+      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),itemCount,o.area||o.areaName||o.areaId||'',(o.confirmationStatus==='Not confirmed'?'Not Yet':o.confirmationStatus==='Cancelled'?'Canceled':o.confirmationStatus||'Not Yet')]);
     });
     const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
