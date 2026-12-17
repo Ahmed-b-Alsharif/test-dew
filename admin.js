@@ -1188,104 +1188,99 @@ function nativeOrders(){
  const customerName=o=>[o.customer?.first,o.customer?.last].filter(Boolean).join(' ')||'Guest customer';
  const fulfillment=o=>o.fulfillmentStatus||'Pending',payment=o=>o.paymentStatus||'Unpaid (COD)';
  const fulfilled=o=>['Shipped','Delivered'].includes(fulfillment(o));
- const badge=(v,k)=>'<span class="dew-order-badge '+k+'">'+esc(v)+'</span>';
- let filter='All',term='',range='30 days';
  const filters=['All','Unfulfilled','Unpaid','Paid','COD'];
+ let filter='All',term='',range='30 days';
 
-function renderList(){
-  const now = new Date();
-  const days = range === 'Today' ? 1 : range === '7 days' ? 7 : 30;
-  const inRange = o => {
-    const d = new Date(o.date || 0);
-    if (isNaN(d.getTime())) return false;
-    if (range === 'Today') return d.toDateString() === now.toDateString();
-    return (now - d) <= days * 86400000 && d <= now;
+ function renderList(){
+  const now=new Date();
+  const days=range==='Today'?1:range==='7 days'?7:30;
+  const inRange=o=>{
+   const d=new Date(o.date||0);
+   if(isNaN(d.getTime()))return false;
+   if(range==='Today')return d.toDateString()===now.toDateString();
+   return (now-d)<=days*86400000&&d<=now;
   };
-
-  const ranged = ordersList.filter(inRange);
-  const rows = ranged.map((o,i)=>({o,i})).filter(({o})=>{
-    if(term && ![o.number,customerName(o),o.customer?.phone,o.customer?.note].join(' ').toLowerCase().includes(term)) return false;
-    if(filter==='Unfulfilled') return !fulfilled(o)&&fulfillment(o)!=='Cancelled';
-    if(filter==='Unpaid') return payment(o)!=='Paid';
-    if(filter==='Paid') return payment(o)==='Paid';
-    if(filter==='COD') return o.paymentMethod!=='instapay';
-    return true;
-  });
-
-  const itemCount = ranged.reduce((sum,o)=>sum+(Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0),0);
-  const paymentBadge = o => '<span class="dew-shopify-badge '+(payment(o)==='Paid'?'paid':'unpaid')+'">Payment: '+esc(payment(o))+'</span>';
-  const fulfillmentBadge = o => {
-    const f = fulfillment(o);
-    const cls = fulfilled(o)?'fulfilled':f==='Cancelled'?'cancelled':'pending';
-    return '<span class="dew-shopify-badge '+cls+'">Order: '+esc(f==='Pending'?'Unfulfilled':f)+'</span>';
+  const ranged=ordersList.map((o,i)=>({o,i})).filter(({o})=>inRange(o));
+  const matches=({o})=>{
+   if(term&&![o.number,customerName(o),o.customer?.phone,o.customer?.note,o.area,o.areaName].join(' ').toLowerCase().includes(term))return false;
+   if(filter==='Unfulfilled')return !fulfilled(o)&&fulfillment(o)!=='Cancelled';
+   if(filter==='Unpaid')return payment(o)!=='Paid';
+   if(filter==='Paid')return payment(o)==='Paid';
+   if(filter==='COD')return o.paymentMethod!=='instapay';
+   return true;
   };
-  const confirmationBadge = o => {
-    const raw=o.confirmationStatus||'Not Yet';
-    const status=raw==='Not confirmed'?'Not Yet':raw==='Cancelled'?'Canceled':raw;
-    const cls=status==='Confirmed'?'confirmed':status==='Canceled'?'cancelled':'unconfirmed';
-    return '<span class="dew-shopify-badge '+cls+'">Confirmation: '+esc(status)+'</span>';
+  const rows=ranged.filter(matches);
+  const unfulfilledCount=ranged.filter(({o})=>!fulfilled(o)&&fulfillment(o)!=='Cancelled').length;
+  const unpaidCount=ranged.filter(({o})=>payment(o)!=='Paid').length;
+  const openTotal=ranged.reduce((sum,{o})=>sum+(fulfillment(o)==='Cancelled'?0:Number(o.total)||0),0);
+  const itemCount=ranged.reduce((sum,{o})=>sum+(Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0),0);
+  const paymentBadge=o=>'<span class="dew-mobile-order-badge '+(payment(o)==='Paid'?'paid':'unpaid')+'">'+esc(payment(o))+'</span>';
+  const fulfillmentBadge=o=>{
+   const f=fulfillment(o),cls=fulfilled(o)?'fulfilled':f==='Cancelled'?'cancelled':'pending';
+   return '<span class="dew-mobile-order-badge '+cls+'">'+esc(f==='Pending'?'Unfulfilled':f)+'</span>';
   };
-  const orderIsCancelled = o => fulfillment(o)==='Cancelled' || ['Canceled','Cancelled'].includes(o.confirmationStatus);
-
-  $('#view').innerHTML =
-    '<section class="dew-native-orders dew-shopify-orders">'+
-      '<header class="dew-shopify-heading">'+
-        '<div class="dew-shopify-title"><span class="dew-shopify-orders-icon">▤</span><h2>Orders</h2></div>'+
-        '<button class="dew-native-refresh" id="dewOrdersRefresh">↻</button>'+
-      '</header>'+
-      '<div class="dew-shopify-range">'+
-        ['Today','7 days','30 days'].map(r=>'<button data-native-range="'+r+'" class="'+(range===r?'active':'')+'">'+r+'</button>').join('')+
-      '</div>'+
-      '<div class="dew-shopify-analytics">'+
-        '<div><span>Orders</span><b>'+ranged.length+'</b></div>'+
-        '<div><span>Items ordered</span><b>'+itemCount+'</b></div>'+
-      '</div>'+
-      '<div class="dew-shopify-search"><span class="dew-shopify-search-icon">⌕</span><input id="dewNativeOrderSearch" type="search" value="'+esc(term)+'" placeholder="Search orders">'+
-      (term?'<button id="dewNativeSearchClear">×</button>':'')+'</div>'+
-      '<div class="dew-shopify-status-filters">'+
-        filters.map(f=>'<button class="'+(filter===f?'active':'')+'" data-native-filter="'+f+'">'+f+'</button>').join('')+
-      '</div>'+
-      '<div class="dew-shopify-list">'+
-        '<div class="dew-shopify-list-head"><b>'+rows.length+' '+(rows.length===1?'order':'orders')+'</b><span>Newest first</span></div>'+
-        (rows.length ? rows.map(({o,i})=>{
-          const c=o.customer||{};
-          const qty=Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0;
-          const location=[c.city,c.area,c.governorate].filter(Boolean).join(', ');
-          return '<div class="dew-shopify-order'+(orderIsCancelled(o)?' is-cancelled':'')+'" data-native-open="'+i+'">'+
-            '<div class="dew-shopify-order-main">'+
-              '<input class="dew-shopify-select" type="checkbox" disabled aria-label="Order selection">'+
-              '<div class="dew-shopify-order-content">'+
-                '<div class="dew-shopify-order-top"><div>'+
-                  '<span class="dew-shopify-order-date">'+dateText(o.date)+' · '+timeText(o.date)+'</span>'+
-                  '<b class="dew-shopify-order-number">'+esc(o.number||'Order')+'</b>'+
-                '</div><b class="dew-shopify-order-total">'+money(o.total)+'</b></div>'+
-                '<div class="dew-shopify-badges">'+paymentBadge(o)+fulfillmentBadge(o)+confirmationBadge(o)+'</div>'+
-                '<div class="dew-shopify-customer">'+esc(customerName(o))+' <span>· '+qty+' '+(qty===1?'item':'items')+'</span></div>'+
-                (location?'<div class="dew-shopify-location">⌖ '+esc(location)+'</div>':'')+
-              '</div>'+
-            '</div>'+
-          '</div>';
-        }).join('') : '<div class="dew-native-order-empty"><b>No orders found</b><span>Try changing the search or date range.</span></div>')+
-      '</div>'+
-    '</section>';
+  const confirmationBadge=o=>{
+   const raw=o.confirmationStatus||'Not Yet',status=raw==='Not confirmed'?'Not Yet':raw==='Cancelled'?'Canceled':raw;
+   const cls=status==='Confirmed'?'confirmed':status==='Canceled'?'cancelled':'unconfirmed';
+   return '<span class="dew-mobile-order-badge '+cls+'">'+esc(status)+'</span>';
+  };
+  const cancelled=o=>fulfillment(o)==='Cancelled'||['Canceled','Cancelled'].includes(o.confirmationStatus);
+  $('#view').innerHTML=
+   '<section class="dew-mobile-orders">'+
+    '<header class="dew-mobile-orders-heading"><div><p class="dew-mobile-orders-eyebrow">STORE MANAGEMENT</p><h2>Orders</h2><p class="dew-mobile-orders-subtitle">'+ranged.length+' total orders</p></div><button class="dew-mobile-refresh" id="dewOrdersRefresh" aria-label="Refresh orders">↻</button></header>'+
+    '<div class="dew-mobile-order-stats">'+
+     '<button class="dew-mobile-order-stat '+(filter==='All'?'active':'')+'" data-native-filter="All"><span>All orders</span><b>'+ranged.length+'</b></button>'+
+     '<button class="dew-mobile-order-stat '+(filter==='Unfulfilled'?'active':'')+'" data-native-filter="Unfulfilled"><span>Unfulfilled</span><b>'+unfulfilledCount+'</b></button>'+
+     '<button class="dew-mobile-order-stat '+(filter==='Unpaid'?'active':'')+'" data-native-filter="Unpaid"><span>Unpaid</span><b>'+unpaidCount+'</b></button>'+
+    '</div>'+
+    '<div class="dew-mobile-order-tools">'+
+     '<div class="dew-mobile-order-search"><span>⌕</span><input id="dewNativeOrderSearch" type="search" value="'+esc(term)+'" placeholder="Search orders or customers">'+(term?'<button id="dewNativeSearchClear" aria-label="Clear search">×</button>':'')+'</div>'+
+     '<div class="dew-mobile-order-tool-row"><button type="button" class="dew-mobile-order-export" id="dewNativeExportOrders">⇩ <span>Export CSV</span></button><div class="dew-mobile-order-open-total"><small>Open total</small><b>'+money(openTotal)+'</b></div></div>'+
+     '<div class="dew-mobile-order-filters">'+filters.map(f=>'<button class="'+(filter===f?'active':'')+'" data-native-filter="'+f+'">'+(f==='COD'?'Cash on delivery':f)+'</button>').join('')+'</div>'+
+    '</div>'+
+    '<div class="dew-mobile-order-range">'+['Today','7 days','30 days'].map(r=>'<button data-native-range="'+r+'" class="'+(range===r?'active':'')+'">'+r+'</button>').join('')+'</div>'+
+    '<div class="dew-mobile-order-list-head"><b>'+rows.length+' '+(rows.length===1?'order':'orders')+'</b><span>Newest first</span></div>'+
+    '<div class="dew-mobile-order-list">'+
+     (rows.length?rows.map(({o,i})=>{
+      const c=o.customer||{},qty=Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0;
+      const name=customerName(o),initial=(name.trim()[0]||'G').toUpperCase();
+      const location=[c.city,c.area,c.governorate,o.area,o.areaName].filter(Boolean).filter((v,j,a)=>a.indexOf(v)===j).join(', ');
+      return '<article class="dew-mobile-order-card'+(cancelled(o)?' is-cancelled':'')+'" data-native-open="'+i+'">'+
+       '<div class="dew-mobile-order-card-top"><div class="dew-mobile-order-identity"><b class="dew-mobile-order-number">'+esc(o.number||'Order')+'</b><small>'+dateText(o.date)+' · '+timeText(o.date)+'</small></div><b class="dew-mobile-order-total">'+money(o.total)+'</b></div>'+
+       '<div class="dew-mobile-order-customer"><span class="dew-mobile-order-avatar">'+esc(initial)+'</span><b>'+esc(name)+'</b><small>'+qty+' '+(qty===1?'item':'items')+'</small></div>'+
+       '<div class="dew-mobile-order-badges">'+paymentBadge(o)+fulfillmentBadge(o)+confirmationBadge(o)+(o.trackingNumber?'<span class="dew-mobile-order-badge tracking">Tracking added</span>':'')+'</div>'+
+       (location?'<div class="dew-mobile-order-location">⌖ '+esc(location)+'</div>':'')+
+       '<div class="dew-mobile-order-card-footer"><span>View order details</span><b>›</b></div>'+
+      '</article>';
+     }).join(''):'<div class="dew-mobile-order-empty"><b>No orders found</b><span>Try changing the search or date range.</span></div>')+
+    '</div>'+
+   '</section>';
 
   document.querySelectorAll('[data-native-range]').forEach(b=>b.onclick=()=>{range=b.dataset.nativeRange;renderList();});
   document.querySelectorAll('[data-native-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.nativeFilter;renderList();});
-  $('#dewNativeOrderSearch').oninput=e=>{term=e.target.value.trim().toLowerCase();renderList();const x=$('#dewNativeOrderSearch');x.focus();x.setSelectionRange(term.length,term.length);};
+  $('#dewNativeOrderSearch').oninput=e=>{term=e.target.value.trim().toLowerCase();renderList();const x=$('#dewNativeOrderSearch');x?.focus();x?.setSelectionRange(term.length,term.length);};
   $('#dewNativeSearchClear')?.addEventListener('click',()=>{term='';renderList();});
   document.querySelectorAll('[data-native-open]').forEach(b=>b.onclick=()=>renderDetail(Number(b.dataset.nativeOpen)));
-  $('#dewOrdersRefresh').onclick=async()=>{
-    const b=$('#dewOrdersRefresh');b.classList.add('loading');
-    try{
-      const response=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()}});
-      const result=await response.json().catch(()=>({}));
-      if(!response.ok||!result.ok)throw Error(result.error||'Could not load orders.');
-      ordersList=result.orders||[];renderList();toast('Orders refreshed.');
-    }catch(e){toast(e.message||'Could not refresh orders.',true);}
-    finally{$('#dewOrdersRefresh')?.classList.remove('loading');}
+  $('#dewNativeExportOrders').onclick=()=>{
+   const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+   const csvRows=[['Order','Date','Customer','Total','Payment status','Fulfillment status','Items','Delivery status','Delivery method','Confirmation']];
+   rows.forEach(({o})=>{
+    const qty=Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0;
+    csvRows.push([o.number||'',dateText(o.date)+' '+timeText(o.date),customerName(o),Number(o.total||0),payment(o),fulfillment(o),qty,o.trackingNumber?'Tracking added':'',o.area||o.areaName||o.areaId||'',o.confirmationStatus||'Not Yet']);
+   });
+   const csv='\uFEFF'+csvRows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+   const link=document.createElement('a');link.href=url;link.download='dew-orders-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   toast('Exported '+rows.length+' '+(rows.length===1?'order':'orders')+'.');
   };
-}
-function renderDetail(i){
+  $('#dewOrdersRefresh').onclick=async()=>{
+   const b=$('#dewOrdersRefresh');b.classList.add('loading');
+   try{const response=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()}});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not load orders.');ordersList=result.orders||[];renderList();toast('Orders refreshed.');}
+   catch(e){toast(e.message||'Could not refresh orders.',true);}
+   finally{$('#dewOrdersRefresh')?.classList.remove('loading');}
+  };
+ }
+ function renderDetail(i){
   const o=ordersList[i];if(!o)return;
   const money=value=>egp(Number(value||0));
   $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span></div>'+adminOrderDetailMarkup(o,money,'native')+'</section>';
@@ -1298,7 +1293,6 @@ function renderDetail(i){
  }
  renderList();
 }
-
 function orders() {
   if (isNativeApp || isMobileAdmin()) { nativeOrders(); return; }
   const money = value => egp(Number(value || 0));
