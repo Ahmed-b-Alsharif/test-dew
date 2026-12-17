@@ -5249,3 +5249,59 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-cost-summary>div{padding:3px 0}
  .dew-cost-summary b{font-size:.98rem}
 }
+
+
+/* DEW Admin — refined Shopify-inspired product economics and save feedback. */
+.dew-production-costs{border:1px solid #dfe8df!important;border-radius:16px!important;background:linear-gradient(145deg,#fff 0%,#fbfdfb 100%)!important;box-shadow:0 5px 22px rgba(25,62,43,.045)!important;overflow:hidden}
+.dew-production-costs .dew-cost-heading{gap:16px;align-items:center!important;padding-bottom:15px;border-bottom:1px solid #edf1ec}
+.dew-cost-eyebrow{display:block;margin-bottom:6px;color:#8b9a8e;font-size:10px;font-weight:800;letter-spacing:1.35px}
+.dew-cost-heading-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dew-cost-state{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #e7ebe5;border-radius:999px;background:#f7f8f6;color:#69766d;font-size:11px;font-weight:700;white-space:nowrap}
+.dew-cost-state:before{content:'';width:7px;height:7px;border-radius:50%;background:#98a49b}
+.dew-cost-state.is-saved{background:#edf6ef;border-color:#dcebdd;color:#27643d}.dew-cost-state.is-saved:before{background:#39965a}
+.dew-cost-state.is-editing{background:#fff6e8;border-color:#f1e3c8;color:#94651c}.dew-cost-state.is-editing:before{background:#d69a37}
+.dew-cost-total{padding:9px 13px;border:1px solid #dce9dd;background:#edf5ee;color:#174b32;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.dew-cost-items{gap:9px;margin:16px 0 12px}
+.dew-cost-row{grid-template-columns:minmax(0,1fr) minmax(150px,.36fr) 38px;gap:12px;padding:14px;background:#fff;border:1px solid #e8ede7;border-radius:13px;box-shadow:0 2px 7px rgba(30,50,38,.025);transition:border-color .16s,box-shadow .16s}
+.dew-cost-row:focus-within{border-color:#a8c5ae;box-shadow:0 0 0 3px rgba(68,126,83,.08)}
+.dew-cost-row label span{font-size:11px;letter-spacing:.15px;color:#68766b}
+.dew-cost-row input{height:44px;border-color:#e0e6df;border-radius:10px;font-size:14px}
+.dew-cost-row input:disabled{background:#f7f9f6;color:#34483a;border-color:#edf0eb;opacity:1;font-weight:600}
+.dew-cost-remove{height:44px;width:38px;border-radius:10px}
+.dew-cost-empty{background:#fafcf9;border-color:#dce7dc;color:#78847b}
+.dew-cost-add{min-height:44px;border:1px dashed #a9c2ad!important;border-radius:11px!important;background:#f7fbf7!important;color:#24583a!important;font-weight:700}
+.dew-cost-actions{justify-content:flex-end;margin:2px 0 16px}
+.dew-cost-actions button{flex:0 1 180px;min-height:43px;border-radius:10px;font-weight:750}
+.dew-cost-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;border:1px solid #e4ebe3;border-radius:13px;background:#f7faf6;overflow:hidden}
+.dew-cost-summary>div{padding:14px 15px;border-right:1px solid #e6ece4}
+.dew-cost-summary>div:last-child{border-right:0}
+.dew-cost-summary span{font-size:10px;font-weight:650;letter-spacing:.2px;color:#748076}
+.dew-cost-summary b{font-size:16px;font-variant-numeric:tabular-nums}
+.dew-cost-summary>div:nth-child(3) b{font-size:18px}
+.dew-cost-footnote{margin-top:13px!important;color:#7c877e!important;font-size:11px!important;line-height:1.55}
+#saveProduct.is-saved{background:#276a43!important;border-color:#276a43!important;color:#fff!important;box-shadow:0 3px 10px rgba(39,106,67,.18)}
+#saveProduct.is-saved:before{content:'✓';display:inline-block;margin-right:7px;font-weight:900}
+#saveProduct:disabled{opacity:.82;cursor:wait}
+@media(max-width:900px){.dew-cost-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.dew-cost-summary>div:nth-child(2){border-right:0}.dew-cost-summary>div:nth-child(-n+2){border-bottom:1px solid #e6ece4}}
+@media(max-width:699px){
+ .dew-production-costs{padding:15px!important;border-radius:14px!important}
+ .dew-production-costs .dew-cost-heading{align-items:flex-start!important;flex-direction:column;gap:10px}
+ .dew-cost-heading-meta{width:100%;justify-content:space-between}
+ .dew-cost-state{font-size:11px;padding:7px 10px}
+ .dew-cost-total{font-size:14px;padding:8px 11px}
+ .dew-cost-items{margin:13px 0 10px;gap:9px}
+ .dew-cost-row{grid-template-columns:minmax(0,1fr) 42px;gap:9px;padding:12px}
+ .dew-cost-row label:first-child{grid-column:1/-1}
+ .dew-cost-row label:nth-child(2){grid-column:1}
+ .dew-cost-row .dew-cost-remove{grid-column:2;grid-row:2;width:42px;height:44px;align-self:end}
+ .dew-cost-row label span{font-size:11px}
+ .dew-cost-row input{height:44px;font-size:16px}
+ .dew-cost-actions{gap:8px;margin:4px 0 13px}
+ .dew-cost-actions button{flex:1;min-height:44px}
+ .dew-cost-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dew-cost-summary>div{padding:12px 11px}
+ .dew-cost-summary span{font-size:10px}
+ .dew-cost-summary b,.dew-cost-summary>div:nth-child(3) b{font-size:15px}
+ .dew-cost-footnote{font-size:11px!important}
+}
+@media(min-width:700px) and (max-width:1050px){.dew-cost-row{grid-template-columns:minmax(0,1fr) minmax(125px,.45fr) 38px;gap:9px}}
