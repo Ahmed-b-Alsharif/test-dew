@@ -1238,7 +1238,7 @@ function nativeOrders(){
   const openTotal=all.reduce((sum,{o})=>sum+(isCancelled(o)||payment(o)==='Paid'?0:Number(o.total)||0),0);
   $('#view').innerHTML=
    '<section class="dew-mobile-orders">'+
-    '<header class="dew-mobile-orders-heading"><div><p class="dew-mobile-orders-eyebrow">STORE MANAGEMENT</p><h2>Orders</h2></div><div class="dew-mobile-orders-brand"><span>●</span><b>DEW</b><small>'+all.length+' total orders</small></div></header>'+
+    '<header class="dew-mobile-orders-heading"><div><p class="dew-mobile-orders-eyebrow">STORE MANAGEMENT</p><h2>Orders</h2></div><div class="dew-mobile-orders-brand"><button type="button" class="dew-mobile-refresh" id="dewOrdersRefresh" aria-label="Refresh orders">↻</button><b>DEW</b><small>'+all.length+' total orders</small></div></header>'+
     '<div class="dew-mobile-order-stats">'+
      '<button class="dew-mobile-order-stat '+(filter==='All'?'active':'')+'" data-native-filter="All"><span>All orders</span><b>'+all.length+'</b></button>'+
      '<button class="dew-mobile-order-stat '+(filter==='Unfulfilled'?'active':'')+'" data-native-filter="Unfulfilled"><span>Unfulfilled</span><b>'+unfulfilledCount+'</b></button>'+
