@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-let D = null, SHA = null, BASE_PRODUCTS_CONTENT = null, ordersList = [], ordersSHA = null, imageLibrary = [], welcomeLeads = [], welcomeLeadsError = '', tab = (() => { try { const requested=new URLSearchParams(location.search).get('tab'); return ['overview','homepage','pages','products','catalogs','media','orders','customers','discounts','offer','store','help','more'].includes(requested)?requested:'overview'; } catch { return 'overview'; } })(), q = '', chain = Promise.resolve(), themeEditorDirty = false, themeEditorDiscard = () => {};
+let D = null, SHA = null, BASE_PRODUCTS_CONTENT = null, ordersList = [], ordersSHA = null, imageLibrary = [], welcomeLeads = [], welcomeLeadsError = '', productionCostMap = {}, productionCostsAvailable = false, productionCostsError = '', tab = (() => { try { const requested=new URLSearchParams(location.search).get('tab'); return ['overview','homepage','pages','products','catalogs','media','orders','customers','discounts','offer','store','help','more'].includes(requested)?requested:'overview'; } catch { return 'overview'; } })(), q = '', chain = Promise.resolve(), themeEditorDirty = false, themeEditorDiscard = () => {};
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
 const catName = id => (D.catalogs.find(c => c.id === id) || {}).name || '-';
 const isNativeApp = (() => { try { return location.protocol === 'capacitor:' || !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
@@ -66,6 +66,19 @@ function applyInventoryToProducts(items,products=D.products){
 }
 function inventoryItemsForProduct(p){return Array.isArray(p.variants)&&p.variants.length?p.variants.map(v=>({productId:String(p.id),variantId:String(v.id),stock:Math.max(0,Math.floor(Number(v.stock)||0))})):[{productId:String(p.id),variantId:'',stock:Math.max(0,Math.floor(Number(p.stock)||0))}];}
 
+async function adminProductionCostsRequest(method,productId,items){
+ const response=await fetch(ADMIN_API+'/api/admin/product-costs',{method,headers:{Authorization:'Bearer '+adminToken(),'Content-Type':'application/json'},body:method==='PUT'||method==='DELETE'?JSON.stringify({productId,items}):undefined,cache:'no-store'});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.ok)throw Error(result.error||'Could not load or save private production costs.');
+ if(method==='GET'){
+  productionCostMap={};
+  for(const row of result.items||[])productionCostMap[String(row.productId)]=Array.isArray(row.items)?row.items:[];
+ }
+ if(method==='PUT')productionCostMap[String(productId)]=Array.isArray(result.items)?result.items:[];
+ if(method==='DELETE')delete productionCostMap[String(productId)];
+ return result.items||[];
+}
+
 async function loadData() {
   const f = await gh('GET', 'contents/products.json?t=' + Date.now());
   SHA = f.sha; BASE_PRODUCTS_CONTENT = dec(f.content); D = JSON.parse(BASE_PRODUCTS_CONTENT);
@@ -73,7 +86,10 @@ async function loadData() {
   if (!D.discounts) D.discounts = [];
   D.catalogs = Array.isArray(D.catalogs) ? D.catalogs : [];
   D.catalogs.forEach(c => { if (!Array.isArray(c.productIds)) c.productIds = D.products.filter(p => p.catalog === c.id).map(p => p.id); });
+  // Production costs are loaded only from the authenticated private D1 endpoint.
+  (D.products||[]).forEach(product=>{if(Object.prototype.hasOwnProperty.call(product,'productionCosts'))delete product.productionCosts;});
   const inventoryItems=await adminInventoryRequest('GET');applyInventoryToProducts(inventoryItems);
+  try{await adminProductionCostsRequest('GET');productionCostsAvailable=true;productionCostsError='';}catch(costLoadError){productionCostsAvailable=false;productionCostsError=costLoadError.message||'Private cost storage is not available yet.';productionCostMap={};}
 
   const response=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()}});
   const result=await response.json().catch(()=>({}));
@@ -134,9 +150,11 @@ function save(message, propagateError=false) {
         BASE_PRODUCTS_CONTENT = latestContent;
         throw new Error('Products were changed in another admin session. Your unsaved changes were not written over the newer data. Refresh this admin page, reopen the product, and apply your changes again.');
       }
-      const r = await gh('PUT', 'contents/products.json', { message, content: enc(JSON.stringify(D, null, 2) + '\n'), sha: latest.sha });
+      const publicData={...D,products:(D.products||[]).map(product=>{const {productionCosts,...safeProduct}=product;return safeProduct;})};
+      const publicContent=JSON.stringify(publicData,null,2)+'\n';
+      const r = await gh('PUT', 'contents/products.json', { message, content: enc(publicContent), sha: latest.sha });
       SHA = r.content.sha;
-      BASE_PRODUCTS_CONTENT = JSON.stringify(D, null, 2) + '\n';
+      BASE_PRODUCTS_CONTENT = publicContent;
       const currentSlugs=productRouteSlugs();
       let previousSlugs=[];
       try { previousSlugs=JSON.parse(localStorage.getItem('dew_published_product_routes')||'[]'); } catch {}
@@ -810,6 +828,7 @@ function productForm(id) {
   if (!p) return;
   const initialInventorySnapshot=id?JSON.stringify(inventoryItemsForProduct(p)):null;
   let images=[...(p.images||[])];
+  let productionCosts=Array.isArray(productionCostMap[String(id)])?productionCostMap[String(id)].map(x=>({name:String(x.name||''),cost:Math.max(0,Number(x.cost)||0)})):[];
   let optionRows=(p.options||[]).map(x=>({name:x.name,values:[...(x.values||[])]}));
   let variantRows=(p.variants||[]).map(v=>({...v,options:{...(v.options||{})}}));
   const moneyLabel=n=>'EGP '+Number(n||0).toLocaleString('en-US');
@@ -821,6 +840,13 @@ function productForm(id) {
         <section class="editor-panel"><div class="editor-panel-title"><h3>Media</h3><span>Up to 8 images</span></div><div class="product-media-grid" id="productMedia"></div><label class="media-add">＋ Add images<input type="file" id="pf" accept="image/*" multiple></label><button type="button" class="text-link" id="chooseProductMedia">Choose from Media Library</button><p class="editor-hint">Product photos are automatically fitted to 1000 × 1250 px (4:5). The full photo is preserved without cropping and adapts to phone and desktop screens.</p></section>
         <section class="editor-panel"><h3>Product information</h3><div class="editor-field"><label>Title</label><input id="pn" value="${esc(p.name)}" placeholder="e.g. Dew Lip Balm"></div><div class="editor-field"><label>Description</label><textarea id="pdesc" rows="6" placeholder="Describe your product">${esc(p.description)}</textarea></div></section>
         <section class="editor-panel" id="pricingPanel"><h3>Base product pricing</h3><p class="editor-hint">Used only when this product has no variants. Each variant has its own price and sale price below.</p><div class="editor-two-col"><div class="editor-field"><label>Price (EGP)</label><input id="pp" type="number" min="0" step="1" value="${esc(p.price)}"></div><div class="editor-field"><label>Compare-at price / Sale price (EGP)</label><input id="pd" type="number" min="0" step="1" value="${esc(p.salePrice||'')}"><small>Enter a lower price to show a sale.</small></div></div><div class="price-preview" id="pricePreview">${moneyLabel(p.salePrice>0&&p.salePrice<p.price?p.salePrice:p.price)}</div></section>
+        <section class="editor-panel dew-production-costs" id="productionCostsPanel">
+          <div class="editor-panel-title"><div><h3>Production cost</h3><p class="editor-hint">${productionCostsAvailable?'Track what it costs to make one unit of this product. These numbers are private to Admin.':'Private cost storage is waiting for the Worker update. Deploy the Worker update, then refresh this page.'}</p></div><span class="dew-cost-total" id="productionCostTotal">${productionCostsAvailable?'EGP 0':'Unavailable'}</span></div>
+          <div class="dew-cost-items" id="productionCostItems"></div>
+          <button type="button" class="admin-view-store dew-cost-add" id="addProductionCost" ${productionCostsAvailable?'':'disabled'}>＋ Add cost item</button>
+          <div class="dew-cost-summary" ${productionCostsAvailable?'':'hidden'}><div><span>Total cost per unit</span><b id="productionCostSummary">EGP 0</b></div><div><span>Selling price</span><b id="productionSellingPrice">EGP 0</b></div><div><span>Profit per unit</span><b id="productionProfit">EGP 0</b></div><div><span>Profit margin</span><b id="productionMargin">0%</b></div></div>
+          <p class="editor-hint">Add each ingredient and packaging part separately, for example: formula, bottle, pump, cap, sticker, label, and box. Profit uses the active selling price before order-level discounts and delivery.</p>
+        </section>
         <section class="editor-panel"><div class="editor-panel-title"><h3>Variants</h3><span>Options such as Size, Color, Scent or Volume</span></div><div id="variantOptions"></div><button type="button" class="admin-view-store shopify-add-option" id="addVariantOption">＋ Add another option</button><div id="variantTable" style="margin-top:14px"></div><p class="editor-hint">Each variant has its own photo, price, sale price, quantity, SKU and barcode.</p></section>
         <section class="editor-panel" id="inventoryPanel"><h3>Base product inventory</h3><div class="editor-field"><label>Available quantity (used when there are no variants)</label><input id="ps" type="number" min="0" step="1" value="${Number(p.stock||0)}"></div><p class="editor-hint">For products with variants, stock is managed separately for each variant.</p></section>
         <section class="editor-panel"><h3>Search engine listing</h3>
@@ -835,6 +861,34 @@ function productForm(id) {
   const paint=()=>{$('#productMedia').innerHTML=images.map((u,i)=>`<div class="product-media-item ${i===0?'is-cover':''}" draggable="true" data-drag-image="${i}" title="Drag to rearrange"><img src="${esc(u)}" alt=""><button type="button" data-remove-image="${i}" aria-label="Remove image">×</button>${i===0?'<small>Cover photo</small>':'<small>Photo '+(i+1)+'</small>'}</div>`).join('')+'<div class="product-media-empty">＋</div>';document.querySelectorAll('[data-remove-image]').forEach(b=>b.onclick=()=>{images.splice(+b.dataset.removeImage,1);paint();});let dragIndex=-1;document.querySelectorAll('[data-drag-image]').forEach(item=>{item.addEventListener('dragstart',e=>{dragIndex=+item.dataset.dragImage;item.classList.add('is-dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(dragIndex));});item.addEventListener('dragend',()=>{dragIndex=-1;document.querySelectorAll('[data-drag-image]').forEach(x=>x.classList.remove('is-dragging','is-drop-target'));});item.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';item.classList.add('is-drop-target');});item.addEventListener('dragleave',()=>item.classList.remove('is-drop-target'));item.addEventListener('drop',e=>{e.preventDefault();item.classList.remove('is-drop-target');const from=dragIndex>=0?dragIndex:Number(e.dataTransfer.getData('text/plain')),to=+item.dataset.dragImage;if(!Number.isInteger(from)||from<0||from>=images.length||from===to)return;const [moved]=images.splice(from,1);images.splice(to,0,moved);paint();});});const mini=$('#miniProductPreview .mini-product-photo');mini.innerHTML=images[0]?'<img src="'+esc(images[0])+'" alt="">':'<span>DEW</span>';};
   const refreshPreview=()=>{$('#miniProductName').textContent=$('#pn').value||'Product title';const v=Number($('#pd').value)>0&&Number($('#pd').value)<Number($('#pp').value)?Number($('#pd').value):Number($('#pp').value);$('#miniProductPrice').textContent=moneyLabel(v);$('#pricePreview').textContent=moneyLabel(v);};
   const escAttr=s=>esc(s);
+  const productionMoney=n=>moneyLabel(Math.round((Number(n)||0)*100)/100);
+  const updateProductionSummary=()=>{
+    const total=productionCosts.reduce((n,x)=>n+Math.max(0,Number(x.cost)||0),0);
+    const sale=Number($('#pd')?.value)>0&&Number($('#pd').value)<Number($('#pp').value)?Number($('#pd').value):Number($('#pp').value);
+    const profit=sale-total,margin=sale>0?(profit/sale)*100:0;
+    $('#productionCostTotal').textContent=productionMoney(total);
+    $('#productionCostSummary').textContent=productionMoney(total);
+    $('#productionSellingPrice').textContent=productionMoney(sale);
+    $('#productionProfit').textContent=productionMoney(profit);
+    $('#productionMargin').textContent=sale>0?margin.toFixed(1)+'%':'—';
+    $('#productionProfit').classList.toggle('is-negative',profit<0);
+  };
+  const paintProductionCosts=()=>{
+    const host=$('#productionCostItems');if(!host)return;
+    host.innerHTML=productionCosts.length?productionCosts.map((item,i)=>'<div class="dew-cost-row"><label><span>Cost item</span><input type="text" maxlength="80" data-production-name="'+i+'" value="'+esc(item.name)+'" placeholder="e.g. Bottle, ingredients, sticker"></label><label><span>Cost (EGP)</span><input type="number" min="0" step="0.01" inputmode="decimal" data-production-value="'+i+'" value="'+(Number(item.cost)||'')+'" placeholder="0.00"></label><button type="button" class="dew-cost-remove" data-production-remove="'+i+'" aria-label="Remove cost item">×</button></div>').join(''):'<div class="dew-cost-empty">No production costs added yet. Add your first item below.</div>';
+    updateProductionSummary();
+  };
+  $('#addProductionCost').onclick=()=>{productionCosts.push({name:'',cost:0});paintProductionCosts();const inputs=document.querySelectorAll('[data-production-name]');inputs[inputs.length-1]?.focus();};
+  $('#productionCostItems').addEventListener('input',e=>{
+    const nameIndex=e.target.dataset.productionName,valueIndex=e.target.dataset.productionValue;
+    if(nameIndex!==undefined)productionCosts[Number(nameIndex)].name=e.target.value;
+    if(valueIndex!==undefined){productionCosts[Number(valueIndex)].cost=Math.max(0,Number(e.target.value)||0);updateProductionSummary();}
+  });
+  $('#productionCostItems').addEventListener('click',e=>{
+    const button=e.target.closest('[data-production-remove]');if(!button)return;
+    productionCosts.splice(Number(button.dataset.productionRemove),1);paintProductionCosts();
+  });
+  paintProductionCosts();
   const makeCombos=opts=>{if(!opts.length)return [];return opts.reduce((acc,opt)=>acc.flatMap(base=>opt.values.map(value=>({...base,[opt.name]:value}))),[{}]);};
   const optionIsMapped=(v,opts)=>opts.every(o=>o.name&&o.values.includes(String(v.options?.[o.name]??'')));
   let editingOptionRows=new Set(optionRows.map((_,i)=>i));
@@ -902,6 +956,7 @@ function productForm(id) {
     (D.catalogs||[]).forEach(c=>{if(Array.isArray(c.productIds))c.productIds=c.productIds.filter(productId=>String(productId)!==String(id));});
     try{
       await save('Delete product '+current.name,true);
+      if(productionCostsAvailable){try{await adminProductionCostsRequest('DELETE',id,[]);}catch(costError){toast('Product deleted, but its private cost record could not be cleaned up: '+costError.message,true);}}
       navigateAdmin('products');
     }catch(error){
       D.products.splice(Math.min(removedIndex,D.products.length),0,current);
@@ -909,10 +964,10 @@ function productForm(id) {
       productForm(id);
     }
   };
-  let productHandleEdited=!!p.shopifyHandle;$('#pHandle').oninput=()=>{productHandleEdited=true;};$('#pn').oninput=()=>{refreshPreview();if(!productHandleEdited)$('#pHandle').value=$('#pn').value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');};$('#pp').oninput=refreshPreview;$('#pd').oninput=refreshPreview;
+  let productHandleEdited=!!p.shopifyHandle;$('#pHandle').oninput=()=>{productHandleEdited=true;};$('#pn').oninput=()=>{refreshPreview();if(!productHandleEdited)$('#pHandle').value=$('#pn').value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');};$('#pp').oninput=()=>{refreshPreview();updateProductionSummary();};$('#pd').oninput=()=>{refreshPreview();updateProductionSummary();};
   $('#pf').onchange=async e=>{const files=[...e.target.files];if(images.length+files.length>8){toast('You can add up to 8 product photos.',true);}for(const file of files.slice(0,8-images.length)){try{const path=await uploadImage(await resizeProductImage(file));images.push(path);paint();}catch(err){toast(err.message,true);break;}}e.target.value='';};
   $('#chooseProductMedia').onclick=()=>chooseMedia(path=>{if(images.length>=8){toast('You can add up to 8 product photos.',true);return;}images.push(path);paint();});
-  $('#saveProduct').onclick=async()=>{const saveButton=$('#saveProduct');if(saveButton.disabled)return;saveButton.disabled=true;saveButton.textContent='Saving...';const name=$('#pn').value.trim(),enteredPrice=Number($('#pp').value);if(!name){toast('Product title is required.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}const cleanOptions=optionRows.filter(o=>o.name.trim()&&o.values.length).map(o=>({name:o.name.trim(),values:[...new Set(o.values)]}));const cleanVariants=cleanOptions.length?variantRows:[];if(!cleanOptions.length&&!(enteredPrice>0)){toast('Enter a valid product price.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}if(cleanOptions.length&&(!cleanVariants.length||cleanVariants.some(v=>!(Number(v.price)>0)||cleanOptions.some(o=>!o.values.includes(String(v.options?.[o.name]??'')))))){toast('Complete every variant: choose its option values and enter its own price.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}const price=cleanOptions.length?Number(cleanVariants[0].price):enteredPrice;const shopifyHandle=$('#pHandle').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!shopifyHandle){toast('Enter a URL handle for this product.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}if(D.products.some(x=>x.id!==id&&(x.shopifyHandle||String(x.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))===shopifyHandle)){toast('This product URL handle is already used. Choose another.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}const data={name,shopifyHandle,seoTitle:$('#pSeoTitle').value.trim(),seoDescription:$('#pSeoDescription').value.trim(),price,salePrice:cleanOptions.length?Number(cleanVariants[0].salePrice||0):Number($('#pd').value)||0,stock:cleanOptions.length?cleanVariants.reduce((n,v)=>n+Number(v.stock||0),0):Math.max(0,Math.floor(Number($('#ps').value)||0)),description:$('#pdesc').value.trim(),howToUse:$('#phow').value.trim(),tags:$('#ptags').value.trim(),images,visible:$('#pvStatus').value==='active',featured:$('#pfe').checked,options:cleanOptions,variants:cleanVariants};let savedId=id;if(id)Object.assign(p,data);else{savedId=uid();D.products.unshift({id:savedId,...data});}save((id?'Update ':'Add ')+name,true).then(async()=>{const savedProduct=D.products.find(x=>String(x.id)===String(savedId));if(savedProduct&&(!id||JSON.stringify(inventoryItemsForProduct(savedProduct))!==initialInventorySnapshot))await adminInventoryRequest('PUT',inventoryItemsForProduct(savedProduct));const heading=$('.product-editor-head h2');if(heading)heading.textContent=name;}).catch(err=>toast(err.message||'Product or stock could not be saved.',true)).finally(()=>{const b=$('#saveProduct');if(b){b.disabled=false;b.textContent='Save';}});};
+  $('#saveProduct').onclick=async()=>{const saveButton=$('#saveProduct');if(saveButton.disabled)return;saveButton.disabled=true;saveButton.textContent='Saving...';const name=$('#pn').value.trim(),enteredPrice=Number($('#pp').value);if(!name){toast('Product title is required.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}const cleanOptions=optionRows.filter(o=>o.name.trim()&&o.values.length).map(o=>({name:o.name.trim(),values:[...new Set(o.values)]}));const cleanVariants=cleanOptions.length?variantRows:[];if(!cleanOptions.length&&!(enteredPrice>0)){toast('Enter a valid product price.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}if(cleanOptions.length&&(!cleanVariants.length||cleanVariants.some(v=>!(Number(v.price)>0)||cleanOptions.some(o=>!o.values.includes(String(v.options?.[o.name]??'')))))){toast('Complete every variant: choose its option values and enter its own price.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}const price=cleanOptions.length?Number(cleanVariants[0].price):enteredPrice;const shopifyHandle=$('#pHandle').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!shopifyHandle){toast('Enter a URL handle for this product.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}if(D.products.some(x=>x.id!==id&&(x.shopifyHandle||String(x.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))===shopifyHandle)){toast('This product URL handle is already used. Choose another.',true);saveButton.disabled=false;saveButton.textContent='Save';return;}const data={name,shopifyHandle,seoTitle:$('#pSeoTitle').value.trim(),seoDescription:$('#pSeoDescription').value.trim(),price,salePrice:cleanOptions.length?Number(cleanVariants[0].salePrice||0):Number($('#pd').value)||0,stock:cleanOptions.length?cleanVariants.reduce((n,v)=>n+Number(v.stock||0),0):Math.max(0,Math.floor(Number($('#ps').value)||0)),description:$('#pdesc').value.trim(),howToUse:$('#phow').value.trim(),tags:$('#ptags').value.trim(),images,visible:$('#pvStatus').value==='active',featured:$('#pfe').checked,options:cleanOptions,variants:cleanVariants};const cleanedProductionCosts=productionCosts.filter(x=>x.name.trim()||Number(x.cost)>0).map(x=>({name:x.name.trim(),cost:Math.max(0,Number(x.cost)||0)}));let savedId=id;if(id)Object.assign(p,data);else{savedId=uid();D.products.unshift({id:savedId,...data});}save((id?'Update ':'Add ')+name,true).then(async()=>{const savedProduct=D.products.find(x=>String(x.id)===String(savedId));if(savedProduct&&(!id||JSON.stringify(inventoryItemsForProduct(savedProduct))!==initialInventorySnapshot))await adminInventoryRequest('PUT',inventoryItemsForProduct(savedProduct));if(productionCostsAvailable)await adminProductionCostsRequest('PUT',savedId,cleanedProductionCosts);const heading=$('.product-editor-head h2');if(heading)heading.textContent=name;}).catch(err=>toast(err.message||'Product or stock could not be saved.',true)).finally(()=>{const b=$('#saveProduct');if(b){b.disabled=false;b.textContent='Save';}});};
 }
 
 function exportProductsExcel(){
@@ -1004,7 +1059,7 @@ async function importProductsExcel(file){
       const byName=new Map(D.products.map(p=>[String(p.name||'').trim().toLowerCase(),p]));
       const merged=incoming.map(p=>{const old=byName.get(p.name.trim().toLowerCase());if(old){p.id=old.id;p.images=p.images.length?p.images:old.images;p.catalog=p.catalog||old.catalog;p.description=p.description||old.description;p.tags=p.tags||old.tags;p.featured=old.featured||p.featured;}return p;});
       const ids=new Set(merged.map(p=>p.id));D.products=[...D.products.filter(p=>!ids.has(p.id)),...merged];
-      const saved=await gh('PUT','contents/products.json',{message:'Import products from '+(isShopify?'Shopify CSV':'CSV/Excel'),content:enc(JSON.stringify(D,null,2)+'\n'),sha:SHA});
+      const importPublicData={...D,products:(D.products||[]).map(product=>{const {productionCosts,...safeProduct}=product;return safeProduct;})};const saved=await gh('PUT','contents/products.json',{message:'Import products from '+(isShopify?'Shopify CSV':'CSV/Excel'),content:enc(JSON.stringify(importPublicData,null,2)+'\n'),sha:SHA});
       SHA=saved.content.sha;
        const stockItems=merged.flatMap(inventoryItemsForProduct);await adminInventoryRequest('PUT',stockItems);
       closeModal();toast('Imported '+merged.length+' products successfully.');products();

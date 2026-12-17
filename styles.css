@@ -5219,3 +5219,31 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-native-app .dew-mobile-order-updated{font-size:9px!important}
  .dew-native-app .dew-mobile-order-empty{font-size:12px!important}
 }
+
+
+/* Dew Admin: simple per-product production cost editor */
+.dew-production-costs .editor-panel-title{align-items:flex-start}
+.dew-cost-total{white-space:nowrap;background:#edf4ef;color:#17452f;border-radius:999px;padding:7px 12px;font-weight:700;font-size:.92rem}
+.dew-cost-items{display:grid;gap:10px;margin:14px 0}
+.dew-cost-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.42fr) 36px;gap:10px;align-items:end;padding:12px;background:#f8f9f6;border:1px solid #e5e9e3;border-radius:12px}
+.dew-cost-row label{display:grid;gap:5px;min-width:0}
+.dew-cost-row label span{font-size:.78rem;font-weight:650;color:#626b64}
+.dew-cost-row input{width:100%;min-width:0;height:42px;border:1px solid #d9dfd9;border-radius:9px;background:#fff;padding:9px 11px;color:#1b1f1c}
+.dew-cost-row input:focus{outline:2px solid #9bb9a5;border-color:#47745a}
+.dew-cost-remove{width:36px;height:42px;border:0;border-radius:9px;background:#f8e9e7;color:#a33c31;font-size:1.35rem;cursor:pointer}
+.dew-cost-empty{padding:18px;text-align:center;border:1px dashed #cbd5cb;border-radius:12px;color:#727b73;font-size:.9rem}
+.dew-cost-add{width:100%;margin-bottom:14px}
+.dew-cost-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:14px;background:#f3f6f1;border-radius:12px}
+.dew-cost-summary>div{display:grid;gap:4px;min-width:0}
+.dew-cost-summary span{font-size:.75rem;color:#687269}
+.dew-cost-summary b{font-size:1rem;color:#173f2b;overflow-wrap:anywhere}
+.dew-cost-summary b.is-negative{color:#b33a2a}
+@media(max-width:699px){
+ .dew-cost-row{grid-template-columns:minmax(0,1fr) 36px;gap:8px}
+ .dew-cost-row label:first-child{grid-column:1/-1}
+ .dew-cost-row label:nth-child(2){grid-column:1}
+ .dew-cost-row .dew-cost-remove{grid-column:2;grid-row:2}
+ .dew-cost-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+ .dew-cost-summary>div{padding:3px 0}
+ .dew-cost-summary b{font-size:.98rem}
+}
