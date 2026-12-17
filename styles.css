@@ -5383,3 +5383,9 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-production-costs .dew-cost-actions button[hidden],
  .dew-production-costs .dew-cost-add[hidden]{display:none!important}
 }
+
+/* Production cost controls must remain visible in the mobile admin shell. */
+.dew-production-costs .admin-view-store:not([hidden]){display:flex!important}
+.dew-production-costs [hidden]{display:none!important}
+.dew-production-costs .dew-cost-actions{display:flex!important}
+.dew-production-costs .dew-cost-actions button:not([hidden]){display:flex!important}
