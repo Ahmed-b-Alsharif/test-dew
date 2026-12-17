@@ -1188,97 +1188,110 @@ function nativeOrders(){
  const customerName=o=>[o.customer?.first,o.customer?.last].filter(Boolean).join(' ')||'Guest customer';
  const fulfillment=o=>o.fulfillmentStatus||'Pending',payment=o=>o.paymentStatus||'Unpaid (COD)';
  const fulfilled=o=>['Shipped','Delivered'].includes(fulfillment(o));
- const filters=['All','Unfulfilled','Unpaid','Paid','COD'];
- let filter='All',term='',range='30 days';
-
+ const filters=['All','Unfulfilled','Paid','COD'];
+ let filter='All',term='',expandedOrder=null;
+ const isCancelled=o=>fulfillment(o)==='Cancelled'||['Canceled','Cancelled'].includes(o.confirmationStatus);
+ const statusChip=(label,cls)=>'<span class="dew-mobile-order-badge '+cls+'">'+esc(label)+'</span>';
+ function expandedMarkup(o,i){
+  const c=o.customer||{},lines=Array.isArray(o.lines)?o.lines:[];
+  const method=String(o.paymentMethod||'cod').toLowerCase()==='instapay'?'InstaPay':'Cash on delivery';
+  const area=o.area||o.areaName||o.areaId||'Not specified';
+  const address=c.address||'No delivery address supplied';
+  const phone=c.phone||c.whatsapp||'';
+  const items=lines.length?lines.map(line=>{
+   const qty=Math.max(0,Number(line.qty)||0),unit=Math.max(0,Number(line.unit)||0);
+   const total=Number.isFinite(Number(line.total))?Number(line.total):unit*qty;
+   const product=(D?.products||[]).find(p=>String(p.id)===String(line.id));
+   const variant=product?.variants?.find(v=>String(v.id)===String(line.variantId));
+   const optionText=line.options&&Object.keys(line.options).length?Object.entries(line.options).map(([k,v])=>esc(k)+': '+esc(v)).join(' · '):'';
+   return '<div class="dew-mobile-order-item"><div><b>'+esc(line.name||product?.name||'Product')+'</b><small>'+esc(optionText||line.variant||'')+'</small><small>'+qty+' × '+money(unit)+'</small></div><strong>'+money(total)+'</strong></div>';
+  }).join(''):'<p class="dew-mobile-order-no-items">No item details were saved for this order.</p>';
+  return '<div class="dew-mobile-order-expanded">'+
+   '<div class="dew-mobile-order-meta-grid">'+
+    '<div><small>DELIVERY METHOD</small><b>'+esc(area)+'</b></div>'+
+    '<div><small>DELIVERY STATUS</small><b>'+esc(fulfillment(o))+'</b></div>'+
+    '<div><small>PAYMENT METHOD</small><b>'+esc(method)+'</b></div>'+
+    '<div><small>NOTE</small><b>'+esc(o.note||c.note||'—')+'</b></div>'+
+   '</div>'+
+   '<div class="dew-mobile-order-items-block"><small>ITEMS</small>'+items+'</div>'+
+   orderFinancialBreakdown(o,money)+
+   '<div class="dew-mobile-order-address"><span>⌖</span><div>'+esc(address)+(phone?'<small>'+esc(phone)+'</small>':'')+'</div></div>'+
+   '<div class="dew-mobile-order-actions">'+
+    (payment(o)==='Paid'?'': '<button type="button" data-native-paid="'+i+'">Mark as paid</button>')+
+    (isCancelled(o)?'<button type="button" class="secondary" data-native-restore="'+i+'">Restore order</button>':'<button type="button" class="secondary" data-native-manage="'+i+'">Manage order</button>')+
+   '</div>'+
+   '<p class="dew-mobile-order-updated">'+(isCancelled(o)?'Cancelled order':'')+'</p>'+
+  '</div>';
+ }
  function renderList(){
-  const now=new Date();
-  const days=range==='Today'?1:range==='7 days'?7:30;
-  const inRange=o=>{
-   const d=new Date(o.date||0);
-   if(isNaN(d.getTime()))return false;
-   if(range==='Today')return d.toDateString()===now.toDateString();
-   return (now-d)<=days*86400000&&d<=now;
-  };
-  const ranged=ordersList.map((o,i)=>({o,i})).filter(({o})=>inRange(o));
+  const all=ordersList.map((o,i)=>({o,i}));
   const matches=({o})=>{
    if(term&&![o.number,customerName(o),o.customer?.phone,o.customer?.note,o.area,o.areaName].join(' ').toLowerCase().includes(term))return false;
-   if(filter==='Unfulfilled')return !fulfilled(o)&&fulfillment(o)!=='Cancelled';
-   if(filter==='Unpaid')return payment(o)!=='Paid';
+   if(filter==='Unfulfilled')return !fulfilled(o)&&!isCancelled(o);
    if(filter==='Paid')return payment(o)==='Paid';
-   if(filter==='COD')return o.paymentMethod!=='instapay';
+   if(filter==='COD')return String(o.paymentMethod||'cod').toLowerCase()!=='instapay';
    return true;
   };
-  const rows=ranged.filter(matches);
-  const unfulfilledCount=ranged.filter(({o})=>!fulfilled(o)&&fulfillment(o)!=='Cancelled').length;
-  const unpaidCount=ranged.filter(({o})=>payment(o)!=='Paid').length;
-  const openTotal=ranged.reduce((sum,{o})=>sum+(fulfillment(o)==='Cancelled'?0:Number(o.total)||0),0);
-  const itemCount=ranged.reduce((sum,{o})=>sum+(Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0),0);
-  const paymentBadge=o=>'<span class="dew-mobile-order-badge '+(payment(o)==='Paid'?'paid':'unpaid')+'">'+esc(payment(o))+'</span>';
-  const fulfillmentBadge=o=>{
-   const f=fulfillment(o),cls=fulfilled(o)?'fulfilled':f==='Cancelled'?'cancelled':'pending';
-   return '<span class="dew-mobile-order-badge '+cls+'">'+esc(f==='Pending'?'Unfulfilled':f)+'</span>';
-  };
-  const confirmationBadge=o=>{
-   const raw=o.confirmationStatus||'Not Yet',status=raw==='Not confirmed'?'Not Yet':raw==='Cancelled'?'Canceled':raw;
-   const cls=status==='Confirmed'?'confirmed':status==='Canceled'?'cancelled':'unconfirmed';
-   return '<span class="dew-mobile-order-badge '+cls+'">'+esc(status)+'</span>';
-  };
-  const cancelled=o=>fulfillment(o)==='Cancelled'||['Canceled','Cancelled'].includes(o.confirmationStatus);
+  const rows=all.filter(matches);
+  const unfulfilledCount=all.filter(({o})=>!fulfilled(o)&&!isCancelled(o)).length;
+  const unpaidCount=all.filter(({o})=>payment(o)!=='Paid').length;
+  const openTotal=all.reduce((sum,{o})=>sum+(isCancelled(o)||payment(o)==='Paid'?0:Number(o.total)||0),0);
   $('#view').innerHTML=
    '<section class="dew-mobile-orders">'+
-    '<header class="dew-mobile-orders-heading"><div><p class="dew-mobile-orders-eyebrow">STORE MANAGEMENT</p><h2>Orders</h2><p class="dew-mobile-orders-subtitle">'+ranged.length+' total orders</p></div><button class="dew-mobile-refresh" id="dewOrdersRefresh" aria-label="Refresh orders">↻</button></header>'+
+    '<header class="dew-mobile-orders-heading"><div><p class="dew-mobile-orders-eyebrow">STORE MANAGEMENT</p><h2>Orders</h2></div><div class="dew-mobile-orders-brand"><span>●</span><b>DEW</b><small>'+all.length+' total orders</small></div></header>'+
     '<div class="dew-mobile-order-stats">'+
-     '<button class="dew-mobile-order-stat '+(filter==='All'?'active':'')+'" data-native-filter="All"><span>All orders</span><b>'+ranged.length+'</b></button>'+
+     '<button class="dew-mobile-order-stat '+(filter==='All'?'active':'')+'" data-native-filter="All"><span>All orders</span><b>'+all.length+'</b></button>'+
      '<button class="dew-mobile-order-stat '+(filter==='Unfulfilled'?'active':'')+'" data-native-filter="Unfulfilled"><span>Unfulfilled</span><b>'+unfulfilledCount+'</b></button>'+
      '<button class="dew-mobile-order-stat '+(filter==='Unpaid'?'active':'')+'" data-native-filter="Unpaid"><span>Unpaid</span><b>'+unpaidCount+'</b></button>'+
     '</div>'+
-    '<div class="dew-mobile-order-tools">'+
-     '<div class="dew-mobile-order-search"><span>⌕</span><input id="dewNativeOrderSearch" type="search" value="'+esc(term)+'" placeholder="Search orders or customers">'+(term?'<button id="dewNativeSearchClear" aria-label="Clear search">×</button>':'')+'</div>'+
-     '<div class="dew-mobile-order-tool-row"><button type="button" class="dew-mobile-order-export" id="dewNativeExportOrders">⇩ <span>Export CSV</span></button><div class="dew-mobile-order-open-total"><small>Open total</small><b>'+money(openTotal)+'</b></div></div>'+
-     '<div class="dew-mobile-order-filters">'+filters.map(f=>'<button class="'+(filter===f?'active':'')+'" data-native-filter="'+f+'">'+(f==='COD'?'Cash on delivery':f)+'</button>').join('')+'</div>'+
-    '</div>'+
-    '<div class="dew-mobile-order-range">'+['Today','7 days','30 days'].map(r=>'<button data-native-range="'+r+'" class="'+(range===r?'active':'')+'">'+r+'</button>').join('')+'</div>'+
-    '<div class="dew-mobile-order-list-head"><b>'+rows.length+' '+(rows.length===1?'order':'orders')+'</b><span>Newest first</span></div>'+
+    '<div class="dew-mobile-order-search"><span>⌕</span><input id="dewNativeOrderSearch" type="search" value="'+esc(term)+'" placeholder="Search orders or customers">'+(term?'<button id="dewNativeSearchClear" aria-label="Clear search">×</button>':'')+'</div>'+
+    '<div class="dew-mobile-order-tool-row"><button type="button" class="dew-mobile-order-export" id="dewNativeExportOrders">⇩ <span>Export CSV</span></button><div class="dew-mobile-order-open-total"><small>OPEN TOTAL</small><b>'+money(openTotal)+'</b></div></div>'+
+    '<div class="dew-mobile-order-filters">'+filters.map(f=>'<button class="'+(filter===f?'active':'')+'" data-native-filter="'+f+'">'+(f==='COD'?'Cash on delivery':f)+'</button>').join('')+'</div>'+
+    '<div class="dew-mobile-order-list-head"><b>Showing '+rows.length+' of '+all.length+'</b></div>'+
     '<div class="dew-mobile-order-list">'+
      (rows.length?rows.map(({o,i})=>{
       const c=o.customer||{},qty=Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0;
-      const name=customerName(o),initial=(name.trim()[0]||'G').toUpperCase();
-      const location=[c.city,c.area,c.governorate,o.area,o.areaName].filter(Boolean).filter((v,j,a)=>a.indexOf(v)===j).join(', ');
-      return '<article class="dew-mobile-order-card'+(cancelled(o)?' is-cancelled':'')+'" data-native-open="'+i+'">'+
-       '<div class="dew-mobile-order-card-top"><div class="dew-mobile-order-identity"><b class="dew-mobile-order-number">'+esc(o.number||'Order')+'</b><small>'+dateText(o.date)+' · '+timeText(o.date)+'</small></div><b class="dew-mobile-order-total">'+money(o.total)+'</b></div>'+
-       '<div class="dew-mobile-order-customer"><span class="dew-mobile-order-avatar">'+esc(initial)+'</span><b>'+esc(name)+'</b><small>'+qty+' '+(qty===1?'item':'items')+'</small></div>'+
-       '<div class="dew-mobile-order-badges">'+paymentBadge(o)+fulfillmentBadge(o)+confirmationBadge(o)+(o.trackingNumber?'<span class="dew-mobile-order-badge tracking">Tracking added</span>':'')+'</div>'+
-       (location?'<div class="dew-mobile-order-location">⌖ '+esc(location)+'</div>':'')+
-       '<div class="dew-mobile-order-card-footer"><span>View order details</span><b>›</b></div>'+
+      const name=customerName(o),initial=(name.trim()[0]||'G').toUpperCase(),cancelled=isCancelled(o),expanded=expandedOrder===i;
+      return '<article class="dew-mobile-order-card'+(cancelled?' is-cancelled':'')+(expanded?' is-expanded':'')+'">'+
+       '<button type="button" class="dew-mobile-order-card-toggle" data-native-toggle="'+i+'" aria-expanded="'+expanded+'">'+
+        '<span class="dew-mobile-order-card-top"><span class="dew-mobile-order-identity"><b class="dew-mobile-order-number">'+esc(o.number||'Order')+'</b><small>'+dateText(o.date)+' · '+timeText(o.date)+'</small></span><span class="dew-mobile-order-total">'+money(o.total)+' <i>'+ (expanded?'⌃':'⌄') +'</i></span></span>'+
+        '<span class="dew-mobile-order-customer"><span class="dew-mobile-order-avatar">'+esc(initial)+'</span><b>'+esc(name)+'</b><small>'+qty+' '+(qty===1?'item':'items')+'</small></span>'+
+        '<span class="dew-mobile-order-badges">'+statusChip(payment(o),payment(o)==='Paid'?'paid':'unpaid')+statusChip(fulfillment(o),cancelled?'cancelled':fulfilled(o)?'fulfilled':'pending')+(o.confirmationStatus?statusChip(o.confirmationStatus,['Canceled','Cancelled'].includes(o.confirmationStatus)?'cancelled':o.confirmationStatus==='Confirmed'?'confirmed':'unconfirmed'):'')+'</span>'+
+       '</button>'+
+       (expanded?expandedMarkup(o,i):'')+
       '</article>';
-     }).join(''):'<div class="dew-mobile-order-empty"><b>No orders found</b><span>Try changing the search or date range.</span></div>')+
+     }).join(''):'<div class="dew-mobile-order-empty"><b>No orders found</b><span>Try another search or filter.</span></div>')+
     '</div>'+
    '</section>';
-
-  document.querySelectorAll('[data-native-range]').forEach(b=>b.onclick=()=>{range=b.dataset.nativeRange;renderList();});
   document.querySelectorAll('[data-native-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.nativeFilter;renderList();});
+  document.querySelectorAll('[data-native-toggle]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.nativeToggle);expandedOrder=expandedOrder===i?null:i;renderList();});
   $('#dewNativeOrderSearch').oninput=e=>{term=e.target.value.trim().toLowerCase();renderList();const x=$('#dewNativeOrderSearch');x?.focus();x?.setSelectionRange(term.length,term.length);};
   $('#dewNativeSearchClear')?.addEventListener('click',()=>{term='';renderList();});
-  document.querySelectorAll('[data-native-open]').forEach(b=>b.onclick=()=>renderDetail(Number(b.dataset.nativeOpen)));
+  document.querySelectorAll('[data-native-manage]').forEach(b=>b.onclick=()=>renderDetail(Number(b.dataset.nativeManage)));
+  document.querySelectorAll('[data-native-paid]').forEach(b=>b.onclick=()=>updateInlineOrder(Number(b.dataset.nativePaid),{paymentStatus:'Paid'},'Payment marked as paid.'));
+  document.querySelectorAll('[data-native-restore]').forEach(b=>b.onclick=()=>updateInlineOrder(Number(b.dataset.nativeRestore),{fulfillmentStatus:'Pending',confirmationStatus:'Not Yet'},'Order restored.'));
   $('#dewNativeExportOrders').onclick=()=>{
-   const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-   const csvRows=[['Order','Date','Customer','Total','Payment status','Fulfillment status','Items','Delivery status','Delivery method','Confirmation']];
-   rows.forEach(({o})=>{
-    const qty=Array.isArray(o.lines)?o.lines.reduce((n,l)=>n+Number(l.qty||0),0):0;
-    csvRows.push([o.number||'',dateText(o.date)+' '+timeText(o.date),customerName(o),Number(o.total||0),payment(o),fulfillment(o),qty,o.trackingNumber?'Tracking added':'',o.area||o.areaName||o.areaId||'',o.confirmationStatus||'Not Yet']);
-   });
-   const csv='\uFEFF'+csvRows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+   const cell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+   const csvRows=[['Order','Date','Customer','Total','Payment status','Fulfillment status','Items','Delivery method','Confirmation']];
+   rows.forEach(({o})=>csvRows.push([o.number||'',dateText(o.date)+' '+timeText(o.date),customerName(o),Number(o.total||0),payment(o),fulfillment(o),(o.lines||[]).reduce((n,l)=>n+Number(l.qty||0),0),o.paymentMethod||'cod',o.confirmationStatus||'Not Yet']));
+   const csv='\uFEFF'+csvRows.map(row=>row.map(cell).join(',')).join('\r\n');
    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
    const link=document.createElement('a');link.href=url;link.download='dew-orders-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    toast('Exported '+rows.length+' '+(rows.length===1?'order':'orders')+'.');
   };
   $('#dewOrdersRefresh').onclick=async()=>{
-   const b=$('#dewOrdersRefresh');b.classList.add('loading');
-   try{const response=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()}});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not load orders.');ordersList=result.orders||[];renderList();toast('Orders refreshed.');}
+   const b=$('#dewOrdersRefresh');if(!b)return;b.classList.add('loading');
+   try{const response=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()}});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not load orders.');ordersList=result.orders||[];expandedOrder=null;renderList();toast('Orders refreshed.');}
    catch(e){toast(e.message||'Could not refresh orders.',true);}
    finally{$('#dewOrdersRefresh')?.classList.remove('loading');}
   };
+ }
+ async function updateInlineOrder(i,changes,message){
+  const o=ordersList[i];if(!o)return;
+  const previous={};for(const key of Object.keys(changes))previous[key]=o[key];
+  Object.assign(o,changes);
+  try{await saveOrders('Update '+o.number,o);toast(message);renderList();}
+  catch(e){Object.assign(o,previous);toast(e.message||'Could not update order.',true);renderList();}
  }
  function renderDetail(i){
   const o=ordersList[i];if(!o)return;
