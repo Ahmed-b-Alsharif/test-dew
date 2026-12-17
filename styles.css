@@ -5305,3 +5305,79 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-cost-footnote{font-size:11px!important}
 }
 @media(min-width:700px) and (max-width:1050px){.dew-cost-row{grid-template-columns:minmax(0,1fr) minmax(125px,.45fr) 38px;gap:9px}}
+
+
+/* DEW Admin: make production-cost controls unmistakable and reachable on phones. */
+@media(max-width:699px){
+ .dew-production-costs{overflow:visible!important}
+ .dew-production-costs .dew-cost-items{width:100%;min-width:0}
+ .dew-production-costs .dew-cost-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:10px!important;
+  width:100%;
+  min-width:0;
+  overflow:visible!important;
+  padding:12px!important;
+ }
+ .dew-production-costs .dew-cost-row label,
+ .dew-production-costs .dew-cost-row label:first-child,
+ .dew-production-costs .dew-cost-row label:nth-child(2){
+  grid-column:1!important;
+  width:100%;
+  min-width:0;
+ }
+ .dew-production-costs .dew-cost-row .dew-cost-remove{
+  display:flex!important;
+  grid-column:1!important;
+  grid-row:auto!important;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  width:100%!important;
+  min-height:44px!important;
+  height:44px!important;
+  margin-top:0;
+  font-size:0!important;
+  line-height:1;
+  touch-action:manipulation;
+ }
+ .dew-production-costs .dew-cost-row .dew-cost-remove:after{
+  content:"Delete item";
+  font-size:13px;
+  font-weight:700;
+ }
+ .dew-production-costs .dew-cost-add:not([hidden]){
+  display:flex!important;
+  align-items:center;
+  justify-content:center;
+  width:100%!important;
+  min-height:48px!important;
+  margin:8px 0 14px!important;
+  font-size:14px!important;
+  touch-action:manipulation;
+ }
+ .dew-production-costs .dew-cost-actions:not([hidden]){
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%;
+  gap:9px!important;
+  margin:8px 0 16px!important;
+ }
+ .dew-production-costs .dew-cost-actions button:not([hidden]){
+  display:flex!important;
+  align-items:center;
+  justify-content:center;
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-height:48px!important;
+  font-size:14px!important;
+  touch-action:manipulation;
+ }
+ .dew-production-costs #editProductionCosts:not([hidden]),
+ .dew-production-costs #doneProductionCosts:not([hidden]){
+  display:flex!important;
+ }
+ .dew-production-costs .dew-cost-actions button[hidden],
+ .dew-production-costs .dew-cost-add[hidden]{display:none!important}
+}
