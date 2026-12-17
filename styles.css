@@ -4807,3 +4807,16 @@ body:has(.collections-page-header) .logo{filter:none!important}
 #view .dew-order-badge.unconfirmed{background:#fff2df;color:#94600d}
 .dew-native-app .dew-shopify-badge.confirmed{background:#aee6c1;color:#174b2c}
 .dew-native-app .dew-shopify-badge.unconfirmed{background:#f8e6bd;color:#72500a}
+
+
+/* Show payment status as its own column on wide order lists. */
+@media(min-width:901px){
+ #view .dew-order-card{grid-template-columns:110px 125px minmax(165px,1.5fr) 100px 125px 55px minmax(145px,1.2fr) 190px;}
+ #view .dew-order-table-head{grid-template-columns:110px 125px minmax(165px,1.5fr) 100px 125px 55px minmax(145px,1.2fr) 190px;}
+ #view .dew-order-payment-cell{min-width:0;}
+ #view .dew-order-payment-cell .dew-order-badges{display:flex;flex-wrap:wrap;}
+}
+@media(min-width:901px) and (max-width:1150px){
+ #view .dew-order-card{grid-template-columns:75px 90px minmax(110px,1.2fr) 75px 112px 35px minmax(100px,1fr) 130px;gap:8px;padding:12px;}
+ #view .dew-order-table-head{grid-template-columns:75px 90px minmax(110px,1.2fr) 75px 112px 35px minmax(100px,1fr) 130px;gap:8px;padding:12px;}
+}
