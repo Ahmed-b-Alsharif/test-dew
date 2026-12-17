@@ -4922,3 +4922,87 @@ body:has(.collections-page-header) .logo{filter:none!important}
  #view .dew-orders-list>.dew-order-card .dew-order-cell-label{display:none!important;}
  #view .dew-orders-list>.dew-orders-empty{flex:0 0 auto!important;min-width:100%!important;}
 }
+
+
+/* Compact desktop admin sidebar and fit Orders table to the available content width. */
+@media (min-width: 901px) {
+  .admin-shell {
+    grid-template-columns: 184px minmax(0, 1fr) !important;
+  }
+  .admin-sidebar {
+    padding: 14px 10px !important;
+  }
+  .admin-brand {
+    gap: 8px !important;
+    padding: 0 5px 14px !important;
+  }
+  .admin-mark {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 10px !important;
+    font-size: 21px !important;
+    flex: 0 0 34px !important;
+  }
+  .admin-brand b { font-size: 13px !important; }
+  .admin-brand small { font-size: 8px !important; letter-spacing: 1px !important; }
+  .side-caption { padding: 15px 8px 7px !important; }
+  .admin-nav { gap: 3px !important; }
+  .side-link {
+    padding: 8px 9px !important;
+    gap: 8px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+  }
+  .sidebar-bottom {
+    padding: 10px 5px 2px !important;
+    gap: 7px !important;
+    font-size: 10px !important;
+  }
+  .admin-content {
+    max-width: none !important;
+    padding-left: clamp(16px, 2vw, 28px) !important;
+    padding-right: clamp(16px, 2vw, 28px) !important;
+  }
+  #view .dew-orders-list {
+    overflow-x: hidden !important;
+  }
+  #view .dew-orders-list > .dew-order-table-head,
+  #view .dew-orders-list > .dew-order-card {
+    grid-template-columns:
+      minmax(70px, .78fr)
+      minmax(82px, .9fr)
+      minmax(112px, 1.35fr)
+      minmax(70px, .72fr)
+      minmax(92px, 1fr)
+      minmax(108px, 1.12fr)
+      minmax(48px, .55fr)
+      minmax(92px, .95fr)
+      minmax(86px, .9fr)
+      minmax(82px, .88fr) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    column-gap: 7px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .admin-shell { grid-template-columns: 170px minmax(0, 1fr) !important; }
+  .admin-sidebar { padding-left: 8px !important; padding-right: 8px !important; }
+  .side-link { font-size: 11px !important; padding: 7px 7px !important; }
+  #view .dew-orders-list > .dew-order-table-head,
+  #view .dew-orders-list > .dew-order-card {
+    grid-template-columns:
+      minmax(58px, .72fr)
+      minmax(68px, .82fr)
+      minmax(96px, 1.2fr)
+      minmax(58px, .68fr)
+      minmax(78px, .92fr)
+      minmax(92px, 1.05fr)
+      minmax(40px, .48fr)
+      minmax(78px, .9fr)
+      minmax(72px, .82fr)
+      minmax(68px, .8fr) !important;
+    column-gap: 5px !important;
+  }
+}
