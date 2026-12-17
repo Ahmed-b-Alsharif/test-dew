@@ -1,0 +1,57 @@
+name: Validate DEW private production costs
+
+on:
+  pull_request:
+    paths:
+      - 'admin.js'
+      - 'worker.js'
+      - 'products.json'
+      - '.github/workflows/validate-dew-private-costs.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check Admin and Worker JavaScript syntax
+        run: |
+          node --check admin.js
+          node --check worker.js
+      - name: Ensure public catalogue contains no production cost fields
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const catalogue = JSON.parse(fs.readFileSync('products.json', 'utf8'));
+          function inspect(value, path = 'root') {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, child] of Object.entries(value)) {
+              if (/production.?cost/i.test(key)) {
+                throw new Error('Private production-cost field found in public catalogue at ' + path + '.' + key);
+              }
+              inspect(child, path + '.' + key);
+            }
+          }
+          inspect(catalogue);
+          console.log('Public catalogue contains no production-cost fields.');
+          NODE
+      - name: Verify private endpoint requires an Admin session
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const worker = fs.readFileSync('worker.js', 'utf8');
+          const admin = fs.readFileSync('admin.js', 'utf8');
+          const start = worker.indexOf('async function adminProductCosts(request,env){');
+          const end = worker.indexOf('async function publicInventory(env){', start);
+          if (start < 0 || end < 0) throw new Error('Private production-cost handler is missing.');
+          const handler = worker.slice(start, end);
+          if (!handler.includes('validAdminSession(request,env)')) throw new Error('Private endpoint is missing Admin-session authentication.');
+          if (!worker.includes('path==="/api/admin/product-costs"')) throw new Error('Private endpoint route is missing.');
+          if (!admin.includes('adminProductionCostsRequest')) throw new Error('Admin is not using the private production-cost endpoint.');
+          if (!admin.includes('const {productionCosts,...safeProduct}=product')) throw new Error('Public product save is missing the production-cost sanitizer.');
+          console.log('Private endpoint authentication and Admin data separation checks passed.');
+          NODE
