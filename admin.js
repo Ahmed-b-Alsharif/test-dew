@@ -1357,7 +1357,7 @@ function orders() {
       if(activeFilter==='COD') return o.paymentMethod!=='instapay';
       return true;
     });
-    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Total</span><span>Payment status</span><span>Items</span><span>Delivery method</span><span>Order status</span><span>Tags</span></div>';
+    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Fulfill by</span><span>Channel</span><span>Total</span><span>Payment status</span><span>Fulfillment status</span><span>Items</span><span>Delivery status</span><span>Delivery method</span><span>Tags</span></div>';
     if(!filtered.length){
       list.innerHTML=tableHead+'<div class="dew-orders-empty"><b>No matching orders</b><span>Try another search or filter.</span></div>';
       return;
@@ -1370,15 +1370,18 @@ function orders() {
       const orderStatusClass=['Shipped','Delivered'].includes(orderStatus)?'fulfilled':orderStatus==='Cancelled'?'cancelled':'pending';
       return `
       <article class="dew-order-card${orderIsCancelled(o)?' is-cancelled':''}" data-open-order="${idx}">
-        <div class="dew-order-cell dew-order-number-cell"><span class="dew-order-cell-label">Order</span><b class="dew-order-number">${esc(o.number || 'Order')}</b></div>
-        <div class="dew-order-cell dew-order-date-cell"><span class="dew-order-cell-label">Date</span><b class="dew-order-date">${dateText(o.date)}</b><small class="dew-order-time">${timeText(o.date)}</small></div>
-        <div class="dew-order-customer"><span class="dew-order-avatar">${esc((customerName(o).trim()[0]||'G').toUpperCase())}</span><div><span class="dew-order-cell-label">Customer</span><b>${esc(customerName(o))}</b><small>${esc(o.customer?.phone || 'No phone number')}</small></div></div>
-        <div class="dew-order-cell dew-order-total-cell"><span class="dew-order-cell-label">Total</span><b class="dew-order-total">${money(o.total)}</b></div>
-        <div class="dew-order-cell dew-order-payment-cell"><span class="dew-order-cell-label">Payment status</span><div class="dew-order-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}</div></div>
-        <div class="dew-order-cell dew-order-items-cell"><span class="dew-order-cell-label">Items</span><b>${itemCount}</b></div>
-        <div class="dew-order-cell dew-order-delivery-cell"><span class="dew-order-cell-label">Delivery method</span><b>${esc(o.area || o.areaName || o.areaId || '—')}</b></div>
-        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Order status</span><div class="dew-order-badges">${badge(orderStatusLabel,orderStatusClass)}</div></div>
-        <div class="dew-order-cell dew-order-tags-cell"><span class="dew-order-cell-label">Tags</span>${confirmation==='Confirmed'?'<span class="dew-order-tag confirmed">confirmed <b>✓</b></span>':(confirmation==='Canceled'||orderStatus==='Cancelled')?'<span class="dew-order-tag cancelled">cancelled <b>✕</b></span>':''}</div>
+        <div class="dew-order-cell dew-order-number-cell"><b class="dew-order-number">${esc(o.number || 'Order')}</b></div>
+        <div class="dew-order-cell dew-order-date-cell"><b class="dew-order-date">${dateText(o.date)}</b><small class="dew-order-time">${timeText(o.date)}</small></div>
+        <div class="dew-order-customer"><div><b>${esc(customerName(o))}</b></div></div>
+        <div class="dew-order-cell"><span class="dew-order-compact-value">—</span></div>
+        <div class="dew-order-cell"><span class="dew-order-compact-value">Online Store</span></div>
+        <div class="dew-order-cell dew-order-total-cell"><b class="dew-order-total">${money(o.total)}</b></div>
+        <div class="dew-order-cell dew-order-payment-cell"><div class="dew-order-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}</div></div>
+        <div class="dew-order-cell dew-order-confirmation-cell"><div class="dew-order-badges">${badge(orderStatusLabel,orderStatusClass)}</div></div>
+        <div class="dew-order-cell dew-order-items-cell"><b>${itemCount} item${itemCount===1?'':'s'}</b></div>
+        <div class="dew-order-cell dew-order-delivery-status-cell">${o.trackingNumber?'<span class="dew-order-tracking-tag">Tracking added</span>':''}</div>
+        <div class="dew-order-cell dew-order-delivery-cell"><span class="dew-order-compact-value">${esc(o.area || o.areaName || o.areaId || '—')}</span></div>
+        <div class="dew-order-cell dew-order-tags-cell">${confirmation==='Confirmed'?'<span class="dew-order-tag confirmed">confirmed <b>✓</b></span>':(confirmation==='Canceled'||orderStatus==='Cancelled')?'<span class="dew-order-tag cancelled">cancelled <b>✕</b></span>':''}</div>
       </article>`;
     }).join('');
     list.querySelectorAll('[data-open-order]').forEach(card=>card.onclick=()=>openOrder(Number(card.dataset.openOrder)));
@@ -1386,11 +1389,11 @@ function orders() {
   drawOrderCards();
   $('#dewExportOrders').onclick=()=>{
     const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-    const rows=[['Order','Date','Customer','Total','Payment status','Items','Delivery method','Order status','WhatsApp poll tag']];
+    const rows=[['Order','Date','Customer','Fulfill by','Channel','Total','Payment status','Fulfillment status','Items','Delivery status','Delivery method','WhatsApp poll tag']];
     ordersList.forEach(o=>{
       const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
       const pollTag=confirmationStatus(o)==='Confirmed'?'confirmed':(confirmationStatus(o)==='Canceled'||fulfillment(o)==='Cancelled')?'cancelled':'';
-      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),payment(o),itemCount,o.area||o.areaName||o.areaId||'',fulfillment(o),pollTag]);
+      rows.push([o.number||'',dateText(o.date),customerName(o),'','Online Store',Number(o.total||0),payment(o),fulfillment(o),itemCount,o.trackingNumber?'Tracking added':'',o.area||o.areaName||o.areaId||'',pollTag]);
     });
     const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
