@@ -1229,6 +1229,7 @@ function nativeOrders(){
    if(term&&![o.number,customerName(o),o.customer?.phone,o.customer?.note,o.area,o.areaName].join(' ').toLowerCase().includes(term))return false;
    if(filter==='Unfulfilled')return !fulfilled(o)&&!isCancelled(o);
    if(filter==='Paid')return payment(o)==='Paid';
+   if(filter==='Unpaid')return payment(o)!=='Paid';
    if(filter==='COD')return String(o.paymentMethod||'cod').toLowerCase()!=='instapay';
    return true;
   };
