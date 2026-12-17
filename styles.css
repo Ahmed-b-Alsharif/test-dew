@@ -4872,7 +4872,7 @@ body:has(.collections-page-header) .logo{filter:none!important}
 }
 
 
-/* Desktop Orders: exactly 11 aligned columns; mobile cards remain unchanged. */
+/* Desktop Orders: one identical fixed 11-column track definition for header and every row. */
 @media(min-width:901px){
  #view .dew-orders-list{
   display:flex!important;flex-direction:column!important;align-items:stretch!important;
@@ -4883,9 +4883,9 @@ body:has(.collections-page-header) .logo{filter:none!important}
  #view .dew-orders-list>.dew-order-table-head,
  #view .dew-orders-list>.dew-order-card{
   display:grid!important;flex:0 0 auto!important;
-  grid-template-columns:105px 135px minmax(165px,1.2fr) 90px 100px 140px 150px 65px 130px 120px 120px!important;
-  grid-auto-flow:column!important;grid-auto-columns:unset!important;
-  width:max-content!important;min-width:100%!important;max-width:none!important;
+  grid-template-columns:105px 135px 190px 90px 100px 140px 150px 65px 130px 120px 120px!important;
+  grid-auto-flow:row!important;grid-auto-columns:auto!important;
+  width:100%!important;min-width:1473px!important;max-width:none!important;
   box-sizing:border-box!important;align-items:center!important;
   column-gap:10px!important;white-space:nowrap!important;
  }
