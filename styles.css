@@ -5313,7 +5313,7 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-production-costs .dew-cost-items{width:100%;min-width:0}
  .dew-production-costs .dew-cost-row{
   display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
   gap:10px!important;
   width:100%;
   min-width:0;
@@ -5323,13 +5323,15 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-production-costs .dew-cost-row label,
  .dew-production-costs .dew-cost-row label:first-child,
  .dew-production-costs .dew-cost-row label:nth-child(2){
-  grid-column:1!important;
+  grid-column:auto!important;
   width:100%;
   min-width:0;
  }
+ .dew-production-costs .dew-cost-row label:first-child{grid-column:1!important}
+ .dew-production-costs .dew-cost-row label:nth-child(2){grid-column:2!important}
  .dew-production-costs .dew-cost-row .dew-cost-remove{
   display:flex!important;
-  grid-column:1!important;
+  grid-column:1/-1!important;
   grid-row:auto!important;
   align-items:center;
   justify-content:center;
