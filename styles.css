@@ -4883,9 +4883,9 @@ body:has(.collections-page-header) .logo{filter:none!important}
  #view .dew-orders-list>.dew-order-table-head,
  #view .dew-orders-list>.dew-order-card{
   display:grid!important;flex:0 0 auto!important;
-  grid-template-columns:105px 135px 190px 90px 100px 140px 150px 65px 130px 120px 120px!important;
+  grid-template-columns:105px 135px 190px 100px 140px 150px 65px 130px 120px 120px!important;
   grid-auto-flow:row!important;grid-auto-columns:auto!important;
-  width:100%!important;min-width:1473px!important;max-width:none!important;
+  width:100%!important;min-width:1383px!important;max-width:none!important;
   box-sizing:border-box!important;align-items:center!important;
   column-gap:10px!important;white-space:nowrap!important;
  }
