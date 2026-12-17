@@ -236,6 +236,35 @@ async function adminInventory(request,env){
  for(let i=0;i<statements.length;i+=80)await env.DB.batch(statements.slice(i,i+80));
  return adminJson(request,{ok:true,items:await readInventory(env,catalogue)});
 }
+async function adminProductCosts(request,env){
+ if(!await validAdminSession(request,env))return adminJson(request,{ok:false,error:"Unauthorized"},401);
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_costs (product_id TEXT PRIMARY KEY, costs_json TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+ if(request.method==="GET"){
+  const rows=await env.DB.prepare("SELECT product_id,costs_json FROM product_costs ORDER BY product_id").all();
+  const items=(rows.results||[]).map(row=>{let costs=[];try{costs=JSON.parse(row.costs_json)}catch{}return {productId:row.product_id,items:Array.isArray(costs)?costs:[]};});
+  return adminJson(request,{ok:true,items});
+ }
+ const raw=await request.text();
+ if(raw.length>32768)return adminJson(request,{ok:false,error:"Production cost update is too large."},413);
+ let body={};try{body=JSON.parse(raw)}catch{return adminJson(request,{ok:false,error:"Invalid production cost update."},400)}
+ const productId=clean(body.productId);
+ if(!productId||productId.length>128)return adminJson(request,{ok:false,error:"A valid product ID is required."},400);
+ if(request.method==="DELETE"){
+  await env.DB.prepare("DELETE FROM product_costs WHERE product_id=?").bind(productId).run();
+  return adminJson(request,{ok:true,items:[]});
+ }
+ if(request.method!=="PUT")return adminJson(request,{ok:false,error:"Method not allowed."},405);
+ if(!Array.isArray(body.items)||body.items.length>100)return adminJson(request,{ok:false,error:"Add no more than 100 cost items per product."},400);
+ const items=[];
+ for(const entry of body.items){
+  const name=clean(entry?.name),cost=Number(entry?.cost);
+  if(!name||name.length>80||!Number.isFinite(cost)||cost<0||cost>1000000000)return adminJson(request,{ok:false,error:"Each cost needs a name (up to 80 characters) and a valid non-negative amount."},400);
+  items.push({name,cost:Math.round(cost*100)/100});
+ }
+ const now=new Date().toISOString();
+ await env.DB.prepare("INSERT INTO product_costs (product_id,costs_json,updated_at) VALUES (?,?,?) ON CONFLICT(product_id) DO UPDATE SET costs_json=excluded.costs_json,updated_at=excluded.updated_at").bind(productId,JSON.stringify(items),now).run();
+ return adminJson(request,{ok:true,items});
+}
 async function publicInventory(env){
  const catalogue=await getProducts(env);return json({ok:true,items:await readInventory(env,catalogue)});
 }
@@ -777,6 +806,11 @@ export default {
       if(path==="/api/admin/carts"&&request.method==="DELETE")return await deleteAbandonedCart(request,env);
       if(path==="/api/cart/recover"&&request.method==="GET")return await getCartRecovery(request,env);
       if (path==="/api/inventory" && request.method==="GET") return await publicInventory(env);
+      if (path==="/api/admin/product-costs" && ["GET","PUT","DELETE"].includes(request.method)) {
+        const origin=request.headers.get("Origin")||"";
+        if(origin&&!ADMIN_ORIGINS.has(origin))return adminJson(request,{ok:false,error:"Origin not allowed."},403);
+        return await adminProductCosts(request,env);
+      }
       if (path==="/api/admin/inventory" && ["GET","PUT"].includes(request.method)) {
         const origin=request.headers.get("Origin")||"";
         if(origin&&!ADMIN_ORIGINS.has(origin))return adminJson(request,{ok:false,error:"Origin not allowed."},403);
