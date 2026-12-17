@@ -1357,7 +1357,7 @@ function orders() {
       if(activeFilter==='COD') return o.paymentMethod!=='instapay';
       return true;
     });
-    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Fulfill by</span><span>Channel</span><span>Total</span><span>Payment status</span><span>Fulfillment status</span><span>Items</span><span>Delivery status</span><span>Delivery method</span><span>Tags</span></div>';
+    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Fulfill by</span><span>Total</span><span>Payment status</span><span>Fulfillment status</span><span>Items</span><span>Delivery status</span><span>Delivery method</span><span>Tags</span></div>';
     if(!filtered.length){
       list.innerHTML=tableHead+'<div class="dew-orders-empty"><b>No matching orders</b><span>Try another search or filter.</span></div>';
       return;
@@ -1374,7 +1374,6 @@ function orders() {
         <div class="dew-order-cell dew-order-date-cell"><b class="dew-order-date">${dateText(o.date)}</b><small class="dew-order-time">${timeText(o.date)}</small></div>
         <div class="dew-order-customer"><div><b>${esc(customerName(o))}</b></div></div>
         <div class="dew-order-cell"><span class="dew-order-compact-value">—</span></div>
-        <div class="dew-order-cell"><span class="dew-order-compact-value">Online Store</span></div>
         <div class="dew-order-cell dew-order-total-cell"><b class="dew-order-total">${money(o.total)}</b></div>
         <div class="dew-order-cell dew-order-payment-cell"><div class="dew-order-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}</div></div>
         <div class="dew-order-cell dew-order-confirmation-cell"><div class="dew-order-badges">${badge(orderStatusLabel,orderStatusClass)}</div></div>
@@ -1389,11 +1388,11 @@ function orders() {
   drawOrderCards();
   $('#dewExportOrders').onclick=()=>{
     const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-    const rows=[['Order','Date','Customer','Fulfill by','Channel','Total','Payment status','Fulfillment status','Items','Delivery status','Delivery method','WhatsApp poll tag']];
+    const rows=[['Order','Date','Customer','Fulfill by','Total','Payment status','Fulfillment status','Items','Delivery status','Delivery method','WhatsApp poll tag']];
     ordersList.forEach(o=>{
       const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
       const pollTag=confirmationStatus(o)==='Confirmed'?'confirmed':(confirmationStatus(o)==='Canceled'||fulfillment(o)==='Cancelled')?'cancelled':'';
-      rows.push([o.number||'',dateText(o.date),customerName(o),'','Online Store',Number(o.total||0),payment(o),fulfillment(o),itemCount,o.trackingNumber?'Tracking added':'',o.area||o.areaName||o.areaId||'',pollTag]);
+      rows.push([o.number||'',dateText(o.date),customerName(o),'',Number(o.total||0),payment(o),fulfillment(o),itemCount,o.trackingNumber?'Tracking added':'',o.area||o.areaName||o.areaId||'',pollTag]);
     });
     const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
