@@ -5152,3 +5152,36 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-native-app .dew-mobile-order-updated{text-align:center;margin:0 0 7px;font-size:7px;color:#a0a69f}
  .dew-native-app .dew-mobile-order-empty{padding:28px 12px;border:1px dashed #e8e4dc;border-radius:14px;background:#fff;text-align:center;color:#7c877f;font-size:10px}
 }
+
+
+/* Slightly larger text only in the mobile Orders view. No layout or spacing changes. */
+@media(max-width:699px){
+ .dew-native-app .dew-mobile-orders-eyebrow{font-size:9px!important}
+ .dew-native-app .dew-mobile-orders-brand>small{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-stat span{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-search input{font-size:12px!important}
+ .dew-native-app .dew-mobile-order-export{font-size:11px!important}
+ .dew-native-app .dew-mobile-order-open-total small{font-size:8px!important}
+ .dew-native-app .dew-mobile-order-open-total b{font-size:12px!important}
+ .dew-native-app .dew-mobile-order-filters button{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-list-head,.dew-native-app .dew-mobile-order-list-head b{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-number{font-size:15px!important}
+ .dew-native-app .dew-mobile-order-identity small{font-size:9px!important}
+ .dew-native-app .dew-mobile-order-total{font-size:13px!important}
+ .dew-native-app .dew-mobile-order-customer>b{font-size:11px!important}
+ .dew-native-app .dew-mobile-order-customer>small{font-size:9px!important}
+ .dew-native-app .dew-mobile-order-badge{font-size:9px!important}
+ .dew-native-app .dew-mobile-order-meta-grid small,.dew-native-app .dew-mobile-order-items-block>small{font-size:8px!important}
+ .dew-native-app .dew-mobile-order-meta-grid b{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-item b,.dew-native-app .dew-mobile-order-item>strong{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-item small{font-size:9px!important}
+ .dew-native-app .dew-mobile-order-no-items{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-expanded .dew-admin-summary-row{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-expanded .dew-admin-summary-total{font-size:11px!important}
+ .dew-native-app .dew-mobile-order-expanded .dew-admin-summary-you-save,.dew-native-app .dew-mobile-order-expanded .dew-admin-summary-legacy{font-size:9px!important}
+ .dew-native-app .dew-mobile-order-address{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-address small{font-size:9px!important}
+ .dew-native-app .dew-mobile-order-actions button{font-size:10px!important}
+ .dew-native-app .dew-mobile-order-updated{font-size:8px!important}
+ .dew-native-app .dew-mobile-order-empty{font-size:11px!important}
+}
