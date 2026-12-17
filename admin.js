@@ -1357,7 +1357,7 @@ function orders() {
       if(activeFilter==='COD') return o.paymentMethod!=='instapay';
       return true;
     });
-    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Total</span><span>Payment status</span><span>Items</span><span>Delivery method</span><span>Order status / Confirmation</span></div>';
+    const tableHead = '<div class="dew-order-table-head"><span>Order</span><span>Date</span><span>Customer</span><span>Total</span><span>Payment status</span><span>Items</span><span>Delivery method</span><span>Order status</span><span>Tags</span></div>';
     if(!filtered.length){
       list.innerHTML=tableHead+'<div class="dew-orders-empty"><b>No matching orders</b><span>Try another search or filter.</span></div>';
       return;
@@ -1377,7 +1377,8 @@ function orders() {
         <div class="dew-order-cell dew-order-payment-cell"><span class="dew-order-cell-label">Payment status</span><div class="dew-order-badges">${badge(payment(o),payment(o)==='Paid'?'paid':'unpaid')}</div></div>
         <div class="dew-order-cell dew-order-items-cell"><span class="dew-order-cell-label">Items</span><b>${itemCount}</b></div>
         <div class="dew-order-cell dew-order-delivery-cell"><span class="dew-order-cell-label">Delivery method</span><b>${esc(o.area || o.areaName || o.areaId || '—')}</b></div>
-        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Order status / Confirmation</span><div class="dew-order-badges">${badge(orderStatusLabel,orderStatusClass)}${badge(confirmation,confirmation==='Confirmed'?'confirmed':confirmation==='Canceled'?'cancelled':'unconfirmed')}</div></div>
+        <div class="dew-order-cell dew-order-confirmation-cell"><span class="dew-order-cell-label">Order status</span><div class="dew-order-badges">${badge(orderStatusLabel,orderStatusClass)}</div></div>
+        <div class="dew-order-cell dew-order-tags-cell"><span class="dew-order-cell-label">Tags</span>${confirmation==='Confirmed'?'<span class="dew-order-tag confirmed">confirmed <b>✓</b></span>':(confirmation==='Canceled'||orderStatus==='Cancelled')?'<span class="dew-order-tag cancelled">cancelled <b>✕</b></span>':''}</div>
       </article>`;
     }).join('');
     list.querySelectorAll('[data-open-order]').forEach(card=>card.onclick=()=>openOrder(Number(card.dataset.openOrder)));
@@ -1385,10 +1386,11 @@ function orders() {
   drawOrderCards();
   $('#dewExportOrders').onclick=()=>{
     const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-    const rows=[['Order','Date','Customer','Total','Payment status','Items','Delivery method','Order status','Confirmation']];
+    const rows=[['Order','Date','Customer','Total','Payment status','Items','Delivery method','Order status','WhatsApp poll tag']];
     ordersList.forEach(o=>{
       const itemCount=(Array.isArray(o.lines)?o.lines:[]).reduce((sum,line)=>sum+Number(line.qty||0),0);
-      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),payment(o),itemCount,o.area||o.areaName||o.areaId||'',fulfillment(o),confirmationStatus(o)]);
+      const pollTag=confirmationStatus(o)==='Confirmed'?'confirmed':(confirmationStatus(o)==='Canceled'||fulfillment(o)==='Cancelled')?'cancelled':'';
+      rows.push([o.number||'',dateText(o.date),customerName(o),Number(o.total||0),payment(o),itemCount,o.area||o.areaName||o.areaId||'',fulfillment(o),pollTag]);
     });
     const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
