@@ -829,6 +829,7 @@ function productForm(id) {
   const initialInventorySnapshot=id?JSON.stringify(inventoryItemsForProduct(p)):null;
   let images=[...(p.images||[])];
   let productionCosts=Array.isArray(productionCostMap[String(id)])?productionCostMap[String(id)].map(x=>({name:String(x.name||''),cost:Math.max(0,Number(x.cost)||0)})):[];
+  let productionCostsEditing=productionCosts.length===0;
   let optionRows=(p.options||[]).map(x=>({name:x.name,values:[...(x.values||[])]}));
   let variantRows=(p.variants||[]).map(v=>({...v,options:{...(v.options||{})}}));
   const moneyLabel=n=>'EGP '+Number(n||0).toLocaleString('en-US');
@@ -843,7 +844,8 @@ function productForm(id) {
         <section class="editor-panel dew-production-costs" id="productionCostsPanel">
           <div class="editor-panel-title"><div><h3>Production cost</h3><p class="editor-hint">${productionCostsAvailable?'Track what it costs to make one unit of this product. These numbers are private to Admin.':'Private cost storage is waiting for the Worker update. Deploy the Worker update, then refresh this page.'}</p></div><span class="dew-cost-total" id="productionCostTotal">${productionCostsAvailable?'EGP 0':'Unavailable'}</span></div>
           <div class="dew-cost-items" id="productionCostItems"></div>
-          <button type="button" class="admin-view-store dew-cost-add" id="addProductionCost" ${productionCostsAvailable?'':'disabled'}>＋ Add cost item</button>
+          <button type="button" class="admin-view-store dew-cost-add" id="addProductionCost" ${productionCostsAvailable&&productionCostsEditing?'':'hidden'} ${productionCostsAvailable?'':'disabled'}>＋ Add item</button>
+          <div class="dew-cost-actions" id="productionCostActions" ${productionCostsAvailable?'':'hidden'}><button type="button" class="admin-view-store" id="editProductionCosts" ${productionCostsEditing?'hidden':''}>Edit</button><button type="button" class="admin-primary" id="doneProductionCosts" ${productionCostsEditing?'':'hidden'}>Done</button></div>
           <div class="dew-cost-summary" ${productionCostsAvailable?'':'hidden'}><div><span>Total cost per unit</span><b id="productionCostSummary">EGP 0</b></div><div><span>Selling price</span><b id="productionSellingPrice">EGP 0</b></div><div><span>Profit per unit</span><b id="productionProfit">EGP 0</b></div><div><span>Profit margin</span><b id="productionMargin">0%</b></div></div>
           <p class="editor-hint">Add each ingredient and packaging part separately, for example: formula, bottle, pump, cap, sticker, label, and box. Profit uses the active selling price before order-level discounts and delivery.</p>
         </section>
@@ -875,10 +877,26 @@ function productForm(id) {
   };
   const paintProductionCosts=()=>{
     const host=$('#productionCostItems');if(!host)return;
-    host.innerHTML=productionCosts.length?productionCosts.map((item,i)=>'<div class="dew-cost-row"><label><span>Cost item</span><input type="text" maxlength="80" data-production-name="'+i+'" value="'+esc(item.name)+'" placeholder="e.g. Bottle, ingredients, sticker"></label><label><span>Cost (EGP)</span><input type="number" min="0" step="0.01" inputmode="decimal" data-production-value="'+i+'" value="'+(Number(item.cost)||'')+'" placeholder="0.00"></label><button type="button" class="dew-cost-remove" data-production-remove="'+i+'" aria-label="Remove cost item">×</button></div>').join(''):'<div class="dew-cost-empty">No production costs added yet. Add your first item below.</div>';
+    host.innerHTML=productionCosts.length?productionCosts.map((item,i)=>'<div class="dew-cost-row"><label><span>Item name</span><input type="text" maxlength="80" data-production-name="'+i+'" value="'+esc(item.name)+'" placeholder="e.g. Bottle, ingredients, sticker" '+(productionCostsEditing?'':'disabled')+'></label><label><span>Cost (EGP)</span><input type="number" min="0" step="0.01" inputmode="decimal" data-production-value="'+i+'" value="'+(Number(item.cost)||'')+'" placeholder="0.00" '+(productionCostsEditing?'':'disabled')+'></label>'+(productionCostsEditing?'<button type="button" class="dew-cost-remove" data-production-remove="'+i+'" aria-label="Remove cost item">×</button>':'')+'</div>').join(''):'<div class="dew-cost-empty">No production costs added yet. Add your first item below.</div>';
+    $('#addProductionCost').hidden=!productionCostsEditing;
+    $('#editProductionCosts').hidden=productionCostsEditing;
+    $('#doneProductionCosts').hidden=!productionCostsEditing;
     updateProductionSummary();
   };
   $('#addProductionCost').onclick=()=>{productionCosts.push({name:'',cost:0});paintProductionCosts();const inputs=document.querySelectorAll('[data-production-name]');inputs[inputs.length-1]?.focus();};
+  $('#editProductionCosts').onclick=()=>{productionCostsEditing=true;paintProductionCosts();};
+  $('#doneProductionCosts').onclick=async()=>{
+    const button=$('#doneProductionCosts');if(button.disabled)return;
+    if(productionCosts.some(item=>!String(item.name||'').trim()||!Number.isFinite(Number(item.cost))||Number(item.cost)<0)){toast('Enter an item name and a valid non-negative cost for every row.',true);return;}
+    const cleaned=productionCosts.map(item=>({name:String(item.name).trim(),cost:Math.round(Number(item.cost)*100)/100}));
+    button.disabled=true;button.textContent='Saving…';
+    try{
+      if(id&&productionCostsAvailable){await adminProductionCostsRequest('PUT',id,cleaned);}
+      productionCosts=cleaned;productionCostsEditing=false;paintProductionCosts();
+      toast(id?'Production costs saved and locked.':'Production costs will be saved when you save this new product.');
+    }catch(error){toast(error.message||'Could not save production costs.',true);}
+    finally{button.disabled=false;button.textContent='Done';}
+  };
   $('#productionCostItems').addEventListener('input',e=>{
     const nameIndex=e.target.dataset.productionName,valueIndex=e.target.dataset.productionValue;
     if(nameIndex!==undefined)productionCosts[Number(nameIndex)].name=e.target.value;
