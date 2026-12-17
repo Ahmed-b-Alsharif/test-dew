@@ -5233,6 +5233,7 @@ body:has(.collections-page-header) .logo{filter:none!important}
 .dew-cost-remove{width:36px;height:42px;border:0;border-radius:9px;background:#f8e9e7;color:#a33c31;font-size:1.35rem;cursor:pointer}
 .dew-cost-empty{padding:18px;text-align:center;border:1px dashed #cbd5cb;border-radius:12px;color:#727b73;font-size:.9rem}
 .dew-cost-add{width:100%;margin-bottom:14px}
+.dew-cost-actions{display:flex;gap:10px;margin:0 0 14px}.dew-cost-actions button{flex:1;min-height:42px}
 .dew-cost-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:14px;background:#f3f6f1;border-radius:12px}
 .dew-cost-summary>div{display:grid;gap:4px;min-width:0}
 .dew-cost-summary span{font-size:.75rem;color:#687269}
