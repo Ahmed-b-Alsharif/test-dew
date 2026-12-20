@@ -170,7 +170,6 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGN_ENTITLEMENTS=App/App.entitlements \
             build
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/App.app
