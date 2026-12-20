@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - ios-app-build
+      - ios-order-alert-reliability
   workflow_dispatch:
 
 permissions:
