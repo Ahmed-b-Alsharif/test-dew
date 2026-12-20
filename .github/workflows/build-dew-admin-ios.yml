@@ -75,14 +75,14 @@ jobs:
             ["localStorage.removeItem(ADMIN_SESSION_KEY); ", ""],
             ["function adminToken(){try{return sessionStorage.getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}",
              "function adminToken(){try{return localStorage.getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}"],
-            ["sessionStorage.setItem(ADMIN_SESSION_KEY,result.token)", "localStorage.setItem(ADMIN_SESSION_KEY,result.token)"],
+            ["sessionStorage.setItem(ADMIN_SESSION_KEY,result.token)", "localStorage.setItem(ADMIN_SESSION_KEY,result.token);window.dispatchEvent(new Event('dew-admin-login'))"],
             ["sessionStorage.removeItem(ADMIN_SESSION_KEY)", "localStorage.removeItem(ADMIN_SESSION_KEY)"]
           ];
           for (const [from, to] of replacements) {
             if (!s.includes(from)) throw new Error('Expected admin login code not found: ' + from);
             s = s.replaceAll(from, to);
           }
-          if (/sessionStorage\\.(?:getItem|setItem|removeItem)\\(ADMIN_SESSION_KEY\\)/.test(s)) {
+          if (/sessionStorage\.(?:getItem|setItem|removeItem)\(ADMIN_SESSION_KEY\)/.test(s)) {
             throw new Error('Admin session still uses temporary sessionStorage.');
           }
           fs.writeFileSync(file, s);
@@ -97,7 +97,8 @@ jobs:
           npx cap add ios
           npx cap sync ios
           npm install --no-save sharp esbuild
-          npx esbuild ../ios-assets/push-entry.js --bundle --platform=browser --format=iife --outfile=www/dew-push.js
+          cp ../ios-assets/push-entry.js ./push-entry.js
+          npx esbuild push-entry.js --bundle --platform=browser --format=iife --outfile=www/dew-push.js
           node - <<'NODE'
           const fs=require('fs');
           const p='www/index.html'; let h=fs.readFileSync(p,'utf8');
@@ -114,18 +115,19 @@ jobs:
           s=p.read_text()
           build='DEWCAF000000000000000001'
           ref='DEWCAF000000000000000002'
-          s=s.replace('/* Begin PBXBuildFile section */','/* Begin PBXBuildFile section */\\n\\t\\t'+build+' /* shopify-sales.caf in Resources */ = {isa = PBXBuildFile; fileRef = '+ref+' /* shopify-sales.caf */; };',1)
-          s=s.replace('/* Begin PBXFileReference section */','/* Begin PBXFileReference section */\\n\\t\\t'+ref+' /* shopify-sales.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "shopify-sales.caf"; sourceTree = "<group>"; };',1)
-          group=re.search(r'(\\w{24} /\\* App \\*/ = \\{[^}]*children = \\()',s)
+          nl=chr(10)
+          s=s.replace('/* Begin PBXBuildFile section */','/* Begin PBXBuildFile section */'+nl+'\\t\\t'+build+' /* shopify-sales.caf in Resources */ = {isa = PBXBuildFile; fileRef = '+ref+' /* shopify-sales.caf */; };',1)
+          s=s.replace('/* Begin PBXFileReference section */','/* Begin PBXFileReference section */'+nl+'\\t\\t'+ref+' /* shopify-sales.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "shopify-sales.caf"; sourceTree = "<group>"; };',1)
+          group=re.search(r'([A-F0-9]{24} /\\* App \\*/ = \\{[^}]*children = \\()',s)
           if group: s=s[:group.end()]+ref+' /* shopify-sales.caf */, '+s[group.end():]
           else: raise SystemExit('Could not locate App project group for notification sound')
-          phase=re.search(r'(\\w{24} /\\* Resources \\*/ = \\{[^}]*files = \\()',s)
+          phase=re.search(r'([A-F0-9]{24} /\\* Resources \\*/ = \\{[^}]*files = \\()',s)
           if phase: s=s[:phase.end()]+build+' /* shopify-sales.caf in Resources */, '+s[phase.end():]
           else: raise SystemExit('Could not locate Resources build phase for notification sound')
           p.write_text(s)
           print('Added custom notification sound to the native iOS app bundle.')
           PY
-          cp ../site/favicon.png /tmp/dew-uploaded-icon.png
+          cp ../ios-assets/AppIcon.png /tmp/dew-uploaded-icon.png
           node - <<'NODE'
           const sharp = require('sharp');
           (async () => {
@@ -138,7 +140,7 @@ jobs:
               throw new Error('Dew favicon app icon did not render correctly; corner pixel=' + corner.join(','));
             }
             require('fs').writeFileSync(target, png);
-            console.log('Verified production DEW favicon app icon:', info.width + 'x' + info.height, 'corner RGB', corner.join(','), 'bytes', png.length);
+            console.log('Verified uploaded DEW app icon:', info.width + 'x' + info.height, 'corner RGB', corner.join(','), 'bytes', png.length);
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
 
