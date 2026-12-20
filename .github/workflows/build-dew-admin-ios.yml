@@ -213,8 +213,12 @@ jobs:
             const image = await sharp(png).raw().toBuffer({ resolveWithObject: true });
             const { data, info } = image;
             const corner = [...data.slice(0, info.channels)];
-            if (info.width !== 1024 || info.height !== 1024 || corner[0] > 100 || corner[1] > 130 || corner[2] > 110) {
-              throw new Error('DEW uploaded app icon did not render correctly; corner pixel=' + corner.join(','));
+            let whitePixels = 0;
+            for (let i = 0; i < data.length; i += info.channels) {
+              if (data[i] > 220 && data[i + 1] > 220 && data[i + 2] > 220) whitePixels++;
+            }
+            if (info.width !== 1024 || info.height !== 1024 || corner[0] > 100 || corner[1] > 130 || corner[2] > 110 || whitePixels < 12000) {
+              throw new Error('DEW app icon failed validation: missing white logo artwork or incorrect background; white pixels=' + whitePixels + ', corner=' + corner.join(','));
             }
             require('fs').writeFileSync(target, png);
             console.log('Verified uploaded DEW app icon:', info.width + 'x' + info.height, 'corner RGB', corner.join(','), 'bytes', png.length);
