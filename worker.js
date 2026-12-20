@@ -270,7 +270,7 @@ async function getInstagramRecent(request, env) {
 }
 
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers:cors});
     const url=new URL(request.url), path=url.pathname.replace(/\/$/,"");
     try {
