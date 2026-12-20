@@ -160,17 +160,7 @@ jobs:
           </dict>
           </plist>
           PLIST
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('dew-iphone-app/ios/App/App.xcodeproj/project.pbxproj')
-          s=p.read_text()
-          marker='GENERATE_INFOPLIST_FILE = YES;'
-          if marker not in s:
-              raise SystemExit('Could not find app build settings to attach APNs entitlements.')
-          s=s.replace(marker, marker+' CODE_SIGN_ENTITLEMENTS = App/App.entitlements;', 1)
-          p.write_text(s)
-          print('Configured APNs entitlement file for app signing.')
-          PY
+
 
       - name: Build unsigned iOS app
         shell: bash
@@ -184,6 +174,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_ENTITLEMENTS=App/App.entitlements \
             build
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/App.app
