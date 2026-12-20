@@ -49,7 +49,7 @@ jobs:
           html=p.read_text()
           marker='<meta name="viewport"'
           if marker not in html: raise SystemExit('Viewport marker missing')
-          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\\n'+marker, 1)
+          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\n'+marker, 1)
           html=html.replace('content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover"')
           p.write_text(html)
           PY
@@ -103,7 +103,7 @@ jobs:
           </script>
           """
           if marker not in h: raise SystemExit('Viewport marker missing for native image fix')
-          h=h.replace(marker,script+'\\n'+marker,1)
+          h=h.replace(marker,script+'\n'+marker,1)
           p.write_text(h)
           PY
 
