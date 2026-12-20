@@ -49,7 +49,7 @@ jobs:
           html=p.read_text()
           marker='<meta name="viewport"'
           if marker not in html: raise SystemExit('Viewport marker missing')
-          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\n'+marker, 1)
+          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\n'+marker, 1)\n          html=html.replace(/(<meta name="viewport" content=")[^"]*(")/, '$1width=device-width, initial-scale=1, viewport-fit=cover$2')
           p.write_text(html)
           PY
 
@@ -62,16 +62,33 @@ jobs:
           script="""<script>
           (function(){
             const storeOrigin='https://dewskincaree.com/';
+            const isAbsolute=value=>/^(?:https?:|data:|blob:|\\/\\/)/i.test(value||'');
+            const absolute=value=>{
+              if(!value || isAbsolute(value)) return value;
+              try{return new URL(value.replace(/^\\/+/,''),storeOrigin).href;}catch(e){return value;}
+            };
             function fixImage(img){
               if(!img || img.tagName!=='IMG') return;
-              const raw=img.getAttribute('src');
-              if(!raw || /^(?:https?:|data:|blob:|\\/\\/)/i.test(raw)) return;
-              try{img.src=new URL(raw.replace(/^\\/+/,''),storeOrigin).href;}catch(e){}
+              const raw=img.getAttribute('src')||img.getAttribute('data-src');
+              if(raw && !isAbsolute(raw)){
+                const resolved=absolute(raw);
+                img.setAttribute('src',resolved);
+                if(img.hasAttribute('data-src')) img.setAttribute('data-src',resolved);
+              }
+              const srcset=img.getAttribute('srcset');
+              if(srcset){
+                const fixed=srcset.split(',').map(part=>{
+                  const bits=part.trim().split(/\\s+/);
+                  bits[0]=absolute(bits[0]);
+                  return bits.join(' ');
+                }).join(', ');
+                if(fixed!==srcset) img.setAttribute('srcset',fixed);
+              }
             }
             function scan(node){
               if(!node || node.nodeType!==1) return;
               if(node.tagName==='IMG') fixImage(node);
-              if(node.querySelectorAll) node.querySelectorAll('img[src]').forEach(fixImage);
+              if(node.querySelectorAll) node.querySelectorAll('img').forEach(fixImage);
             }
             const observer=new MutationObserver(records=>{
               for(const record of records){
@@ -79,7 +96,7 @@ jobs:
                 for(const node of record.addedNodes) scan(node);
               }
             });
-            observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+            observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset','data-src']});
             document.addEventListener('DOMContentLoaded',()=>scan(document.documentElement),{once:true});
           })();
           </script>
@@ -94,7 +111,7 @@ jobs:
 
           /* Dew iOS app: fluid layout and safe sizing across iPhone screen dimensions. */
           /* Respect the iPhone status-bar and home-indicator safe areas inside the native WebView. */
-          html.dew-native-app body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+          html.dew-native-app body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);min-height:100dvh}
           html.dew-native-app .admin-shell{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 
           html.dew-native-app,html.dew-native-app body{width:100%;min-width:0;min-height:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -186,12 +203,12 @@ jobs:
           p.write_text(s)
           print('Added custom notification sound to the native iOS app bundle.')
           PY
-          cp ../ios-assets/dew-app-icon.svg /tmp/dew-uploaded-icon.svg
+          cp ../ios-assets/dew-app-icon.jpg /tmp/dew-uploaded-icon.jpg
           node - <<'NODE'
           const sharp = require('sharp');
           (async () => {
             const target = 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png';
-            const png = await sharp('/tmp/dew-uploaded-icon.svg').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
+            const png = await sharp('/tmp/dew-uploaded-icon.jpg').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
             const image = await sharp(png).raw().toBuffer({ resolveWithObject: true });
             const { data, info } = image;
             const corner = [...data.slice(0, info.channels)];
