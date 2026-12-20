@@ -9,5 +9,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "DEWAdmin", path: "Sources")
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )
