@@ -1,8 +1,9 @@
 name: Build Dew Admin iPhone IPA
-# App build uses the production DEW favicon and responsive iOS-only styling.
+# App build uses the user's uploaded DEW logo and responsive iOS-only styling.
 # Rebuild after native Orders screen update and refresh fix
 # Rebuild after fixing the storefront links in the iPhone admin app.
 # Rebuild after mobile full-width layout, safe-area and device-responsive sizing improvements
+# Use the exact uploaded DEW logo as the native iOS app icon.
 
 on:
   push:
@@ -40,6 +41,17 @@ jobs:
           cp site/styles.css dew-iphone-app/www/styles.css
           cp site/cart.js dew-iphone-app/www/cart.js
           cp site/favicon.png dew-iphone-app/www/favicon.png
+
+          # Mark only the generated iOS app document; this class is not written to the live website.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('dew-iphone-app/www/index.html')
+          html=p.read_text()
+          marker='<meta name="viewport"'
+          if marker not in html: raise SystemExit('Viewport marker missing')
+          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\\n'+marker, 1)
+          p.write_text(html)
+          PY
 
           # App-only responsive viewport safeguards; do not modify the live website CSS.
           cat >> dew-iphone-app/www/styles.css <<'CSS'
@@ -87,11 +99,12 @@ jobs:
           npm install --no-save sharp
           mkdir -p ios/App/App/Assets.xcassets/AppIcon.appiconset
           cp ../ios-assets/Contents.json ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
+          printf '%s' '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' | base64 -d > /tmp/dew-uploaded-icon.webp
           node - <<'NODE'
           const sharp = require('sharp');
           (async () => {
             const target = 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png';
-            const png = await sharp('../site/favicon.png').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
+            const png = await sharp('/tmp/dew-uploaded-icon.webp').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
             const image = await sharp(png).raw().toBuffer({ resolveWithObject: true });
             const { data, info } = image;
             const corner = [...data.slice(0, info.channels)];
