@@ -116,14 +116,14 @@ jobs:
           build='DEWCAF000000000000000001'
           ref='DEWCAF000000000000000002'
           nl=chr(10)
-          build_entry='\\t\\t'+build+' /* shopify-sales.caf in Resources */ = {isa = PBXBuildFile; fileRef = '+ref+' /* shopify-sales.caf */; };'
-          ref_entry='\\t\\t'+ref+' /* shopify-sales.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "shopify-sales.caf"; sourceTree = "<group>"; };'
+          build_entry='\t\t'+build+' /* shopify-sales.caf in Resources */ = {isa = PBXBuildFile; fileRef = '+ref+' /* shopify-sales.caf */; };'
+          ref_entry='\t\t'+ref+' /* shopify-sales.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "shopify-sales.caf"; sourceTree = "<group>"; };'
           s=s.replace('/* Begin PBXBuildFile section */','/* Begin PBXBuildFile section */'+nl+build_entry,1)
           s=s.replace('/* Begin PBXFileReference section */','/* Begin PBXFileReference section */'+nl+ref_entry,1)
-          group=re.search(r'([A-F0-9]{24} /\\* App \\*/ = \\{[^}]*children = \\()',s)
+          group=re.search(r'([A-F0-9]{24} /\* App \*/ = \{[^}]*children = \()',s)
           if not group: raise SystemExit('Could not locate App project group for notification sound')
           s=s[:group.end()]+ref+' /* shopify-sales.caf */, '+s[group.end():]
-          phase=re.search(r'([A-F0-9]{24} /\\* Resources \\*/ = \\{[^}]*files = \\()',s)
+          phase=re.search(r'([A-F0-9]{24} /\* Resources \*/ = \{[^}]*files = \()',s)
           if not phase: raise SystemExit('Could not locate Resources build phase for notification sound')
           s=s[:phase.end()]+build+' /* shopify-sales.caf in Resources */, '+s[phase.end():]
           p.write_text(s)
