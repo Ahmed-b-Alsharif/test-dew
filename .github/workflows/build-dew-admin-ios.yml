@@ -178,8 +178,17 @@ jobs:
             build
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/App.app
+
+          # Fail the build if the custom sound or generated order-alert code is missing from the native app.
+          APP_BUNDLE=build/Payload/App.app
+          test -s "$APP_BUNDLE/shopify-sales.caf"
+          test -s "$APP_BUNDLE/public/dew-order-alerts.js"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist" | grep -qx 'com.dewskincare.admin'
+          echo 'Verified native bundle ID, custom notification sound, and order-alert JavaScript.'
+
           cd build
           /usr/bin/zip -qry DewAdmin-unsigned.ipa Payload
+          unzip -tq DewAdmin-unsigned.ipa
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
