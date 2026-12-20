@@ -1,9 +1,15 @@
 name: Build Dew Admin iPhone IPA
+# App build uses the user's uploaded DEW logo and responsive iOS-only styling.
+# Rebuild after native Orders screen update and refresh fix
+# Rebuild after fixing the storefront links in the iPhone admin app.
+# Rebuild after mobile full-width layout, safe-area and device-responsive sizing improvements
+# Use the exact uploaded DEW logo as the native iOS app icon.
 
 on:
   push:
     branches:
       - ios-app-build
+      - ios-order-alert-reliability
   workflow_dispatch:
 
 permissions:
@@ -35,17 +41,190 @@ jobs:
           cp site/admin.js dew-iphone-app/www/admin.js
           cp site/styles.css dew-iphone-app/www/styles.css
           cp site/cart.js dew-iphone-app/www/cart.js
+          cp site/favicon.png dew-iphone-app/www/favicon.png
+
+          # Mark only the generated iOS app document; this class is not written to the live website.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('dew-iphone-app/www/index.html')
+          html=p.read_text()
+          marker='<meta name="viewport"'
+          if marker not in html: raise SystemExit('Viewport marker missing')
+          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\n'+marker, 1)
+          html=html.replace('content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover"')
+          p.write_text(html)
+          PY
+
+          # Correct image origins and iPhone safe-area spacing in the generated app only.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('dew-iphone-app/www/index.html')
+          h=p.read_text()
+          marker='<meta name="viewport"'
+          script="""<script>
+          (function(){
+            const storeOrigin='https://dewskincaree.com/';
+            const isAbsolute=value=>/^(?:https?:|data:|blob:|\\/\\/)/i.test(value||'');
+            const absolute=value=>{
+              if(!value || isAbsolute(value)) return value;
+              try{return new URL(value.replace(/^\\/+/,''),storeOrigin).href;}catch(e){return value;}
+            };
+            function fixImage(img){
+              if(!img || img.tagName!=='IMG') return;
+              const raw=img.getAttribute('src')||img.getAttribute('data-src');
+              if(raw && !isAbsolute(raw)){
+                const resolved=absolute(raw);
+                img.setAttribute('src',resolved);
+                if(img.hasAttribute('data-src')) img.setAttribute('data-src',resolved);
+              }
+              const srcset=img.getAttribute('srcset');
+              if(srcset){
+                const fixed=srcset.split(',').map(part=>{
+                  const bits=part.trim().split(/\\s+/);
+                  bits[0]=absolute(bits[0]);
+                  return bits.join(' ');
+                }).join(', ');
+                if(fixed!==srcset) img.setAttribute('srcset',fixed);
+              }
+            }
+            function scan(node){
+              if(!node || node.nodeType!==1) return;
+              if(node.tagName==='IMG') fixImage(node);
+              if(node.querySelectorAll) node.querySelectorAll('img').forEach(fixImage);
+            }
+            const observer=new MutationObserver(records=>{
+              for(const record of records){
+                if(record.type==='attributes') fixImage(record.target);
+                for(const node of record.addedNodes) scan(node);
+              }
+            });
+            observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset','data-src']});
+            document.addEventListener('DOMContentLoaded',()=>scan(document.documentElement),{once:true});
+          })();
+          </script>
+          """
+          if marker not in h: raise SystemExit('Viewport marker missing for native image fix')
+          h=h.replace(marker,script+'\n'+marker,1)
+          p.write_text(h)
+          PY
+
+          # App-only responsive viewport safeguards; do not modify the live website CSS.
+          cat >> dew-iphone-app/www/styles.css <<'CSS'
+
+          /* Dew iOS app: fluid layout and safe sizing across iPhone screen dimensions. */
+          /* Respect the iPhone status-bar and home-indicator safe areas inside the native WebView. */
+          html.dew-native-app body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);min-height:100dvh}
+          html.dew-native-app .admin-shell{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+
+          html.dew-native-app,html.dew-native-app body{width:100%;min-width:0;min-height:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+          html.dew-native-app #app{width:100%;min-width:0;min-height:100dvh}
+          html.dew-native-app .admin-shell,html.dew-native-app .admin-main,html.dew-native-app .admin-content{box-sizing:border-box;min-width:0;max-width:100%}
+          html.dew-native-app .admin-content{width:100%;margin-inline:auto}
+          html.dew-native-app img,html.dew-native-app video,html.dew-native-app canvas{max-width:100%;height:auto}
+          @media(max-width:699px){html.dew-native-app .admin-content{padding-left:clamp(10px,3.2vw,16px)!important;padding-right:clamp(10px,3.2vw,16px)!important}html.dew-native-app .admin-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+          @media(min-width:700px){html.dew-native-app .admin-content{max-width:1440px;padding-left:clamp(16px,3vw,36px);padding-right:clamp(16px,3vw,36px)}}
+          CSS
+
+          # App-only login persistence patch. The website source in main is never modified.
+          node - <<'NODE'
+          const fs = require('fs');
+          const file = 'dew-iphone-app/www/admin.js';
+          let s = fs.readFileSync(file, 'utf8');
+          const replacements = [
+            ["localStorage.removeItem(ADMIN_SESSION_KEY); ", ""],
+            ["function adminToken(){try{return sessionStorage.getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}",
+             "function adminToken(){try{return localStorage.getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}"],
+            ["sessionStorage.setItem(ADMIN_SESSION_KEY,result.token)", "localStorage.setItem(ADMIN_SESSION_KEY,result.token);window.dispatchEvent(new Event('dew-admin-login'))"],
+            ["sessionStorage.removeItem(ADMIN_SESSION_KEY)", "localStorage.removeItem(ADMIN_SESSION_KEY)"]
+          ];
+          for (const [from, to] of replacements) {
+            if (!s.includes(from)) throw new Error('Expected admin login code not found: ' + from);
+            s = s.replaceAll(from, to);
+          }
+          if (/sessionStorage\.(?:getItem|setItem|removeItem)\(ADMIN_SESSION_KEY\)/.test(s)) {
+            throw new Error('Admin session still uses temporary sessionStorage.');
+          }
+          fs.writeFileSync(file, s);
+          console.log('Verified: iPhone app admin login token persists in app storage; website files unchanged.');
+          NODE
+
           cd dew-iphone-app
           npm init -y
-          npm install --save-exact @capacitor/core@8.6.0 @capacitor/ios@8.6.0
+          npm install --save-exact @capacitor/core@8.6.0 @capacitor/ios@8.6.0 @capacitor/local-notifications@8.0.0
           npm install --save-dev --save-exact @capacitor/cli@8.6.0
           npx cap init "Dew Admin" "com.dewskincare.admin" --web-dir=www
+          cat > capacitor.config.json <<'CONFIG'
+          {
+            "appId": "com.dewskincare.admin",
+            "appName": "Dew Admin",
+            "webDir": "www",
+            "plugins": {
+              "LocalNotifications": {
+                "presentationOptions": ["alert", "sound", "badge"]
+              }
+            }
+          }
+          CONFIG
           npx cap add ios
+          npm install --no-save sharp esbuild
+          cp ../ios-assets/local-order-alerts.js ./local-order-alerts.js
+          npx esbuild local-order-alerts.js --bundle --platform=browser --format=iife --outfile=www/dew-order-alerts.js
+          node - <<'NODE'
+          const fs=require('fs');
+          const p='www/index.html'; let h=fs.readFileSync(p,'utf8');
+          if(!h.includes('dew-order-alerts.js')) h=h.replace('</body>','<script src="dew-order-alerts.js"></script></body>');
+          fs.writeFileSync(p,h);
+          NODE
+
+          # Sync only after the generated order-alert bundle is in www, so the IPA contains it.
+          test -s www/dew-order-alerts.js
+          grep -q 'dew-order-alerts.js' www/index.html
           npx cap sync ios
-          npm install --no-save sharp
+
           mkdir -p ios/App/App/Assets.xcassets/AppIcon.appiconset
           cp ../ios-assets/Contents.json ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
-          node -e "require('sharp')('../ios-assets/dew-app-icon.svg').resize(1024,1024).png().toFile('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png')"
+          cp ../ios-assets/shopify-sales.caf ios/App/App/shopify-sales.caf
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('ios/App/App.xcodeproj/project.pbxproj')
+          s=p.read_text()
+          build='DEWCAF000000000000000001'
+          ref='DEWCAF000000000000000002'
+          nl=chr(10)
+          build_entry='\t\t'+build+' /* shopify-sales.caf in Resources */ = {isa = PBXBuildFile; fileRef = '+ref+' /* shopify-sales.caf */; };'
+          ref_entry='\t\t'+ref+' /* shopify-sales.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "shopify-sales.caf"; sourceTree = "<group>"; };'
+          s=s.replace('/* Begin PBXBuildFile section */','/* Begin PBXBuildFile section */'+nl+build_entry,1)
+          s=s.replace('/* Begin PBXFileReference section */','/* Begin PBXFileReference section */'+nl+ref_entry,1)
+          group=re.search(r'([A-F0-9]{24} /\* App \*/ = \{[^}]*children = \()',s)
+          if not group: raise SystemExit('Could not locate App project group for notification sound')
+          s=s[:group.end()]+ref+' /* shopify-sales.caf */, '+s[group.end():]
+          phase=re.search(r'([A-F0-9]{24} /\* Resources \*/ = \{[^}]*files = \()',s)
+          if not phase: raise SystemExit('Could not locate Resources build phase for notification sound')
+          s=s[:phase.end()]+build+' /* shopify-sales.caf in Resources */, '+s[phase.end():]
+          p.write_text(s)
+          print('Added custom notification sound to the native iOS app bundle.')
+          PY
+          cp ../ios-assets/dew-app-icon.png /tmp/dew-uploaded-icon.png
+          node - <<'NODE'
+          const sharp = require('sharp');
+          (async () => {
+            const target = 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png';
+            const png = await sharp('/tmp/dew-uploaded-icon.png').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
+            const image = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+            const { data, info } = image;
+            const corner = [...data.slice(0, info.channels)];
+            let whitePixels = 0;
+            for (let i = 0; i < data.length; i += info.channels) {
+              if (data[i] > 220 && data[i + 1] > 220 && data[i + 2] > 220) whitePixels++;
+            }
+            if (info.width !== 1024 || info.height !== 1024 || whitePixels < 12000) {
+              throw new Error('DEW app icon failed validation: logo artwork not detected or incorrect dimensions; white pixels=' + whitePixels + ', corner=' + corner.join(','));
+            }
+            require('fs').writeFileSync(target, png);
+            console.log('Verified uploaded DEW app icon:', info.width + 'x' + info.height, 'source artwork preserved', 'bytes', png.length);
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
 
       - name: Build unsigned iOS app
         shell: bash
@@ -62,8 +241,17 @@ jobs:
             build
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/App.app
+
+          # Fail the build if the custom sound or generated order-alert code is missing from the native app.
+          APP_BUNDLE=build/Payload/App.app
+          test -s "$APP_BUNDLE/shopify-sales.caf"
+          test -s "$APP_BUNDLE/public/dew-order-alerts.js"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist" | grep -qx 'com.dewskincare.admin'
+          echo 'Verified native bundle ID, custom notification sound, and order-alert JavaScript.'
+
           cd build
           /usr/bin/zip -qry DewAdmin-unsigned.ipa Payload
+          unzip -tq DewAdmin-unsigned.ipa
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
@@ -72,3 +260,5 @@ jobs:
           path: dew-iphone-app/build/DewAdmin-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+
+# Latest main admin features are bundled at build time; the Theme layout overrides above are app-only.
