@@ -91,15 +91,41 @@ jobs:
 
           cd dew-iphone-app
           npm init -y
-          npm install --save-exact @capacitor/core@8.6.0 @capacitor/ios@8.6.0
+          npm install --save-exact @capacitor/core@8.6.0 @capacitor/ios@8.6.0 @capacitor/push-notifications@8.0.0
           npm install --save-dev --save-exact @capacitor/cli@8.6.0
           npx cap init "Dew Admin" "com.dewskincare.admin" --web-dir=www
           npx cap add ios
           npx cap sync ios
-          npm install --no-save sharp
+          npm install --no-save sharp esbuild
+          npx esbuild ../ios-assets/push-entry.js --bundle --platform=browser --format=iife --outfile=www/dew-push.js
+          node - <<'NODE'
+          const fs=require('fs');
+          const p='www/index.html'; let h=fs.readFileSync(p,'utf8');
+          if(!h.includes('dew-push.js')) h=h.replace('</body>','<script src="dew-push.js"></script></body>');
+          fs.writeFileSync(p,h);
+          NODE
           mkdir -p ios/App/App/Assets.xcassets/AppIcon.appiconset
           cp ../ios-assets/Contents.json ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
-          cp site/favicon.png /tmp/dew-uploaded-icon.png
+          cp ../ios-assets/shopify-sales.caf ios/App/App/shopify-sales.caf
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('ios/App/App.xcodeproj/project.pbxproj')
+          s=p.read_text()
+          build='DEWCAF000000000000000001'
+          ref='DEWCAF000000000000000002'
+          s=s.replace('/* Begin PBXBuildFile section */','/* Begin PBXBuildFile section */\\n\\t\\t'+build+' /* shopify-sales.caf in Resources */ = {isa = PBXBuildFile; fileRef = '+ref+' /* shopify-sales.caf */; };',1)
+          s=s.replace('/* Begin PBXFileReference section */','/* Begin PBXFileReference section */\\n\\t\\t'+ref+' /* shopify-sales.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "shopify-sales.caf"; sourceTree = "<group>"; };',1)
+          group=re.search(r'(\\w{24} /\\* App \\*/ = \\{[^}]*children = \\()',s)
+          if group: s=s[:group.end()]+ref+' /* shopify-sales.caf */, '+s[group.end():]
+          else: raise SystemExit('Could not locate App project group for notification sound')
+          phase=re.search(r'(\\w{24} /\\* Resources \\*/ = \\{[^}]*files = \\()',s)
+          if phase: s=s[:phase.end()]+build+' /* shopify-sales.caf in Resources */, '+s[phase.end():]
+          else: raise SystemExit('Could not locate Resources build phase for notification sound')
+          p.write_text(s)
+          print('Added custom notification sound to the native iOS app bundle.')
+          PY
+          cp ../site/favicon.png /tmp/dew-uploaded-icon.png
           node - <<'NODE'
           const sharp = require('sharp');
           (async () => {
