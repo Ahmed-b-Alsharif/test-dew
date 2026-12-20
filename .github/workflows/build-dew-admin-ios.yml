@@ -107,7 +107,6 @@ jobs:
           }
           CONFIG
           npx cap add ios
-          npx cap sync ios
           npm install --no-save sharp esbuild
           cp ../ios-assets/local-order-alerts.js ./local-order-alerts.js
           npx esbuild local-order-alerts.js --bundle --platform=browser --format=iife --outfile=www/dew-order-alerts.js
@@ -117,6 +116,12 @@ jobs:
           if(!h.includes('dew-order-alerts.js')) h=h.replace('</body>','<script src="dew-order-alerts.js"></script></body>');
           fs.writeFileSync(p,h);
           NODE
+
+          # Sync only after the generated order-alert bundle is in www, so the IPA contains it.
+          test -s www/dew-order-alerts.js
+          grep -q 'dew-order-alerts.js' www/index.html
+          npx cap sync ios
+
           mkdir -p ios/App/App/Assets.xcassets/AppIcon.appiconset
           cp ../ios-assets/Contents.json ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
           cp ../ios-assets/shopify-sales.caf ios/App/App/shopify-sales.caf
