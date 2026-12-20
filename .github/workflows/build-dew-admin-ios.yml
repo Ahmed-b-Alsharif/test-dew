@@ -47,8 +47,19 @@ jobs:
           from pathlib import Path
           p=Path('dew-iphone-app/www/index.html')
           html=p.read_text()
-          marker='<script>
-          // iOS-only: product photos saved as relative store paths must load from the live DEW domain.
+          marker='<meta name="viewport"'
+          if marker not in html: raise SystemExit('Viewport marker missing')
+          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\n'+marker, 1)
+          p.write_text(html)
+          PY
+
+          # Correct image origins and iPhone safe-area spacing in the generated app only.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('dew-iphone-app/www/index.html')
+          h=p.read_text()
+          marker='<meta name="viewport"'
+          script="""<script>
           (function(){
             const storeOrigin='https://dewskincaree.com/';
             function fixImage(img){
@@ -70,19 +81,12 @@ jobs:
             });
             observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
             document.addEventListener('DOMContentLoaded',()=>scan(document.documentElement),{once:true});
-            document.addEventListener('error',event=>{
-              const img=event.target;
-              if(img && img.tagName==='IMG'){
-                const raw=img.getAttribute('src');
-                if(raw && !/^(?:https?:|data:|blob:|\\/\\/)/i.test(raw)) fixImage(img);
-              }
-            },true);
           })();
           </script>
-          <meta name="viewport"'
-          if marker not in html: raise SystemExit('Viewport marker missing')
-          html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\n'+marker, 1)
-          p.write_text(html)
+          """
+          if marker not in h: raise SystemExit('Viewport marker missing for native image fix')
+          h=h.replace(marker,script+'\\n'+marker,1)
+          p.write_text(h)
           PY
 
           # App-only responsive viewport safeguards; do not modify the live website CSS.
