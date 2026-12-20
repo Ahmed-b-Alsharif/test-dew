@@ -39,6 +39,29 @@ jobs:
           cp site/styles.css dew-iphone-app/www/styles.css
           cp site/cart.js dew-iphone-app/www/cart.js
 
+          # App-only login persistence patch. The website source in main is never modified.
+          node - <<'NODE'
+          const fs = require('fs');
+          const file = 'dew-iphone-app/www/admin.js';
+          let s = fs.readFileSync(file, 'utf8');
+          const replacements = [
+            ["localStorage.removeItem(ADMIN_SESSION_KEY); ", ""],
+            ["function adminToken(){try{return sessionStorage.getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}",
+             "function adminToken(){try{return localStorage.getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}"],
+            ["sessionStorage.setItem(ADMIN_SESSION_KEY,result.token)", "localStorage.setItem(ADMIN_SESSION_KEY,result.token)"],
+            ["sessionStorage.removeItem(ADMIN_SESSION_KEY)", "localStorage.removeItem(ADMIN_SESSION_KEY)"]
+          ];
+          for (const [from, to] of replacements) {
+            if (!s.includes(from)) throw new Error('Expected admin login code not found: ' + from);
+            s = s.replaceAll(from, to);
+          }
+          if (/sessionStorage\\.(?:getItem|setItem|removeItem)\\(ADMIN_SESSION_KEY\\)/.test(s)) {
+            throw new Error('Admin session still uses temporary sessionStorage.');
+          }
+          fs.writeFileSync(file, s);
+          console.log('Verified: iPhone app admin login token persists in app storage; website files unchanged.');
+          NODE
+
           cd dew-iphone-app
           npm init -y
           npm install --save-exact @capacitor/core@8.6.0 @capacitor/ios@8.6.0
