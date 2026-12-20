@@ -73,6 +73,16 @@ struct ContentView: View {
                 .foregroundStyle(.white.opacity(0.88))
 
             Button {
+                Task { _ = await OrderAlertManager.shared.requestPermission() }
+            } label: {
+                Image(systemName: "bell.badge")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(DewPalette.gold)
+                    .frame(width: 34, height: 38)
+            }
+            .accessibilityLabel("Enable order alerts")
+
+            Button {
                 webView?.reload()
             } label: {
                 Image(systemName: "arrow.clockwise")
@@ -134,6 +144,15 @@ private struct AdminWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
+        let contentController = WKUserContentController()
+        let watcher = WKUserScript(
+            source: Self.orderWatcherScript,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        )
+        contentController.addUserScript(watcher)
+        contentController.add(context.coordinator, name: "dewOrderAlert")
+        configuration.userContentController = contentController
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.allowsBackForwardNavigationGestures = true
@@ -145,10 +164,68 @@ private struct AdminWebView: UIViewRepresentable {
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    private static let orderWatcherScript = """
+    (() => {
+      if (window.__dewOrderWatcherInstalled) return;
+      window.__dewOrderWatcherInstalled = true;
+      const api = "https://dew-orders-api.aalshari.workers.dev/api/orders";
+      let knownOrders = null;
+      let busy = false;
+      async function checkForOrders() {
+        if (busy || document.visibilityState === "hidden") return;
+        const token = sessionStorage.getItem("dew_admin_session") || "";
+        if (!token) return;
+        busy = true;
+        try {
+          const response = await fetch(api, {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store"
+          });
+          const data = await response.json();
+          if (!response.ok || !data.ok || !Array.isArray(data.orders)) return;
+          const current = new Map(data.orders.map(order => [String(order.number || order.id || ""), order]));
+          if (knownOrders === null) {
+            knownOrders = new Set(current.keys());
+            return;
+          }
+          for (const [number, order] of current) {
+            if (!number || knownOrders.has(number)) continue;
+            window.webkit.messageHandlers.dewOrderAlert.postMessage({
+              number,
+              customer: String(order.customerName || order.customer || ""),
+              total: order.total == null ? "" : String(order.total)
+            });
+          }
+          knownOrders = new Set(current.keys());
+        } catch (_) {
+          // A later foreground check will retry; never interrupt the admin page.
+        } finally {
+          busy = false;
+        }
+      }
+      setTimeout(checkForOrders, 2500);
+      setInterval(checkForOrders, 20000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkForOrders();
+      });
+    })();
+    """
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         private let parent: AdminWebView
 
         init(parent: AdminWebView) { self.parent = parent }
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "dewOrderAlert",
+                  let payload = message.body as? [String: Any],
+                  let number = payload["number"] as? String else { return }
+            let customer = payload["customer"] as? String ?? ""
+            let total = payload["total"] as? String ?? ""
+            Task { @MainActor in
+                OrderAlertManager.shared.sendNewOrder(number: number, customer: customer, total: total)
+            }
+        }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             DispatchQueue.main.async {
