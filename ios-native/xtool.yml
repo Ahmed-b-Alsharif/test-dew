@@ -1,3 +1,4 @@
 version: 1
 bundleID: com.dewskincare.admin
 product: DEWAdmin
+infoPath: DEWAdmin-Info.plist
