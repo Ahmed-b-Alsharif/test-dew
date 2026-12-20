@@ -43,15 +43,15 @@ jobs:
           # App-only responsive viewport safeguards; do not modify the live website CSS.
           cat >> dew-iphone-app/www/styles.css <<'CSS'
 
-/* Dew iOS app: fluid layout and safe sizing across iPhone screen dimensions. */
-html.dew-native-app,html.dew-native-app body{width:100%;min-width:0;min-height:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html.dew-native-app #app{width:100%;min-width:0;min-height:100dvh}
-html.dew-native-app .admin-shell,html.dew-native-app .admin-main,html.dew-native-app .admin-content{box-sizing:border-box;min-width:0;max-width:100%}
-html.dew-native-app .admin-content{width:100%;margin-inline:auto}
-html.dew-native-app img,html.dew-native-app video,html.dew-native-app canvas{max-width:100%;height:auto}
-@media(max-width:699px){html.dew-native-app .admin-content{padding-left:clamp(10px,3.2vw,16px)!important;padding-right:clamp(10px,3.2vw,16px)!important}html.dew-native-app .admin-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
-@media(min-width:700px){html.dew-native-app .admin-content{max-width:1440px;padding-left:clamp(16px,3vw,36px);padding-right:clamp(16px,3vw,36px)}}
-CSS
+          /* Dew iOS app: fluid layout and safe sizing across iPhone screen dimensions. */
+          html.dew-native-app,html.dew-native-app body{width:100%;min-width:0;min-height:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+          html.dew-native-app #app{width:100%;min-width:0;min-height:100dvh}
+          html.dew-native-app .admin-shell,html.dew-native-app .admin-main,html.dew-native-app .admin-content{box-sizing:border-box;min-width:0;max-width:100%}
+          html.dew-native-app .admin-content{width:100%;margin-inline:auto}
+          html.dew-native-app img,html.dew-native-app video,html.dew-native-app canvas{max-width:100%;height:auto}
+          @media(max-width:699px){html.dew-native-app .admin-content{padding-left:clamp(10px,3.2vw,16px)!important;padding-right:clamp(10px,3.2vw,16px)!important}html.dew-native-app .admin-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+          @media(min-width:700px){html.dew-native-app .admin-content{max-width:1440px;padding-left:clamp(16px,3vw,36px);padding-right:clamp(16px,3vw,36px)}}
+          CSS
 
           # App-only login persistence patch. The website source in main is never modified.
           node - <<'NODE'
