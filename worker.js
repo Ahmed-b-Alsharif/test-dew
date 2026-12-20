@@ -111,7 +111,57 @@ async function notifyTelegram(order, env, settings) {
     body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text})
   });
 }
-async function createOrder(request, env) {
+
+const APNS_SOUND_NAME = "shopify-sales.caf";
+const apnsB64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+async function createApnsProviderToken(env) {
+  if (!env.APNS_PRIVATE_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) return null;
+  const pem=String(env.APNS_PRIVATE_KEY).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,"");
+  const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+  const head=apnsB64url(new TextEncoder().encode(JSON.stringify({alg:"ES256",kid:env.APNS_KEY_ID})));
+  const body=apnsB64url(new TextEncoder().encode(JSON.stringify({iss:env.APNS_TEAM_ID,iat:Math.floor(Date.now()/1000)})));
+  const input=head+"."+body;
+  const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,new TextEncoder().encode(input));
+  return input+"."+apnsB64url(sig);
+}
+async function ensurePushDeviceTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_push_devices (device_token TEXT PRIMARY KEY, device_name TEXT, sound_name TEXT NOT NULL DEFAULT 'shopify-sales.caf', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+}
+async function registerPushDevice(request,env) {
+  if(!await validAdminSession(request,env)) return adminJson(request,{ok:false,error:"Unauthorized"},401);
+  let body={}; try{body=await request.json()}catch{}
+  const token=String(body.token||"").trim();
+  if(!/^[a-fA-F0-9]{64,200}$/.test(token)) return adminJson(request,{ok:false,error:"Invalid APNs device token."},400);
+  await ensurePushDeviceTable(env);
+  const now=Date.now(), device=String(body.device||"iPhone").slice(0,180);
+  await env.DB.prepare("INSERT INTO admin_push_devices (device_token,device_name,sound_name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(device_token) DO UPDATE SET device_name=excluded.device_name,sound_name=excluded.sound_name,updated_at=excluded.updated_at")
+    .bind(token,device,APNS_SOUND_NAME,now,now).run();
+  return adminJson(request,{ok:true,registered:true});
+}
+async function sendApnsNewOrder(order,env) {
+  if(!env.APNS_PRIVATE_KEY||!env.APNS_KEY_ID||!env.APNS_TEAM_ID||!env.APNS_BUNDLE_ID) {
+    console.warn("APNs is not configured; new-order push was not sent.");
+    return;
+  }
+  await ensurePushDeviceTable(env);
+  const rows=await env.DB.prepare("SELECT device_token FROM admin_push_devices").all();
+  if(!rows.results?.length) return;
+  const jwt=await createApnsProviderToken(env);
+  const host=String(env.APNS_HOST||"api.push.apple.com");
+  const payload={aps:{alert:{title:"New DEW order",body:"A new order "+order.number+" has arrived."},sound:APNS_SOUND_NAME}};
+  for(const row of rows.results) {
+    try {
+      const response=await fetch("https://"+host+"/3/device/"+row.device_token,{method:"POST",headers:{authorization:"bearer "+jwt,"apns-topic":env.APNS_BUNDLE_ID,"apns-push-type":"alert","apns-priority":"10","content-type":"application/json"},body:JSON.stringify(payload)});
+      if(!response.ok) {
+        const detail=await response.text();
+        console.error("APNs delivery failed",{status:response.status,reason:detail.slice(0,300)});
+        if(response.status===410||(response.status===400&&detail.includes("BadDeviceToken"))) await env.DB.prepare("DELETE FROM admin_push_devices WHERE device_token=?").bind(row.device_token).run();
+      }
+    } catch(error) { console.error("APNs request failed",error); }
+  }
+}
+
+async function createOrder(request, env, ctx) {
   const body = await request.json();
   const customer = body.customer || {};
   const first=clean(customer.first), last=clean(customer.last), phone=clean(customer.phone), address=clean(customer.address);
@@ -177,6 +227,7 @@ async function createOrder(request, env) {
   await env.DB.prepare("INSERT INTO orders (order_number, created_at, total, order_json) VALUES (?, ?, ?, ?)")
     .bind(number,order.date,total,JSON.stringify(order)).run();
   try { await notifyTelegram(order,env,settings); } catch(e) { console.error("Telegram notification failed",e); }
+  if(ctx?.waitUntil) ctx.waitUntil(sendApnsNewOrder(order,env)); else await sendApnsNewOrder(order,env);
   return json({ok:true,order},201);
 }
 
@@ -225,11 +276,12 @@ export default {
     try {
       if (path==="/api/health" && request.method==="GET") return json({ok:true,service:"Dew Orders API"});
       if (path==="/api/instagram/recent" && request.method==="GET") return await getInstagramRecent(request, env);
+      if(path==="/api/admin/push/register"&&request.method==="POST") return await registerPushDevice(request,env);
       if(path==="/api/admin/login"&&request.method==="POST"){const origin=request.headers.get("Origin")||"";if(origin&&!ADMIN_ORIGINS.has(origin))return adminJson(request,{ok:false,error:"Origin not allowed."},403);return await adminLogin(request,env)}
       if(path==="/api/admin/session"&&request.method==="GET")return adminJson(request,{ok:await validAdminSession(request,env)});
       if(path==="/api/admin/logout"&&request.method==="POST")return await adminLogout(request,env);
       if(path==="/api/admin/github"&&["GET","PUT"].includes(request.method)){const origin=request.headers.get("Origin")||"";if(origin&&!ADMIN_ORIGINS.has(origin))return adminJson(request,{ok:false,error:"Origin not allowed."},403);return await adminGithub(request,env)}
-      if (path==="/api/orders" && request.method==="POST") return await createOrder(request,env);
+      if (path==="/api/orders" && request.method==="POST") return await createOrder(request,env,ctx);
       if (path==="/api/orders" && request.method==="GET") {
         if (!await authorized(request,env)) return json({ok:false,error:"Unauthorized"},401);
         const result=await env.DB.prepare("SELECT order_json FROM orders ORDER BY created_at DESC").all();
