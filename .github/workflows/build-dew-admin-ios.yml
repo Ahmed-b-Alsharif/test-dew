@@ -129,17 +129,17 @@ jobs:
           p.write_text(s)
           print('Added custom notification sound to the native iOS app bundle.')
           PY
-          cp ../ios-assets/AppIcon.png /tmp/dew-uploaded-icon.png
+          cp ../ios-assets/dew-app-icon.svg /tmp/dew-uploaded-icon.svg
           node - <<'NODE'
           const sharp = require('sharp');
           (async () => {
             const target = 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png';
-            const png = await sharp('/tmp/dew-uploaded-icon.png').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
+            const png = await sharp('/tmp/dew-uploaded-icon.svg').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
             const image = await sharp(png).raw().toBuffer({ resolveWithObject: true });
             const { data, info } = image;
             const corner = [...data.slice(0, info.channels)];
             if (info.width !== 1024 || info.height !== 1024 || corner[0] > 100 || corner[1] > 130 || corner[2] > 110) {
-              throw new Error('Dew favicon app icon did not render correctly; corner pixel=' + corner.join(','));
+              throw new Error('DEW uploaded app icon did not render correctly; corner pixel=' + corner.join(','));
             }
             require('fs').writeFileSync(target, png);
             console.log('Verified uploaded DEW app icon:', info.width + 'x' + info.height, 'corner RGB', corner.join(','), 'bytes', png.length);
