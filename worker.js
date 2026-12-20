@@ -113,10 +113,10 @@ async function notifyTelegram(order, env, settings) {
 }
 
 const APNS_SOUND_NAME = "shopify-sales.caf";
-const apnsB64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+const apnsB64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 async function createApnsProviderToken(env) {
   if (!env.APNS_PRIVATE_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) return null;
-  const pem=String(env.APNS_PRIVATE_KEY).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,"");
+  const pem=String(env.APNS_PRIVATE_KEY).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   const head=apnsB64url(new TextEncoder().encode(JSON.stringify({alg:"ES256",kid:env.APNS_KEY_ID})));
   const body=apnsB64url(new TextEncoder().encode(JSON.stringify({iss:env.APNS_TEAM_ID,iat:Math.floor(Date.now()/1000)})));
