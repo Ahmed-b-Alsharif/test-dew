@@ -47,7 +47,39 @@ jobs:
           from pathlib import Path
           p=Path('dew-iphone-app/www/index.html')
           html=p.read_text()
-          marker='<meta name="viewport"'
+          marker='<script>
+          // iOS-only: product photos saved as relative store paths must load from the live DEW domain.
+          (function(){
+            const storeOrigin='https://dewskincaree.com/';
+            function fixImage(img){
+              if(!img || img.tagName!=='IMG') return;
+              const raw=img.getAttribute('src');
+              if(!raw || /^(?:https?:|data:|blob:|\\/\\/)/i.test(raw)) return;
+              try{img.src=new URL(raw.replace(/^\\/+/,''),storeOrigin).href;}catch(e){}
+            }
+            function scan(node){
+              if(!node || node.nodeType!==1) return;
+              if(node.tagName==='IMG') fixImage(node);
+              if(node.querySelectorAll) node.querySelectorAll('img[src]').forEach(fixImage);
+            }
+            const observer=new MutationObserver(records=>{
+              for(const record of records){
+                if(record.type==='attributes') fixImage(record.target);
+                for(const node of record.addedNodes) scan(node);
+              }
+            });
+            observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+            document.addEventListener('DOMContentLoaded',()=>scan(document.documentElement),{once:true});
+            document.addEventListener('error',event=>{
+              const img=event.target;
+              if(img && img.tagName==='IMG'){
+                const raw=img.getAttribute('src');
+                if(raw && !/^(?:https?:|data:|blob:|\\/\\/)/i.test(raw)) fixImage(img);
+              }
+            },true);
+          })();
+          </script>
+          <meta name="viewport"'
           if marker not in html: raise SystemExit('Viewport marker missing')
           html=html.replace(marker, '<script>document.documentElement.classList.add("dew-native-app");</script>\n'+marker, 1)
           p.write_text(html)
@@ -57,6 +89,10 @@ jobs:
           cat >> dew-iphone-app/www/styles.css <<'CSS'
 
           /* Dew iOS app: fluid layout and safe sizing across iPhone screen dimensions. */
+          /* Respect the iPhone status-bar and home-indicator safe areas inside the native WebView. */
+          html.dew-native-app body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+          html.dew-native-app .admin-shell{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+
           html.dew-native-app,html.dew-native-app body{width:100%;min-width:0;min-height:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
           html.dew-native-app #app{width:100%;min-width:0;min-height:100dvh}
           html.dew-native-app .admin-shell,html.dew-native-app .admin-main,html.dew-native-app .admin-content{box-sizing:border-box;min-width:0;max-width:100%}
