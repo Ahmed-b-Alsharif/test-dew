@@ -204,12 +204,12 @@ jobs:
           p.write_text(s)
           print('Added custom notification sound to the native iOS app bundle.')
           PY
-          cp ../ios-assets/dew-app-icon.jpg /tmp/dew-uploaded-icon.jpg
+          cp ../ios-assets/dew-app-icon.svg /tmp/dew-uploaded-icon.svg
           node - <<'NODE'
           const sharp = require('sharp');
           (async () => {
             const target = 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png';
-            const png = await sharp('/tmp/dew-uploaded-icon.jpg').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
+            const png = await sharp('/tmp/dew-uploaded-icon.svg').resize(1024,1024,{fit:'contain',background:'#062c30'}).flatten({background:'#062c30'}).png().toBuffer();
             const image = await sharp(png).raw().toBuffer({ resolveWithObject: true });
             const { data, info } = image;
             const corner = [...data.slice(0, info.channels)];
