@@ -29,7 +29,7 @@ const catalogItemIdForLine=line=>{const id=String(line.id||line.productId||''),p
   updatePaymentDetails();
   try {
     const c = JSON.parse(localStorage.getItem('dew_customer') || 'null');
-    if (c) { const parts=String(c.name||'').trim().split(/\s+/).filter(Boolean); $('#firstName').value=parts.shift()||''; $('#lastName').value=parts.join(' '); $('#phone').value=c.phone||''; }
+    if (c) { const parts=String(c.name||'').trim().split(/\s+/).filter(Boolean); $('#firstName').value=parts.shift()||''; $('#lastName').value=parts.join(' '); $('#phone').value=c.phone||''; $('#whatsapp').value=c.whatsapp||c.phone||''; }
   } catch {}
   const recoveryParams=new URLSearchParams(location.search);recoveryToken=recoveryParams.get("recover")||"";
   if(recoveryToken){
@@ -40,6 +40,11 @@ const catalogItemIdForLine=line=>{const id=String(line.id||line.productId||''),p
    }catch(error){recoveryToken="";recoveryNotice=error.message||"Could not restore your saved cart.";}
   }
   render();
+  const whatsappInput=$('#whatsapp'),samePhone=$('#whatsappSameAsPhone'),phoneInput=$('#phone');
+  const syncWhatsApp=()=>{if(samePhone.checked){whatsappInput.value=phoneInput.value;whatsappInput.disabled=true;}else{whatsappInput.disabled=false;}};
+  samePhone.addEventListener('change',syncWhatsApp);
+  phoneInput.addEventListener('input',()=>{if(samePhone.checked)whatsappInput.value=phoneInput.value;});
+  syncWhatsApp();
   if(recoveryNotice){const note=document.createElement("p");note.className="note";note.style.color=recoveryToken?"var(--green)":"var(--red)";note.textContent=recoveryNotice;$("#sumBody").prepend(note);}
   if(window.dewMarkCheckoutStarted)window.dewMarkCheckoutStarted();
   ['firstName','lastName','phone'].forEach(id=>{const el=$('#'+id);if(el){const sendDetails=()=>window.dewUpdateCheckoutDetails?.($('#firstName').value.trim()+' '+$('#lastName').value.trim(),$('#phone').value);el.addEventListener('change',sendDetails);el.addEventListener('blur',sendDetails);}});
@@ -261,6 +266,8 @@ $('#form').onsubmit = async e => {
   const first = $('#firstName').value.trim().replace(/\s+/g,' ');
   const last = $('#lastName').value.trim().replace(/\s+/g,' ');
   const phone = $('#phone').value.trim();
+  const whatsapp = $('#whatsappSameAsPhone').checked ? phone : $('#whatsapp').value.trim();
+  const normalizedWhatsApp = whatsapp.replace(/\\D/g,'').replace(/^0020/,'20').replace(/^20/,'0');
   const normalizedPhone = phone.replace(/\D/g,'').replace(/^0020/,'20').replace(/^20/,'0');
   const city = $('#city').value.trim(), street = $('#street').value.trim(), building = $('#building').value.trim();
   const address = [street,building,city].filter(Boolean).join(', ');
@@ -280,11 +287,11 @@ $('#form').onsubmit = async e => {
   button.disabled=true; button.textContent='Placing your order…';
   try {
     const response=await fetch(api+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      visitorId:window.dewVisitorId||'',recoveryToken,lines:t.ls.map(l=>({id:l.id,variantId:l.variantId,qty:l.qty})),area:String(selectedArea.id),areaName:selectedArea.name,paymentMethod,promoCode:appliedDiscount?.code||'',customer:{first,last,phone:normalizedPhone,address,note:$('#customerNote').value.trim()}
+      visitorId:window.dewVisitorId||'',recoveryToken,lines:t.ls.map(l=>({id:l.id,variantId:l.variantId,qty:l.qty})),area:String(selectedArea.id),areaName:selectedArea.name,paymentMethod,promoCode:appliedDiscount?.code||'',customer:{first,last,phone:normalizedPhone,whatsapp:normalizedWhatsApp,address,note:$('#customerNote').value.trim()}
     })});
     const result=await response.json().catch(()=>({}));
     if(!response.ok||!result.ok||!result.order) throw new Error(result.error||'We could not save your order. Please try again.');
-    try { localStorage.setItem('dew_customer',JSON.stringify({name:first+' '+last,phone:normalizedPhone})); } catch {}
+    try { localStorage.setItem('dew_customer',JSON.stringify({name:first+' '+last,phone:normalizedPhone,whatsapp:normalizedWhatsApp})); } catch {}
     Cart.clear(); done(result.order);
   } catch(err) {
     $('#err').textContent=err.message||'We could not save your order. Please try again.';
