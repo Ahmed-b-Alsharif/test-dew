@@ -897,6 +897,24 @@ export default {
           const amountPaid=Math.max(0,Math.min(requestedPaid,Number(previous.total)||0));
           const tags=Array.isArray(o.tags)?[...new Set(o.tags.map(x=>String(x).trim().slice(0,32)).filter(Boolean))].slice(0,20):(Array.isArray(previous.tags)?previous.tags:[]);
           const updated={...previous,customer:safeCustomer,area:typeof o.area==="string"?o.area.slice(0,120):previous.area,amountPaid,tags,trackingCarrier:typeof o.trackingCarrier==="string"?o.trackingCarrier.slice(0,80):(previous.trackingCarrier||""),cancelReason:typeof o.cancelReason==="string"?o.cancelReason.slice(0,200):(previous.cancelReason||""),confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
+          const hasOwn=(key)=>Object.prototype.hasOwnProperty.call(o,key);
+          const summaryPromotionProvided=hasOwn("promoCode")||hasOwn("discountInfo");
+          const incomingPromoCode=hasOwn("promoCode")?String(o.promoCode||"").slice(0,80):(previous.promoCode||"");
+          const incomingDiscountInfo=hasOwn("discountInfo")&&o.discountInfo&&typeof o.discountInfo==="object"?{
+            ...o.discountInfo,
+            id:String(o.discountInfo.id||"").slice(0,120),
+            title:String(o.discountInfo.title||"").slice(0,120),
+            method:String(o.discountInfo.method||"").slice(0,40),
+            kind:String(o.discountInfo.kind||"").slice(0,60),
+            amount:Math.max(0,Number(o.discountInfo.amount)||0),
+            shipping:Math.max(0,Number(o.discountInfo.shipping)||0),
+            discountedLines:Array.isArray(o.discountInfo.discountedLines)?o.discountInfo.discountedLines.map(x=>String(x).slice(0,200)).slice(0,100):[]
+          }:hasOwn("discountInfo")?null:(previous.discountInfo||null);
+          const promotionSelectionChanged=summaryPromotionProvided&&(incomingPromoCode!==String(previous.promoCode||"")||JSON.stringify(incomingDiscountInfo)!==JSON.stringify(previous.discountInfo||null));
+          if(hasOwn("promoCode"))updated.promoCode=incomingPromoCode;
+          if(hasOwn("discountInfo"))updated.discountInfo=incomingDiscountInfo;
+          if(hasOwn("shippingDiscount"))updated.shippingDiscount=Math.max(0,Number(o.shippingDiscount)||0);
+          if(hasOwn("manualDiscountTitle"))updated.manualDiscountTitle=String(o.manualDiscountTitle||"").slice(0,80);
           const incomingLines=Array.isArray(o.lines)?o.lines:null;
           let linesChanged=false;
           let stockDeltas=new Map();
@@ -908,18 +926,18 @@ export default {
             const hadPromotion=!!(previous.promoCode||previous.discountInfo?.id||previous.discountInfo?.discountedLines?.length);
             const removePromotion=o.removePromotion===true&&hadPromotion;
             const promotionChanged=removePromotion;
-            if((rawLinesChanged||financialChanged)&&hadPromotion&&!removePromotion){
+            if((rawLinesChanged||financialChanged)&&hadPromotion&&!removePromotion&&!promotionSelectionChanged){
               return json({ok:false,error:"Remove the applied promotion before changing items or the Order Summary."},409);
             }
             if(removePromotion){
               updated.promoCode="";
               updated.discountInfo=null;
-              updated.shippingDiscount=0;
+              updated.shippingDiscount=removePromotion?0:Math.max(0,Number(o.shippingDiscount??previous.shippingDiscount)||0);
               updated.manualDiscountTitle=String(o.manualDiscountTitle||"").slice(0,80);
             }else if(typeof o.manualDiscountTitle==="string"){
               updated.manualDiscountTitle=o.manualDiscountTitle.slice(0,80);
             }
-            if(rawLinesChanged||financialChanged||promotionChanged){
+            if(rawLinesChanged||financialChanged||promotionChanged||promotionSelectionChanged){
               const normalizeLines=rows=>rows.map(line=>{
                 const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
                 const qty=Number(line.qty),unit=Number(line.unit),originalUnit=Number(line.originalUnit??line.unit);
