@@ -874,6 +874,68 @@ export default {
           const result=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
           if (!result) return json({ok:false,error:"Order "+String(o.number)+" was not found. Refresh the order list and try again."},404);
           const previous=JSON.parse(result.order_json);
+          if (o.orderEdit && typeof o.orderEdit === "object") {
+            if (previous.fulfillmentStatus === "Cancelled" || previous.confirmationStatus === "Canceled" || previous.confirmationStatus === "Cancelled") return json({ok:false,error:"Restore this cancelled order before editing its items."},409);
+            const catalogue=await getProducts(env);
+            await ensureInventory(env,catalogue);
+            const products=(catalogue.products||[]).filter(p=>p.visible!==false);
+            const normalizeLines=(input,label)=>{
+              if(!Array.isArray(input)||input.length>40)return {error:label+" must contain no more than 40 lines."};
+              const out=[],seen=new Set();
+              for(const item of input){
+                const id=clean(item?.id),variantId=clean(item?.variantId),qty=Number(item?.qty);
+                if(!id||!Number.isSafeInteger(qty)||qty<1||qty>99)return {error:"Check each "+label.toLowerCase()+" product and quantity."};
+                const key=id+"::"+variantId;
+                if(seen.has(key))return {error:"Combine duplicate "+label.toLowerCase()+" products into one line."};
+                seen.add(key);
+                const product=products.find(p=>String(p.id)===id);
+                const variant=product?.variants?.find(v=>String(v.id)===variantId);
+                const hasVariants=Array.isArray(product?.variants)&&product.variants.length>0;
+                if(!product||(hasVariants&&!variant)||(!hasVariants&&variantId))return {error:"A selected product or variant is no longer available. Refresh and try again."};
+                const base=variant?Number(variant.price||0):Number(product.price||0);
+                const sale=variant?Number(variant.salePrice||0):Number(product.salePrice||0);
+                const current=sale>0&&sale<base?sale:base;
+                const unit=item.unit===undefined?current:Number(item.unit);
+                if(!Number.isFinite(unit)||unit<0||unit>1000000)return {error:"Enter a valid price for every line."};
+                const labelText=variant?" · "+Object.values(variant.options||{}).join(" / "):"";
+                out.push({id:product.id,variantId:variant?.id||null,options:variant?.options||{},name:product.name+labelText,qty,unit:Math.round(unit*100)/100,originalUnit:base,total:Math.round(unit*qty*100)/100});
+              }
+              return {lines:out};
+            };
+            const lineResult=normalizeLines(o.orderEdit.lines,"Items");
+            const giftResult=normalizeLines(o.orderEdit.freeGifts||[],"Free gifts");
+            if(lineResult.error||giftResult.error)return json({ok:false,error:lineResult.error||giftResult.error},400);
+            const lines=lineResult.lines,freeGifts=giftResult.lines;
+            if(!lines.length)return json({ok:false,error:"An order must contain at least one purchased product."},400);
+            const itemsTotal=Math.round(lines.reduce((n,l)=>n+l.total,0)*100)/100;
+            const originalItemsTotal=Math.round(lines.reduce((n,l)=>n+l.originalUnit*l.qty,0)*100)/100;
+            const productSaleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
+            const delivery=Number(o.orderEdit.delivery),discount=Number(o.orderEdit.discount||0);
+            if(!Number.isFinite(delivery)||delivery<0||delivery>100000||!Number.isFinite(discount)||discount<0||discount>itemsTotal)return json({ok:false,error:"Check the delivery fee and discount amounts."},400);
+            const promoCode=clean(o.orderEdit.promoCode).toUpperCase().slice(0,40);
+            const total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
+            const stockMap=new Map();
+            const addStock=(line,multiplier)=>{const key=String(line.id)+"::"+String(line.variantId||"");const row=stockMap.get(key)||{id:String(line.id),variantId:String(line.variantId||""),delta:0};row.delta+=Number(line.qty)*multiplier;stockMap.set(key,row);};
+            for(const line of [...(Array.isArray(previous.lines)?previous.lines:[]),...(Array.isArray(previous.freeGifts)?previous.freeGifts:[])])addStock(line,1);
+            for(const line of [...lines,...freeGifts])addStock(line,-1);
+            const now=new Date().toISOString(),statements=[];
+            await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
+            for(const row of stockMap.values()){
+              if(!row.delta)continue;
+              if(row.delta<0){
+                const needed=-row.delta;
+                statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?").bind(needed,now,row.id,row.variantId,needed));
+                statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
+              }else statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=?").bind(row.delta,now,row.id,row.variantId));
+            }
+            const updated={...previous,lines,freeGifts,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount:0,promoCode,discountInfo:promoCode?{title:"Admin-adjusted discount",method:"admin",amount:discount,shipping:0}:null,total,orderEditUpdatedAt:now};
+            statements.push(env.DB.prepare("UPDATE orders SET total=?,order_json=? WHERE order_number=?").bind(total,JSON.stringify(updated),o.number));
+            try{await env.DB.batch(statements);}catch(error){console.error("Order edit inventory transaction failed",error);return json({ok:false,error:"There is not enough stock for the edited order, or inventory could not be updated. No changes were saved."},409);}
+            const saved=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
+            if(!saved)return json({ok:false,error:"The edited order could not be verified after saving."},500);
+            updatedOrders.push(JSON.parse(saved.order_json));
+            continue;
+          }
           const requestedConfirmation=typeof o.confirmationStatus==="string"?o.confirmationStatus.trim():"";
           const normalizedRequestedConfirmation=requestedConfirmation==="Not confirmed"?"Not Yet":requestedConfirmation==="Cancelled"?"Canceled":requestedConfirmation;
           if (normalizedRequestedConfirmation && !["Confirmed","Canceled","Not Yet"].includes(normalizedRequestedConfirmation)) {
