@@ -878,7 +878,7 @@ export default {
             if (previous.fulfillmentStatus === "Cancelled" || previous.confirmationStatus === "Canceled" || previous.confirmationStatus === "Cancelled") return json({ok:false,error:"Restore this cancelled order before editing its items."},409);
             const catalogue=await getProducts(env);
             await ensureInventory(env,catalogue);
-            const products=(catalogue.products||[]).filter(p=>p.visible!==false);
+            const products=(catalogue.products||[]).filter(Boolean);
             const normalizeLines=(input,label)=>{
               if(!Array.isArray(input)||input.length>40)return {error:label+" must contain no more than 40 lines."};
               const out=[],seen=new Set();
@@ -911,7 +911,7 @@ export default {
             const originalItemsTotal=Math.round(lines.reduce((n,l)=>n+l.originalUnit*l.qty,0)*100)/100;
             const productSaleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
             let delivery=Number(o.orderEdit.delivery),discount=Number(o.orderEdit.discount||0);
-            if(!Number.isFinite(delivery)||delivery<0||delivery>100000||!Number.isFinite(discount)||discount<0||discount>itemsTotal)return json({ok:false,error:"Check the delivery fee and discount amounts."},400);
+            if(!Number.isFinite(delivery)||delivery<0||delivery>100000||!Number.isFinite(discount)||discount<0||discount>1000000)return json({ok:false,error:"Check the delivery fee and discount amounts."},400);
             const promoCode=clean(o.orderEdit.promoCode).toUpperCase().slice(0,40);
             let shippingDiscount=0,discountInfo=null;
             if(promoCode){
@@ -927,6 +927,7 @@ export default {
               discount=result.amount;shippingDiscount=result.shipping;delivery=Math.max(0,delivery-shippingDiscount);
               discountInfo={id:definition.id||"",title:result.title,kind:result.kind,method:definition.method||"code",amount:result.amount,shipping:result.shipping,discountedLines:result.discountedLines||[]};
             }
+            if(discount>itemsTotal)return json({ok:false,error:"The discount cannot be greater than the products subtotal."},400);
             const total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
             const stockMap=new Map();
             const addStock=(line,multiplier)=>{const key=String(line.id)+"::"+String(line.variantId||"");const row=stockMap.get(key)||{id:String(line.id),variantId:String(line.variantId||""),delta:0};row.delta+=Number(line.qty)*multiplier;stockMap.set(key,row);};
