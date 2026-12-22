@@ -331,9 +331,11 @@ function saveOrders(message,targetOrder){
   // Use that authoritative record directly instead of making a second GET request.
   const saved=Array.isArray(result.orders)?result.orders.find(x=>String(x.number)===orderNumber):null;
   if(!saved)throw Error('The server saved the request but did not return the updated order. Please refresh the order list and check its status.');
-  const stable=value=>JSON.stringify(value===undefined?null:value);
+  const stable=value=>JSON.stringify(value===undefined?null:value,(key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(k=>[k,item[k]])):item);
+  const normalizeLines=rows=>Array.isArray(rows)?rows.map(line=>({id:String(line.id??''),variantId:String(line.variantId??''),qty:Number(line.qty),unit:Number(line.unit),originalUnit:Number(line.originalUnit??line.unit),total:Math.round(Number(line.unit)*Number(line.qty)*100)/100,name:String(line.name||'Product'),options:line.options||{}})):rows;
   for(const [key,value] of Object.entries(expected)){
-   const actual=saved[key],matches=(value&&typeof value==='object')?stable(actual)===stable(value):String(actual??'')===String(value??'');
+   const actual=saved[key],wanted=key==='lines'?normalizeLines(value):value,received=key==='lines'?normalizeLines(actual):actual;
+   const matches=(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
    if(!matches)throw Error('The '+key+' change could not be verified after saving. Refresh the order and check the saved data before retrying.');
   }
   Object.assign(targetOrder,saved);
