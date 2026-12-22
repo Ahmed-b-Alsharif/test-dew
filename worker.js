@@ -900,17 +900,18 @@ export default {
           if(incomingLines){
             if(incomingLines.length>100)return json({ok:false,error:"An order can contain at most 100 item lines."},400);
             const oldLines=Array.isArray(previous.lines)?previous.lines:[];
-            const normalizeLines=rows=>rows.map(line=>{
-              const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
-              const qty=Number(line.qty),unit=Number(line.unit),originalUnit=Number(line.originalUnit??line.unit);
-              if(!id||id.length>100||variantId.length>100||!Number.isSafeInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0||unit>1000000||!Number.isFinite(originalUnit)||originalUnit<unit||originalUnit>1000000)throw new Error("Invalid order item data for "+String(o.number)+".");
-              return {...line,id,variantId,qty,unit,originalUnit,total:Math.round(unit*qty*100)/100,name:String(line.name||"Product").slice(0,160)};
-            });
-            let normalizedLines;try{normalizedLines=normalizeLines(incomingLines)}catch(e){return json({ok:false,error:e.message},400)}
-            let previousNormalized;try{previousNormalized=normalizeLines(oldLines)}catch(e){return json({ok:false,error:"This order contains legacy item data that cannot be safely edited. Please contact support."},409)}
-            linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(previousNormalized);
             const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount);
-            if(linesChanged||financialChanged){
+            const rawLinesChanged=JSON.stringify(incomingLines)!==JSON.stringify(oldLines);
+            if(rawLinesChanged||financialChanged){
+              const normalizeLines=rows=>rows.map(line=>{
+                const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
+                const qty=Number(line.qty),unit=Number(line.unit),originalUnit=Number(line.originalUnit??line.unit);
+                if(!id||id.length>100||variantId.length>100||!Number.isSafeInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0||unit>1000000||!Number.isFinite(originalUnit)||originalUnit<unit||originalUnit>1000000)throw new Error("Invalid order item data for "+String(o.number)+".");
+                return {...line,id,variantId,qty,unit,originalUnit,total:Math.round(unit*qty*100)/100,name:String(line.name||"Product").slice(0,160)};
+              });
+              let normalizedLines,previousNormalized;
+              try{normalizedLines=normalizeLines(incomingLines);previousNormalized=normalizeLines(oldLines)}catch(e){return json({ok:false,error:"This order contains item data that cannot be safely edited. Please review the items or contact support."},409)}
+              linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(previousNormalized);
               if(linesChanged&&(["Shipped","Delivered","Cancelled"].includes(String(previous.fulfillmentStatus||""))||previous.confirmationStatus==="Canceled"||["Shipped","Delivered","Cancelled"].includes(String(updated.fulfillmentStatus||""))||updated.confirmationStatus==="Canceled"))return json({ok:false,error:"Items on shipped or cancelled orders cannot be edited."},409);
               const oldQty=new Map(),newQty=new Map();
               for(const line of oldLines){const key=String(line.id??"")+"::"+String(line.variantId??"");oldQty.set(key,(oldQty.get(key)||0)+Math.max(0,Number(line.qty)||0));}
