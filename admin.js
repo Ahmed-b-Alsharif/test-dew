@@ -443,7 +443,7 @@ function render() {
       </main>
       ${mobileNav}
     </div>`;
-  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'orders' && tab === 'orders' && document.querySelector('.dew-native-order-detail')) { orders(); return; } navigateAdmin(b.dataset.t); });
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'orders' && tab === 'orders' && new URLSearchParams(location.search).has('order')) { backToOrders(); return; } navigateAdmin(b.dataset.t); });
   $('#out').onclick=async()=>{if(themeEditorDirty){if(!confirm('You have unsaved theme changes. Sign out and discard them?'))return;themeEditorDiscard();}const token=adminToken();try{await fetch(ADMIN_API+'/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch{}try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}D=null;showLogin()};
   const routeParams = new URLSearchParams(location.search);
   if (tab === 'orders' && routeParams.has('order')) renderOrderPage(routeParams.get('order'));
