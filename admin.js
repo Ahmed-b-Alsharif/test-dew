@@ -218,6 +218,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
  ];
  const waLabel=s=>({sent:'Sent',pending:'Queued',retry:'Retry scheduled',sending:'Sending',failed:'Failed',not_sent:'Not triggered',not_queued:'Not queued'})[s]||s;
  const waHtml='<section class="dew-admin-order-card"><h3>WhatsApp delivery</h3>'+waRows.map(x=>'<div class="dew-admin-detail-pair"><span>'+esc(x.label)+'</span><b>'+esc(waLabel(x.status))+'</b></div>'+(x.error?'<p class="dew-admin-order-muted">Attempts: '+Number(x.attempts)+' · '+esc(x.error)+'</p>':'')+(x.status==='failed'?'<button type="button" class="dew-admin-order-secondary" data-whatsapp-retry="'+x.kind+'">Retry WhatsApp message</button>':'')).join('')+'</section>';
+ const orderItemsLocked=["Shipped","Delivered","Cancelled"].includes(fulfillmentStatus)||confirmationStatus==="Canceled";
  const regularLines=lines.filter(line=>Number(line.unit)>0),giftLines=lines.filter(line=>Number(line.unit)<=0);
  const itemRows=regularLines.length?regularLines.map(line=>{ const lineIndex=lines.indexOf(line);
    const qty=Math.max(0,Number(line.qty)||0),unit=Math.max(0,Number(line.unit)||0),original=Math.max(unit,Number(line.originalUnit??line.unit)||unit);
@@ -233,7 +234,6 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
    return '<div class="dew-admin-order-item"><div class="dew-admin-order-thumb">'+thumb+'</div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||product?.name||'Product')+'</b>'+(options?'<small>'+options+'</small>':'')+(sku?'<small>SKU: '+esc(sku)+'</small>':'')+'<small>Qty '+qty+' · '+money(unit)+' each'+(original>unit?' · Was '+money(original)+' each':'')+'</small>'+(saving>0?'<small class="dew-admin-item-saving">Item savings: −'+money(saving)+'</small>':'')+'</div><div class="dew-admin-order-item-total">'+(saving>0?'<del>'+money(original*qty)+'</del>':'')+'<b>'+money(lineTotal)+'</b><small>Line total</small></div><button type="button" class="dew-order-line-remove" data-order-line-remove="'+lineIndex+'" aria-label="Remove '+esc(line.name||'item')+'" '+(orderItemsLocked?'disabled':'')+'>×</button></div>';
  }).join(''):'<p class="note">No item details were saved for this order.</p>';
  const giftRows=giftLines.map(line=>'<div class="dew-admin-order-item"><div class="dew-admin-order-thumb"><span>🎁</span></div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||'Free gift')+'</b><small>Qty: '+Math.max(1,Number(line.qty)||1)+'</small></div><span class="dew-admin-free-badge">FREE</span><button type="button" class="dew-order-line-remove" data-order-line-remove="'+lines.indexOf(line)+'" aria-label="Remove free gift" '+(orderItemsLocked?'disabled':'')+'>×</button></div>').join('');
- const orderItemsLocked=["Shipped","Delivered","Cancelled"].includes(fulfillmentStatus)||confirmationStatus==="Canceled";
  const customerPhone=customer.phone||'';
  const customerKey=normalizeEgyptPhone(customer.phone);
  const customerOrderHistory=ordersList.filter(x=>String(x.number)!==String(o.number)&&customerKey&&normalizeEgyptPhone(x.customer?.phone)===customerKey);
