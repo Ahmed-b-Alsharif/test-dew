@@ -913,6 +913,20 @@ export default {
             const delivery=Number(o.orderEdit.delivery),discount=Number(o.orderEdit.discount||0);
             if(!Number.isFinite(delivery)||delivery<0||delivery>100000||!Number.isFinite(discount)||discount<0||discount>itemsTotal)return json({ok:false,error:"Check the delivery fee and discount amounts."},400);
             const promoCode=clean(o.orderEdit.promoCode).toUpperCase().slice(0,40);
+            let shippingDiscount=0,discountInfo=null;
+            if(promoCode){
+              const definition=(Array.isArray(catalogue.discounts)?catalogue.discounts:[]).find(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===promoCode);
+              if(!definition)return json({ok:false,error:"That promo code is invalid or inactive."},400);
+              const priorRows=await env.DB.prepare("SELECT order_json FROM orders").all();
+              const priorList=(priorRows.results||[]).filter(row=>{try{return JSON.parse(row.order_json).number!==o.number}catch{return true}}).map(row=>{try{return JSON.parse(row.order_json)}catch{return null}}).filter(Boolean);
+              const phone=String(previous.customer?.phone||"").replace(/\\D/g,"");
+              const priorOrders=priorList.filter(x=>String(x.customer?.phone||"").replace(/\\D/g,"")===phone).length;
+              const uses=x=>(!!definition.id&&String(x.discountInfo?.id||"")===String(definition.id))||(!!definition.code&&String(x.promoCode||"").toUpperCase()===promoCode);
+              const result=calculateDiscount(definition,lines,itemsTotal,delivery,catalogue,previous.customer||{},priorOrders,priorList.filter(uses).length,priorList.filter(x=>String(x.customer?.phone||"").replace(/\\D/g,"")===phone&&uses(x)).length);
+              if(!result.ok)return json({ok:false,error:result.error},400);
+              discount=result.amount;shippingDiscount=result.shipping;delivery=Math.max(0,delivery-shippingDiscount);
+              discountInfo={id:definition.id||"",title:result.title,kind:result.kind,method:definition.method||"code",amount:result.amount,shipping:result.shipping,discountedLines:result.discountedLines||[]};
+            }
             const total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
             const stockMap=new Map();
             const addStock=(line,multiplier)=>{const key=String(line.id)+"::"+String(line.variantId||"");const row=stockMap.get(key)||{id:String(line.id),variantId:String(line.variantId||""),delta:0};row.delta+=Number(line.qty)*multiplier;stockMap.set(key,row);};
@@ -928,7 +942,7 @@ export default {
                 statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
               }else statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=?").bind(row.delta,now,row.id,row.variantId));
             }
-            const updated={...previous,lines,freeGifts,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount:0,promoCode,discountInfo:promoCode?{title:"Admin-adjusted discount",method:"admin",amount:discount,shipping:0}:null,total,orderEditUpdatedAt:now};
+            const updated={...previous,lines,freeGifts,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount,promoCode,discountInfo:discountInfo||(discount>0?{title:"Admin-adjusted discount",method:"admin",amount:discount,shipping:0}:null),total,orderEditUpdatedAt:now};
             statements.push(env.DB.prepare("UPDATE orders SET total=?,order_json=? WHERE order_number=?").bind(total,JSON.stringify(updated),o.number));
             try{await env.DB.batch(statements);}catch(error){console.error("Order edit inventory transaction failed",error);return json({ok:false,error:"There is not enough stock for the edited order, or inventory could not be updated. No changes were saved."},409);}
             const saved=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
@@ -947,7 +961,7 @@ export default {
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
             const quantities=new Map();
-            for(const line of Array.isArray(previous.lines)?previous.lines:[]){
+            for(const line of [...(Array.isArray(previous.lines)?previous.lines:[]),...(Array.isArray(previous.freeGifts)?previous.freeGifts:[])]){
               const productId=String(line.id??""),variantId=String(line.variantId??""),qty=Number(line.qty);
               if(!productId||!Number.isSafeInteger(qty)||qty<1||qty>99)continue;
               const key=productId+"::"+variantId;
