@@ -5548,3 +5548,11 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-order-page-shell .dew-admin-order-statuses .dew-admin-status-badge{min-height:24px;padding:5px 8px;font-size:10px}
  .dew-order-page-shell .dew-admin-order-card{padding:13px}
 }
+
+
+/* Checkout WhatsApp contact field */
+.dew-checkout-page .dew-whatsapp-field{display:grid;gap:8px}
+.dew-checkout-page .dew-same-phone-option{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;font-size:12px!important;font-weight:500!important;cursor:pointer}
+.dew-checkout-page .dew-same-phone-option input{width:17px;height:17px;min-height:17px;margin:0;accent-color:#16805d}
+.dew-checkout-page .dew-whatsapp-field>small{margin-top:-2px}
+.dew-checkout-page .dew-whatsapp-field input[type=tel]:disabled{background:#f4f6f4;color:#69766e;opacity:1}
