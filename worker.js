@@ -910,7 +910,7 @@ export default {
             const itemsTotal=Math.round(lines.reduce((n,l)=>n+l.total,0)*100)/100;
             const originalItemsTotal=Math.round(lines.reduce((n,l)=>n+l.originalUnit*l.qty,0)*100)/100;
             const productSaleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
-            const delivery=Number(o.orderEdit.delivery),discount=Number(o.orderEdit.discount||0);
+            let delivery=Number(o.orderEdit.delivery),discount=Number(o.orderEdit.discount||0);
             if(!Number.isFinite(delivery)||delivery<0||delivery>100000||!Number.isFinite(discount)||discount<0||discount>itemsTotal)return json({ok:false,error:"Check the delivery fee and discount amounts."},400);
             const promoCode=clean(o.orderEdit.promoCode).toUpperCase().slice(0,40);
             let shippingDiscount=0,discountInfo=null;
