@@ -278,6 +278,7 @@ $('#form').onsubmit = async e => {
   if (!first) { $('#err').textContent = 'Please enter your first name.'; $('#firstName').focus(); return; }
   if (!last) { $('#err').textContent = 'Please enter your last name.'; $('#lastName').focus(); return; }
   if (!/^01[0125]\d{8}$/.test(normalizedPhone)) { $('#err').textContent = 'Enter a valid Egyptian mobile number, for example 01012345678.'; $('#phone').focus(); return; }
+  if (!/^01[0125]\d{8}$/.test(normalizedWhatsApp)) { $('#err').textContent = 'Enter a valid Egyptian WhatsApp number, or choose “Same as phone number”.'; $('#whatsapp').focus(); return; }
   if (street.length < 3 || city.length < 2) { $('#err').textContent = 'Please enter your city or area and street address.'; return; }
   if (!t.ls.length) { $('#err').textContent = 'Your cart is empty.'; return; }
   if (t.itemsAfterDiscount < minimumOrder()) { $('#err').textContent = `Your product total after discounts must be at least ${egp(minimumOrder())} (delivery excluded). Add ${egp(minimumOrder()-t.itemsAfterDiscount)} more.`; return; }
