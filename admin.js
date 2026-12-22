@@ -306,6 +306,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
   '<div class="dew-admin-order-statuses">'+badge(confirmationStatus,confirmationStatus==='Confirmed'?'confirmed':confirmationStatus==='Canceled'?'cancelled':'unconfirmed')+badge(paymentStatus,paymentStatus==='Paid'?'paid':'pending')+badge(fulfillmentStatus,fulfillmentStatus==='Delivered'?'fulfilled':fulfillmentStatus==='Cancelled'?'cancelled':'pending')+'</div>'+
   '<div class="dew-admin-order-layout"><main class="dew-admin-order-main">'+
    '<section class="dew-admin-order-card"><div class="dew-admin-order-card-head"><h3>Items ordered</h3><span>'+lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0)+' total items</span></div><div class="dew-admin-order-items">'+itemRows+'</div>'+orderFinancialBreakdown(o,money)+'</section>'+
+   orderEditorMarkup(o)+
    (customerNote?'<section class="dew-admin-order-card"><h3>Customer note</h3><p class="dew-admin-order-note">'+esc(customerNote)+'</p></section>':'')+
    '<section class="dew-admin-order-card"><h3>Internal notes</h3><p class="dew-admin-order-muted">Private notes for your team. Customers cannot see these.</p><textarea id="orderNote" rows="4" placeholder="Add a note about this order...">'+esc(o.note||'')+'</textarea><button type="button" class="dew-admin-order-secondary" id="'+saveNoteId+'">Save note</button></section>'+
    waHtml+
@@ -1439,6 +1440,7 @@ function nativeOrders(){
   const money=value=>egp(Number(value||0));
   $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span></div>'+adminOrderDetailMarkup(o,money,'native')+'</section>';
   $('#dewNativeBackOrders').onclick=renderList;$('#dewNativeCloseOrder').onclick=renderList;$('#dewNativePrintOrder').onclick=()=>printCustomerOrder(o);
+  bindOrderEditor(o,()=>renderDetail(i));
   const waButton=document.createElement('button');waButton.type='button';waButton.className='dew-admin-order-secondary';waButton.textContent='WhatsApp';$('#dewNativePrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
   bindWhatsAppRetryButtons(o,()=>{const latestIndex=ordersList.findIndex(x=>String(x.number)===String(o.number));if(latestIndex>=0)renderDetail(latestIndex);});
   $('#dewSaveNativeOrder').onclick=async()=>{const previous={paymentStatus:o.paymentStatus,fulfillmentStatus:o.fulfillmentStatus,trackingNumber:o.trackingNumber,confirmationStatus:o.confirmationStatus};o.paymentStatus=$('#dewOrderPayment').value;o.fulfillmentStatus=$('#dewOrderFulfillment').value;o.trackingNumber=$('#dewOrderTracking').value.trim();o.confirmationStatus=$('#dewOrderConfirmation').value;const b=$('#dewSaveNativeOrder');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Update '+o.number,o);toast('Order updated.');renderDetail(i);}catch(e){Object.assign(o,previous);b.disabled=false;b.textContent='Save changes';toast(e.message||'Could not save order.',true);}};
@@ -1562,6 +1564,7 @@ function orders() {
     const o=ordersList[idx];if(!o)return;
     modal(adminOrderDetailMarkup(o,money,'desktop'));
     $('#dewPrintOrder').onclick=()=>printCustomerOrder(o);
+    bindOrderEditor(o,()=>{closeModal();openOrder(idx);});
     const waButton=document.createElement('button');waButton.type='button';waButton.className='btn';waButton.textContent='WhatsApp confirmation';$('#dewPrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
     bindWhatsAppRetryButtons(o,()=>{closeModal();orders();});
     $('#saveOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number,o);closeModal();toast('Order note saved.');}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
