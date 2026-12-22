@@ -968,6 +968,22 @@ export default {
               updated.amountPaid=Math.min(amountPaid,updated.total);
             }
           }
+          // Summary-only edits must persist their financial fields too. Item edits
+          // calculate these values in the incomingLines branch above.
+          if(!incomingLines&&(hasOwn("delivery")||hasOwn("discount")||hasOwn("total")||hasOwn("shippingDiscount"))){
+            const fallbackItemsTotal=(Array.isArray(previous.lines)?previous.lines:[]).reduce((sum,line)=>sum+Math.max(0,Number(line.unit)||0)*Math.max(0,Number(line.qty)||0),0);
+            const itemsTotal=Math.max(0,Number(previous.itemsTotal??fallbackItemsTotal)||0);
+            const delivery=Math.max(0,Math.min(100000,Number(o.delivery??previous.delivery)||0));
+            const requestedDiscount=Number(o.discount??previous.discount)||0;
+            if(!Number.isFinite(requestedDiscount)||requestedDiscount<0||requestedDiscount>itemsTotal+delivery)return json({ok:false,error:"Manual discount must be between 0 and the order subtotal plus delivery."},400);
+            const discount=Math.round(Math.min(itemsTotal+delivery,requestedDiscount)*100)/100;
+            updated.itemsTotal=Math.round(itemsTotal*100)/100;
+            updated.delivery=delivery;
+            updated.discount=discount;
+            updated.total=Math.round((itemsTotal+delivery-discount)*100)/100;
+            updated.shippingDiscount=Math.max(0,Number(o.shippingDiscount??previous.shippingDiscount)||0);
+            updated.amountPaid=Math.min(amountPaid,updated.total);
+          }
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
             const quantities=new Map();
