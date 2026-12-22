@@ -183,17 +183,98 @@ function orderFinancialBreakdown(o,money){
  const discountName=o.promoCode?String(o.promoCode):(o.discountInfo?.title||o.discountInfo?.name||'');
  const discountDetail=discountName?' <small>'+esc(method==='automatic'?'Automatic offer':'Offer')+' · '+esc(discountName)+'</small>':'';
  const row=(label,value,kind='')=>'<div class="dew-admin-summary-row '+kind+'"><span>'+label+'</span><b>'+value+'</b></div>';
- let html='<section class="dew-admin-checkout-summary" aria-label="Order price summary"><h4>Order summary</h4>';
+ let html='<section class="dew-admin-checkout-summary" aria-label="Order price summary"><div class="dew-admin-summary-heading"><h4>Order summary</h4><button type="button" class="dew-inline-edit-toggle" data-edit-toggle="money" aria-expanded="false">Edit</button></div>';
  html+=row('Subtotal',money(originalItemsTotal),'subtotal');
  const productAndPromoSavings=productSaleDiscount+appliedDiscount;
  if(productAndPromoSavings>0)html+=row('Discounts &amp; offers'+discountDetail,'−'+money(productAndPromoSavings),'saving');
  html+=row('Delivery',deliveryBeforeDiscount>delivery?'<del>'+money(deliveryBeforeDiscount)+'</del> '+(delivery>0?money(delivery):'<strong>Free</strong>'):delivery>0?money(delivery):'Free','delivery');
  html+='<div class="dew-admin-summary-total"><span>Total</span><strong>'+money(o.total)+'</strong></div>';
  if(totalSavings>0)html+='<p class="dew-admin-summary-you-save">You save '+money(totalSavings)+' on this order'+(shippingDiscount>0?' including free delivery':'')+'</p>';
+ html+='<div class="dew-inline-editor" data-edit-panel="money" hidden><div class="dew-order-edit-pricing"><label>Delivery fee (EGP)<input id="dewEditDelivery" type="number" min="0" step="0.01" value="'+(delivery+shippingDiscount)+'"></label><label>Discount amount (EGP)<input id="dewEditDiscount" type="number" min="0" step="0.01" value="'+appliedDiscount+'"></label><label>Promo code / label<input id="dewEditPromo" maxlength="40" value="'+esc(o.promoCode||'')+'" placeholder="Optional code or label"></label></div><div class="dew-inline-editor-actions"><button type="button" class="dew-inline-cancel" data-edit-cancel="money">Cancel</button><button type="button" class="dew-inline-save" data-edit-save="money">Save summary</button></div></div>';
  if(!hasHistoricalOriginal)html+='<p class="dew-admin-summary-legacy">Original product prices were not recorded for this older order.</p>';
  html+='</section>';
  return html;
 }
+function orderEditorMarkup(o){
+ const products=(D?.products||[]).filter(Boolean);
+ const options=products.flatMap(p=>{
+  const variants=Array.isArray(p.variants)?p.variants:[];
+  if(variants.length)return variants.map(v=>({value:String(p.id)+"::"+String(v.id),label:p.name+" · "+Object.values(v.options||{}).join(" / ")}));
+  return [{value:String(p.id)+"::",label:p.name}];
+ });
+ const renderRows=(rows,group)=>rows.map((line,i)=>{
+  const value=String(line.id)+"::"+String(line.variantId||"");
+  return '<div class="dew-order-edit-row" data-edit-row="'+group+'" data-edit-index="'+i+'"><select data-edit-field="product" aria-label="Product">'+options.map(x=>'<option value="'+esc(x.value)+'" '+(x.value===value?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select><label>Qty<input type="number" min="1" max="99" step="1" data-edit-field="qty" value="'+Number(line.qty||1)+'"></label><label>Unit price<input type="number" min="0" step="0.01" data-edit-field="unit" value="'+Number(line.unit||0)+'"></label><button type="button" class="dew-inline-remove" data-edit-remove="'+group+'" data-edit-index="'+i+'">Remove</button></div>';
+ }).join('');
+ const purchased=Array.isArray(o.lines)?o.lines:[];
+ const gifts=Array.isArray(o.freeGifts)?o.freeGifts:[];
+ return '<div class="dew-order-inline-tools"><div class="dew-admin-order-card-head"><h3>Items ordered</h3><div class="dew-inline-toolbar"><button type="button" class="dew-inline-edit-toggle" data-edit-toggle="items" aria-expanded="false">Edit</button><button type="button" class="dew-inline-add" data-edit-add="lines">＋ Add item</button></div></div><div class="dew-inline-editor" data-edit-panel="items" hidden><div class="dew-order-edit-rows" data-edit-list="lines">'+renderRows(purchased,'lines')+'</div><div class="dew-inline-gifts-head"><b>Free gifts</b><button type="button" class="dew-inline-add" data-edit-add="freeGifts">＋ Add gift</button></div><div class="dew-order-edit-rows" data-edit-list="freeGifts">'+renderRows(gifts,'freeGifts')+'</div><p class="dew-admin-order-muted">Changes affect stock only after saving. Removing an item requires confirmation.</p><div class="dew-inline-editor-actions"><button type="button" class="dew-inline-cancel" data-edit-cancel="items">Cancel</button><button type="button" class="dew-inline-save" data-edit-save="items">Save items</button></div></div></div>';
+}
+function bindOrderEditor(o,rerender){
+ const products=(D?.products||[]).filter(Boolean);
+ const original={lines:(Array.isArray(o.lines)?o.lines:[]).map(x=>({...x})),freeGifts:(Array.isArray(o.freeGifts)?o.freeGifts:[]).map(x=>({...x})),delivery:Number(o.delivery||0)+Number(o.shippingDiscount||0),discount:Number(o.discount||0),promoCode:o.promoCode||''};
+ let draft=cloneDraft();
+ function cloneDraft(){return {lines:original.lines.map(x=>({...x})),freeGifts:original.freeGifts.map(x=>({...x})),delivery:original.delivery,discount:original.discount,promoCode:original.promoCode};}
+ const root=()=>document.querySelector('.dew-admin-order-detail');
+ const panel=name=>root()?.querySelector('[data-edit-panel="'+name+'"]');
+ const toggle=(name,on)=>{const p=panel(name),b=root()?.querySelector('[data-edit-toggle="'+name+'"]');if(p)p.hidden=!on;if(b){b.setAttribute('aria-expanded',String(on));b.textContent=on?'Done editing':'Edit';}};
+ const makeLine=()=>{
+  const p=products[0];if(!p)return null;const v=Array.isArray(p.variants)?p.variants[0]:null;
+  const base=Number(v?.price??p.price??0),sale=Number(v?.salePrice??p.salePrice??0),unit=sale>0&&sale<base?sale:base;
+  return {id:p.id,variantId:v?.id||null,options:v?.options||{},name:p.name+(v?' · '+Object.values(v.options||{}).join(' / '):''),qty:1,unit,originalUnit:base,total:unit};
+ };
+ function redrawItems(){
+  const holder=root()?.querySelector('.dew-order-inline-tools');if(!holder)return;
+  const wrap=document.createElement('div');wrap.innerHTML=orderEditorMarkup({...o,...draft});const fresh=wrap.firstElementChild;holder.replaceWith(fresh);toggle('items',true);wireItems();
+ }
+ function wireItems(){
+  const r=root();if(!r)return;
+  r.querySelectorAll('[data-edit-row]').forEach(row=>{
+   const group=row.dataset.editRow,index=Number(row.dataset.editIndex),line=draft[group][index];
+   row.querySelectorAll('[data-edit-field]').forEach(field=>field.onchange=()=>{
+    if(field.dataset.editField==='product'){
+     const [id,variantId]=field.value.split('::'),p=products.find(x=>String(x.id)===id),v=p?.variants?.find(x=>String(x.id)===variantId);if(!p)return;
+     const base=Number(v?.price??p.price??0),sale=Number(v?.salePrice??p.salePrice??0),unit=sale>0&&sale<base?sale:base;
+     draft[group][index]={id:p.id,variantId:v?.id||null,options:v?.options||{},name:p.name+(v?' · '+Object.values(v.options||{}).join(' / '):''),qty:line.qty,unit,originalUnit:base,total:unit*line.qty};redrawItems();
+    }else if(field.dataset.editField==='qty'){const n=Number(field.value);if(Number.isSafeInteger(n)&&n>=1&&n<=99){line.qty=n;line.total=Number(line.unit||0)*n;}}
+    else if(field.dataset.editField==='unit'){const n=Number(field.value);if(Number.isFinite(n)&&n>=0&&n<=1000000){line.unit=n;line.total=n*Number(line.qty||1);}}
+   });
+  });
+  r.querySelectorAll('[data-edit-remove]').forEach(b=>b.onclick=()=>{
+   const group=b.dataset.editRemove,index=Number(b.dataset.editIndex),line=draft[group][index];
+   if(!line||!confirm('Remove '+(line.name||'this item')+' from the order? This changes stock when saved.'))return;
+   draft[group].splice(index,1);redrawItems();
+  });
+  r.querySelectorAll('[data-edit-add]').forEach(b=>b.onclick=()=>{const line=makeLine();if(!line){toast('No available products were found.',true);return;}draft[b.dataset.editAdd].push(line);redrawItems();});
+ }
+ async function save(kind){
+  const r=root();if(!r)return;
+  if(kind==='items'&&!draft.lines.length){toast('Keep at least one purchased product in the order.',true);return;}
+  if(kind==='money'){
+   const delivery=r.querySelector('#dewEditDelivery'),discount=r.querySelector('#dewEditDiscount'),promo=r.querySelector('#dewEditPromo');
+   if(!delivery.checkValidity()||!discount.checkValidity()){(!delivery.checkValidity()?delivery:discount).reportValidity();return;}
+   draft.delivery=Number(delivery.value);draft.discount=Number(discount.value);draft.promoCode=promo.value.trim();
+   if(!Number.isFinite(draft.delivery)||draft.delivery<0||!Number.isFinite(draft.discount)||draft.discount<0){toast('Enter valid delivery and discount amounts.',true);return;}
+  }
+  draft.lines.forEach(x=>x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100);
+  draft.freeGifts.forEach(x=>x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100);
+  const button=r.querySelector('[data-edit-save="'+kind+'"]');if(button){button.disabled=true;button.textContent='Saving…';}
+  o.orderEdit={...draft,lines:draft.lines.map(x=>({...x})),freeGifts:draft.freeGifts.map(x=>({...x}))};
+  try{await saveOrders('Edit '+(kind==='items'?'items and gifts':'order summary')+' for '+o.number,o);delete o.orderEdit;toast(kind==='items'?'Order items and gifts updated.':'Order summary updated.');rerender();}
+  catch(e){delete o.orderEdit;if(button){button.disabled=false;button.textContent=kind==='items'?'Save items':'Save summary';}toast(e.message||'Could not save order edits.',true);}
+ }
+ const r=root();if(!r)return;
+ r.querySelectorAll('[data-edit-toggle]').forEach(b=>b.onclick=()=>{const name=b.dataset.editToggle,on=panel(name)?.hidden; if(on){if(name==='items')redrawItems();else toggle(name,true);}else toggle(name,false);});
+ r.querySelectorAll('[data-edit-cancel]').forEach(b=>b.onclick=()=>{draft=cloneDraft();rerender();});
+ r.querySelectorAll('[data-edit-save]').forEach(b=>b.onclick=()=>save(b.dataset.editSave));
+ r.querySelectorAll('[data-edit-add="lines"]').forEach(b=>b.onclick=()=>{const line=makeLine();if(!line){toast('No available products were found.',true);return;}draft.lines.push(line);redrawItems();});
+ wireItems();
+ const delivery=r.querySelector('#dewEditDelivery'),discount=r.querySelector('#dewEditDiscount'),promo=r.querySelector('#dewEditPromo');
+ if(delivery)delivery.oninput=()=>draft.delivery=Number(delivery.value);
+ if(discount)discount.oninput=()=>draft.discount=Number(discount.value);
+ if(promo)promo.oninput=()=>draft.promoCode=promo.value.trim();
+}
+
 function orderEditorMarkup(o){
  const products=(D?.products||[]).filter(Boolean);
  const options=products.flatMap(p=>{
