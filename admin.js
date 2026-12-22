@@ -289,7 +289,10 @@ function openOrderItemsEditor(order,onSaved){
   const rows=[...$("#dewOrderEditRows").querySelectorAll("[data-order-edit-row]")];if(!rows.length){$("#dewOrderEditError").textContent="An order must contain at least one item.";return;}
   const next=[];
   for(const row of rows){const index=Number(row.dataset.orderEditRow),source=draft[index],qty=Number(row.querySelector("[data-edit-qty]").value),unit=Number(row.querySelector("[data-edit-price]").value);if(!Number.isInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0){$("#dewOrderEditError").textContent="Check each quantity and unit price.";return;}next.push({...source,qty,unit,originalUnit:Math.max(Number(source.originalUnit)||unit,unit),total:Math.round(qty*unit*100)/100});}
-  const previous={lines:order.lines,itemsTotal:order.itemsTotal,originalItemsTotal:order.originalItemsTotal,productSaleDiscount:order.productSaleDiscount,total:order.total};
+  const previous={lines:order.lines,itemsTotal:order.itemsTotal,originalItemsTotal:order.originalItemsTotal,productSaleDiscount:order.productSaleDiscount,total:order.total,amountPaid:order.amountPaid};
+  const newSubtotal=next.reduce((sum,line)=>sum+line.unit*line.qty,0);
+  const newTotal=Math.max(0,Math.round((newSubtotal+Number(order.delivery||0)-Number(order.discount||0))*100)/100);
+  order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0,newTotal);
   const button=$("#dewOrderEditSave");button.disabled=true;button.textContent="Saving…";$("#dewOrderEditError").textContent="";
   order.lines=next;
   try{await saveOrders("Edit items for "+order.number,order);close();if(typeof onSaved==="function")onSaved();toast("Order items saved.");}
@@ -300,15 +303,17 @@ function openOrderSummaryEditor(order,onSaved){
  const locked=["Shipped","Delivered","Cancelled"].includes(String(order.fulfillmentStatus||""))||order.confirmationStatus==="Canceled";
  if(locked){toast("Order Summary is locked for shipped or cancelled orders.",true);return;}
  if(order.promoCode||order.discountInfo?.id||order.discountInfo?.discountedLines?.length){toast("This order has a promotion applied. Summary editing is paused to prevent an incorrect offer total.",true);return;}
- const money=value=>egp(Number(value||0)),previous={delivery:order.delivery,discount:order.discount,total:order.total};
+ const money=value=>egp(Number(value||0)),previous={delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid};
  modal('<div class="dew-order-editor"><header><div><span class="admin-eyebrow">ORDER SUMMARY</span><h2>Edit order summary</h2><p>These changes are separate from item editing.</p></div><button type="button" class="btn ghost" id="dewSummaryCancel">Cancel</button></header><div class="dew-order-edit-money"><label>Delivery fee (EGP)<input id="dewSummaryDelivery" type="number" min="0" step="0.01" value="'+esc(order.delivery??0)+'"></label><label>Order discount (EGP)<input id="dewSummaryDiscount" type="number" min="0" step="0.01" value="'+esc(order.discount??0)+'"></label></div><div class="dew-order-edit-total" id="dewSummaryTotal"></div><div class="dew-order-edit-actions"><button type="button" class="btn ghost" id="dewSummaryCancelBottom">Cancel</button><button type="button" class="dew-admin-order-primary" id="dewSummarySave">Save Order Summary</button></div><p class="dew-admin-order-muted" id="dewSummaryError"></p></div>');
  const update=()=>{const delivery=Math.max(0,Number($("#dewSummaryDelivery").value)||0),discount=Math.max(0,Number($("#dewSummaryDiscount").value)||0);$("#dewSummaryTotal").textContent="New total: "+money(Math.max(0,Number(order.itemsTotal||0)+delivery-discount));};
  $("#dewSummaryDelivery").oninput=update;$("#dewSummaryDiscount").oninput=update;update();
  const close=()=>closeModal();$("#dewSummaryCancel").onclick=close;$("#dewSummaryCancelBottom").onclick=close;
  $("#dewSummarySave").onclick=async()=>{
   const delivery=Number($("#dewSummaryDelivery").value),discount=Number($("#dewSummaryDiscount").value);
-  if(!Number.isFinite(delivery)||delivery<0||!Number.isFinite(discount)||discount<0){$("#dewSummaryError").textContent="Delivery and discount must be zero or more.";return;}
+  if(!Number.isFinite(delivery)||delivery<0||!Number.isFinite(discount)||discount<0||discount>Number(order.itemsTotal||0)+delivery){$("#dewSummaryError").textContent="Enter a valid delivery fee and a discount no greater than the order subtotal plus delivery.";return;}
   const button=$("#dewSummarySave");button.disabled=true;button.textContent="Saving…";
+  const newTotal=Math.max(0,Math.round((Number(order.itemsTotal||0)+delivery-discount)*100)/100);
+  order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0,newTotal);
   order.delivery=delivery;order.discount=discount;
   try{await saveOrders("Edit order summary for "+order.number,order);close();if(typeof onSaved==="function")onSaved();toast("Order Summary saved.");}
   catch(error){Object.assign(order,previous);button.disabled=false;button.textContent="Save Order Summary";$("#dewSummaryError").textContent=error.message||"Could not save Order Summary.";}
