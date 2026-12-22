@@ -5471,3 +5471,25 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-order-summary-editor .dew-order-edit-money{grid-template-columns:1fr}
  .dew-order-summary-editor .dew-summary-discount-title{grid-column:auto}
 }
+
+
+/* Order page cleanup: read-only customer details and one payment action */
+.dew-admin-order-readonly-note{margin-top:12px;padding:10px 12px;border-radius:9px;background:#f7faf7;color:#78857d;font-size:11px;line-height:1.5}
+.dew-admin-order-bottom-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:center}
+.dew-admin-order-bottom-actions .dew-admin-order-delete{min-height:40px}
+.dew-order-page-shell .dew-admin-order-sidebar{align-content:start}
+.dew-order-page-shell .dew-admin-order-card{box-shadow:0 2px 8px rgba(25,48,36,.035)}
+.dew-order-page-shell .dew-admin-order-card h3{letter-spacing:-.01em}
+.dew-order-page-shell .dew-admin-order-card-head{flex-wrap:wrap}
+.dew-order-page-shell .dew-admin-order-card-head h3{margin-right:auto!important}
+.dew-order-payment-method{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;margin:6px 0 14px;border:1px solid #e5ebe6;border-radius:10px;background:#f7faf7;font-size:12px}
+.dew-order-payment-method span{color:#78857d}
+.dew-order-payment-method b{color:#284638}
+.dew-order-payment-editor .dew-admin-order-field{display:grid;gap:6px;margin:12px 0;color:#53645a;font-size:12px;font-weight:650}
+.dew-order-payment-editor input,.dew-order-payment-editor select{width:100%;min-height:42px;box-sizing:border-box;border:1px solid #dce5df;border-radius:9px;padding:10px 11px;background:#fff;color:#263d36;font:13px inherit}
+.dew-order-payment-balance{padding:12px 13px;border-radius:9px;background:#f2f6f2;color:#284638;font-size:12px;font-weight:700}
+.dew-order-page-shell .dew-admin-order-bottom-actions{margin-top:2px}
+@media(max-width:760px){
+ .dew-order-page-shell .dew-admin-order-bottom-actions{grid-template-columns:1fr}
+ .dew-order-page-shell .dew-admin-order-bottom-actions>*{width:100%}
+}
