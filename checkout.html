@@ -6,7 +6,7 @@
 <title>Checkout | Dew Skincare</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261211-checkout-summary-1">
+<link rel="stylesheet" href="styles.css?v=20261222-checkout-whatsapp-1">
 <link rel="icon" type="image/png" href="favicon.png?v=20261117-1"><script>if(location.hostname==="localhost")window.fbq=function(){};</script></head>
 <body class="dew-checkout-page">
 <header class="top"><div class="wrap">
@@ -23,6 +23,7 @@
         <div><label for="firstName">First name</label><input id="firstName" required autocomplete="given-name" placeholder="First name"></div>
         <div><label for="lastName">Last name</label><input id="lastName" required autocomplete="family-name" placeholder="Last name"></div>
         <div class="checkout-field-wide"><label for="phone">Egyptian mobile number</label><input id="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></div>
+        <div class="checkout-field-wide dew-whatsapp-field"><label for="whatsapp">WhatsApp number</label><input id="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="01XXXXXXXXX"><label class="dew-same-phone-option"><input id="whatsappSameAsPhone" type="checkbox" checked> <span>Same as phone number</span></label><small class="note">We’ll use this number to contact you about your order on WhatsApp.</small></div>
       </div>
     </section>
     <section class="checkout-card">
@@ -52,7 +53,7 @@
   </aside>
 </main>
 <script src="cart.js?v=20261129-analytics-1"></script>
-<script src="checkout.js?v=20261212-customer-summary-1"></script>
+<script src="checkout.js?v=20261222-checkout-whatsapp-1"></script>
 <script src="storefront-ui.js?v=20261122-meta-events-1"></script>
 </body>
 </html>

@@ -477,7 +477,7 @@ async function processWhatsAppOutboxJob(env, job) {
       .bind(job.order_number).first();
     if (!orderRow) throw new Error("Order row was not found.");
     const order = JSON.parse(orderRow.order_json);
-    const chatId = whatsappChatId(order.customer && order.customer.phone);
+    const chatId = whatsappChatId(order.customer && (order.customer.whatsapp || order.customer.phone));
     if (!chatId) throw new Error("Customer phone is not a valid Egyptian WhatsApp number.");
 
     const idempotencyBase = "dew-" + String(job.order_number).replace(/[^a-z0-9]/gi, "").toLowerCase();
@@ -554,7 +554,7 @@ async function processWhatsAppFollowupJob(env, job) {
   try {
     const orderRow=await db.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(job.order_number).first();
     if(!orderRow)throw new Error("Order row was not found.");
-    const order=JSON.parse(orderRow.order_json),chatId=whatsappChatId(order.customer&&order.customer.phone);
+    const order=JSON.parse(orderRow.order_json),chatId=whatsappChatId(order.customer&&(order.customer.whatsapp||order.customer.phone));
     if(!chatId)throw new Error("Customer phone is not a valid Egyptian WhatsApp number.");
     const base="dew-"+String(job.order_number).replace(/[^a-z0-9]/gi,"").toLowerCase();
     const result=await sendOpenWaMessage(env,env.OPENWA_SESSION_ID,"send-text",{chatId,text:buildWhatsAppFollowupMessage(order,row.kind)},base+"-"+row.kind);
@@ -595,8 +595,9 @@ async function createOrder(request, env, ctx) {
     if(!recovery||Number(recovery.expires_at)<=Date.now()||Number(recovery.used_at)!==0||!["abandoned","active"].includes(recovery.status))return json({ok:false,error:"This recovery link is invalid, expired, or already used."},409);
   }
   const customer = body.customer || {};
-  const first=clean(customer.first), last=clean(customer.last), phone=clean(customer.phone), address=clean(customer.address), note=clean(customer.note).slice(0,500);
+  const first=clean(customer.first), last=clean(customer.last), phone=clean(customer.phone), whatsapp=clean(customer.whatsapp||customer.phone), address=clean(customer.address), note=clean(customer.note).slice(0,500);
   if (!first || !last || phone.replace(/\D/g,"").length < 8 || address.length < 6) return json({ok:false,error:"Please check your delivery details."},400);
+  if (!whatsappChatId(whatsapp)) return json({ok:false,error:"Please enter a valid Egyptian WhatsApp number."},400);
   const catalogue=await getProducts(env);
   await ensureInventory(env,catalogue);
   const settings=catalogue.settings||{};
@@ -687,7 +688,7 @@ async function createOrder(request, env, ctx) {
   const order={
     number:"__DEW_ORDER_NUMBER__",date:now.toISOString(),status:"Pending",confirmationStatus:"Not Yet",paymentMethod,paymentStatus:paymentMethod==="instapay"?"Awaiting InstaPay payment":"Unpaid (COD)",fulfillmentStatus:"Pending",trackingNumber:"",
     lines,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount,promoCode,discountInfo,total,area:selectedArea.name,areaId:selectedArea.id,
-    customer:{first,last,phone,address,note}
+    customer:{first,last,phone,whatsapp,address,note}
   };
   await ensureWhatsAppOutbox(env.DB);
   const statements=[];
