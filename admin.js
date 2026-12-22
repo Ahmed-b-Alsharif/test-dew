@@ -246,6 +246,8 @@ function bindOrderEditor(o,rerender){
   promo.onchange=()=>draft.promoCode=promo.value.trim();
   root.querySelector('#dewSaveOrderEdit').onclick=async()=>{
    const b=root.querySelector('#dewSaveOrderEdit');
+   const invalid=[...root.querySelectorAll('input')].find(field=>!field.checkValidity());
+   if(invalid){invalid.reportValidity();return;}
    draft.lines.forEach(x=>{x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100;});
    draft.freeGifts.forEach(x=>{x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100;});
    if(!draft.lines.length){toast('Keep at least one purchased product in the order.',true);return;}
