@@ -949,8 +949,8 @@ export default {
               linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(previousNormalized);
               if(linesChanged&&(["Shipped","Delivered","Cancelled"].includes(String(previous.fulfillmentStatus||""))||previous.confirmationStatus==="Canceled"||["Shipped","Delivered","Cancelled"].includes(String(updated.fulfillmentStatus||""))||updated.confirmationStatus==="Canceled"))return json({ok:false,error:"Items on shipped or cancelled orders cannot be edited."},409);
               const oldQty=new Map(),newQty=new Map();
-              for(const line of oldLines){const key=String(line.id??"")+"::"+String(line.variantId??"");oldQty.set(key,(oldQty.get(key)||0)+Math.max(0,Number(line.qty)||0));}
-              for(const line of normalizedLines){const key=String(line.id)+"::"+String(line.variantId);newQty.set(key,(newQty.get(key)||0)+line.qty);}
+              for(const line of oldLines){const id=String(line.id??"");if(id.startsWith("custom:"))continue;const key=id+"::"+String(line.variantId??"");oldQty.set(key,(oldQty.get(key)||0)+Math.max(0,Number(line.qty)||0));}
+              for(const line of normalizedLines){const id=String(line.id);if(id.startsWith("custom:"))continue;const key=id+"::"+String(line.variantId);newQty.set(key,(newQty.get(key)||0)+line.qty);}
               for(const key of new Set([...oldQty.keys(),...newQty.keys()])){
                 const delta=(newQty.get(key)||0)-(oldQty.get(key)||0);
                 if(delta){const [productId,variantId]=key.split("::");stockDeltas.set(key,{productId,variantId,delta});}
@@ -972,7 +972,7 @@ export default {
           // calculate these values in the incomingLines branch above.
           if(!incomingLines&&(hasOwn("delivery")||hasOwn("discount")||hasOwn("total")||hasOwn("shippingDiscount"))){
             const fallbackItemsTotal=(Array.isArray(previous.lines)?previous.lines:[]).reduce((sum,line)=>sum+Math.max(0,Number(line.unit)||0)*Math.max(0,Number(line.qty)||0),0);
-            const itemsTotal=Math.max(0,Number(previous.itemsTotal??fallbackItemsTotal)||0);
+            const itemsTotal=Math.max(0,fallbackItemsTotal);
             const delivery=Math.max(0,Math.min(100000,Number(o.delivery??previous.delivery)||0));
             const requestedDiscount=Number(o.discount??previous.discount)||0;
             if(!Number.isFinite(requestedDiscount)||requestedDiscount<0||requestedDiscount>itemsTotal+delivery)return json({ok:false,error:"Manual discount must be between 0 and the order subtotal plus delivery."},400);
@@ -989,7 +989,7 @@ export default {
             const quantities=new Map();
             for(const line of Array.isArray(previous.lines)?previous.lines:[]){
               const productId=String(line.id??""),variantId=String(line.variantId??""),qty=Number(line.qty);
-              if(!productId||!Number.isSafeInteger(qty)||qty<1||qty>99)continue;
+              if(!productId||productId.startsWith("custom:")||!Number.isSafeInteger(qty)||qty<1||qty>99)continue;
               const key=productId+"::"+variantId;
               quantities.set(key,{productId,variantId,qty:(quantities.get(key)?.qty||0)+qty});
             }

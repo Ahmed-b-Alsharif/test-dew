@@ -5513,3 +5513,6 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-order-summary-editor .dew-summary-manual-grid{grid-template-columns:1fr}
  .dew-order-summary-editor .dew-summary-preview{align-items:flex-start;flex-direction:column}
 }
+
+/* Manual order items and stock-aware product picker */
+.dew-order-edit-manual{margin-top:10px;padding:12px;border:1px solid #e4e9e5;border-radius:10px;background:#fbfcfb;display:grid;grid-template-columns:1fr 150px 90px auto;gap:9px;align-items:center}.dew-order-edit-manual>b,.dew-order-edit-manual small{grid-column:1/-1}.dew-order-edit-manual input{min-width:0;width:100%;padding:10px;border:1px solid #dfe5e0;border-radius:7px;background:#fff}.dew-order-edit-picker-label{display:grid;gap:6px;min-width:0;flex:1}.dew-order-edit-picker-label select{width:100%;min-width:0}.dew-order-edit-product small{display:block;color:#69766e;font-size:11px;margin-top:3px}@media(max-width:680px){.dew-order-edit-manual{grid-template-columns:1fr 1fr}.dew-order-edit-manual>b,.dew-order-edit-manual small{grid-column:1/-1}.dew-order-edit-manual input:first-of-type{grid-column:1/-1}.dew-order-edit-manual button{grid-column:1/-1}}
