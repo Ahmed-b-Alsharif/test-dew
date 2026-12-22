@@ -141,6 +141,7 @@ function cairoNowParts(date=new Date()){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
  return Object.fromEntries(parts.filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
 }
+function normalizeEgyptPhone(value){let digits=String(value||"").replace(/\D/g,"");if(digits.startsWith("0020"))digits=digits.slice(2);if(digits.startsWith("0")&&digits.length===11)digits="20"+digits.slice(1);return digits;}
 function discountDateState(d,now=new Date()){
  const p=cairoNowParts(now),current=p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;
  const start=d.startsAt?d.startsAt+"T"+(d.startTime||"00:00"):"";
@@ -649,10 +650,10 @@ async function createOrder(request, env, ctx) {
   const minimumOrder=Math.max(250,Number(settings.minOrder)||0);
   let delivery=Math.max(0,Number(selectedArea.fee)||0);
   const code=clean(body.promoCode).toUpperCase();
-  const customerPhone=phone.replace(/\D/g,"");
+  const customerPhone=normalizeEgyptPhone(phone);
   const priorRows=await env.DB.prepare("SELECT order_json FROM orders").all();
   const priorOrderList=(priorRows.results||[]).map(row=>{try{return JSON.parse(row.order_json)}catch{return null}}).filter(Boolean);
-  const priorOrders=priorOrderList.filter(o=>String(o.customer?.phone||"").replace(/\D/g,"")===customerPhone).length;
+  const priorOrders=priorOrderList.filter(o=>normalizeEgyptPhone(o.customer?.phone)===customerPhone).length;
   const discounts=Array.isArray(catalogue.discounts)?catalogue.discounts:[];
   let promo=code?discounts.find(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===code):null;
   if(code&&!promo)return json({ok:false,error:"That discount code is invalid or inactive."},400);
@@ -661,7 +662,7 @@ async function createOrder(request, env, ctx) {
   if(promo){
     const usedThisDiscount=o=>(!!promo.id&&String(o.discountInfo?.id||"")===String(promo.id))||(!!promo.code&&String(o.promoCode||"").toUpperCase()===String(promo.code).toUpperCase());
     const discountUses=priorOrderList.filter(usedThisDiscount).length;
-    const customerDiscountUses=priorOrderList.filter(o=>String(o.customer?.phone||"").replace(/\D/g,"")===customerPhone&&usedThisDiscount(o)).length;
+    const customerDiscountUses=priorOrderList.filter(o=>normalizeEgyptPhone(o.customer?.phone)===customerPhone&&usedThisDiscount(o)).length;
     const result=calculateDiscount(promo,lines,itemsTotal,delivery,catalogue,{first,last,phone},priorOrders,discountUses,customerDiscountUses);
     if(!result.ok){
       if(promo.method==="automatic")promo=null;
@@ -881,7 +882,60 @@ export default {
           }
           const previousConfirmation=previous.confirmationStatus==="Not confirmed"?"Not Yet":previous.confirmationStatus==="Cancelled"?"Canceled":previous.confirmationStatus;
           const confirmationStatus=normalizedRequestedConfirmation||previousConfirmation||"Not Yet";
-          const updated={...previous,confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
+          const safeCustomer=o.customer&&typeof o.customer==="object"?{
+            ...previous.customer,
+            first:typeof o.customer.first==="string"?o.customer.first.slice(0,100):(previous.customer?.first||""),
+            last:typeof o.customer.last==="string"?o.customer.last.slice(0,100):(previous.customer?.last||""),
+            phone:typeof o.customer.phone==="string"?o.customer.phone.slice(0,40):(previous.customer?.phone||""),
+            whatsapp:typeof o.customer.whatsapp==="string"?o.customer.whatsapp.slice(0,40):(previous.customer?.whatsapp||""),
+            email:typeof o.customer.email==="string"?o.customer.email.slice(0,160):(previous.customer?.email||""),
+            address:typeof o.customer.address==="string"?o.customer.address.slice(0,1000):(previous.customer?.address||""),
+            note:previous.customer?.note||""
+          }:previous.customer;
+          const legacyPaid=previous.amountPaid===undefined&&String(previous.paymentStatus||"").toLowerCase()==="paid";
+          const requestedPaid=o.amountPaid===undefined?(legacyPaid?Number(previous.total)||0:Number(previous.amountPaid)||0):Math.max(0,Number(o.amountPaid)||0);
+          const amountPaid=Math.max(0,Math.min(requestedPaid,Number(previous.total)||0));
+          const tags=Array.isArray(o.tags)?[...new Set(o.tags.map(x=>String(x).trim().slice(0,32)).filter(Boolean))].slice(0,20):(Array.isArray(previous.tags)?previous.tags:[]);
+          const updated={...previous,customer:safeCustomer,area:typeof o.area==="string"?o.area.slice(0,120):previous.area,amountPaid,tags,trackingCarrier:typeof o.trackingCarrier==="string"?o.trackingCarrier.slice(0,80):(previous.trackingCarrier||""),cancelReason:typeof o.cancelReason==="string"?o.cancelReason.slice(0,200):(previous.cancelReason||""),confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
+          const incomingLines=Array.isArray(o.lines)?o.lines:null;
+          let linesChanged=false;
+          let stockDeltas=new Map();
+          if(incomingLines){
+            if(incomingLines.length>100)return json({ok:false,error:"An order can contain at most 100 item lines."},400);
+            const oldLines=Array.isArray(previous.lines)?previous.lines:[];
+            const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount);
+            const rawLinesChanged=JSON.stringify(incomingLines)!==JSON.stringify(oldLines);
+            if((rawLinesChanged||financialChanged)&&(previous.promoCode||previous.discountInfo?.id||previous.discountInfo?.discountedLines?.length)){
+              return json({ok:false,error:"This order has a promotion applied. Item and Order Summary edits are blocked until its promotion can be recalculated safely."},409);
+            }
+            if(rawLinesChanged||financialChanged){
+              const normalizeLines=rows=>rows.map(line=>{
+                const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
+                const qty=Number(line.qty),unit=Number(line.unit),originalUnit=Number(line.originalUnit??line.unit);
+                if(!id||id.length>100||variantId.length>100||!Number.isSafeInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0||unit>1000000||!Number.isFinite(originalUnit)||originalUnit<unit||originalUnit>1000000)throw new Error("Invalid order item data for "+String(o.number)+".");
+                return {...line,id,variantId,qty,unit,originalUnit,total:Math.round(unit*qty*100)/100,name:String(line.name||"Product").slice(0,160)};
+              });
+              let normalizedLines,previousNormalized;
+              try{normalizedLines=normalizeLines(incomingLines);previousNormalized=normalizeLines(oldLines)}catch(e){return json({ok:false,error:"This order contains item data that cannot be safely edited. Please review the items or contact support."},409)}
+              linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(previousNormalized);
+              if(linesChanged&&(["Shipped","Delivered","Cancelled"].includes(String(previous.fulfillmentStatus||""))||previous.confirmationStatus==="Canceled"||["Shipped","Delivered","Cancelled"].includes(String(updated.fulfillmentStatus||""))||updated.confirmationStatus==="Canceled"))return json({ok:false,error:"Items on shipped or cancelled orders cannot be edited."},409);
+              const oldQty=new Map(),newQty=new Map();
+              for(const line of oldLines){const key=String(line.id??"")+"::"+String(line.variantId??"");oldQty.set(key,(oldQty.get(key)||0)+Math.max(0,Number(line.qty)||0));}
+              for(const line of normalizedLines){const key=String(line.id)+"::"+String(line.variantId);newQty.set(key,(newQty.get(key)||0)+line.qty);}
+              for(const key of new Set([...oldQty.keys(),...newQty.keys()])){
+                const delta=(newQty.get(key)||0)-(oldQty.get(key)||0);
+                if(delta){const [productId,variantId]=key.split("::");stockDeltas.set(key,{productId,variantId,delta});}
+              }
+              const itemsTotal=normalizedLines.reduce((sum,line)=>sum+line.unit*line.qty,0);
+              const originalItemsTotal=normalizedLines.reduce((sum,line)=>sum+line.originalUnit*line.qty,0);
+              const delivery=Math.max(0,Math.min(100000,Number(o.delivery??previous.delivery)||0));
+              const discount=Math.max(0,Math.min(itemsTotal+delivery,Number(o.discount??previous.discount)||0));
+              updated.lines=normalizedLines;updated.itemsTotal=Math.round(itemsTotal*100)/100;updated.originalItemsTotal=Math.round(originalItemsTotal*100)/100;
+              updated.productSaleDiscount=Math.round(Math.max(0,originalItemsTotal-itemsTotal)*100)/100;
+              updated.delivery=delivery;updated.discount=discount;updated.total=Math.round((itemsTotal+delivery-discount)*100)/100;
+              updated.amountPaid=Math.min(amountPaid,updated.total);
+            }
+          }
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
             const quantities=new Map();
@@ -903,6 +957,16 @@ export default {
             statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='done' WHERE order_number=? AND stage='restocking'").bind(o.number));
             statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number));
             await env.DB.batch(statements);
+          }else if(linesChanged){
+            await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
+            const now=new Date().toISOString(),statements=[];
+            for(const item of stockDeltas.values()){
+              if(item.delta>0)statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?").bind(item.delta,now,item.productId,item.variantId,item.delta));
+              else statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=?").bind(Math.abs(item.delta),now,item.productId,item.variantId));
+              statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
+            }
+            statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number));
+            try{await env.DB.batch(statements)}catch(e){console.error("Order item/inventory update failed",e);return json({ok:false,error:"Items could not be saved because inventory could not be updated safely. Refresh the order and check stock."},409)}
           }else{
             await env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number).run();
           }
