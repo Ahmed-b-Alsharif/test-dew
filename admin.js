@@ -327,7 +327,7 @@ function openOrderSummaryEditor(order,onSaved){
   if(Number(d.minSpend||0)>Number(order.itemsTotal||0))throw Error("This promotion requires a minimum spend of "+money(d.minSpend)+".");
   if(Number(d.minQuantity||0)>lines.reduce((n,l)=>n+Math.max(0,Number(l.qty)||0),0))throw Error("This promotion requires more items in the order.");
   if(!dateState(d))throw Error("This promotion is outside its active dates.");
-  const uses=ordersList.filter(o=>(d.id&&String(o.discountInfo?.id||"")===String(d.id))||(d.code&&String(o.promoCode||"").toUpperCase()===String(d.code).toUpperCase())).length;
+  const uses=ordersList.filter(o=>String(o.number)!==String(order.number)&&((d.id&&String(o.discountInfo?.id||"")===String(d.id))||(d.code&&String(o.promoCode||"").toUpperCase()===String(d.code).toUpperCase()))).length;
   if(Number(d.usageLimit||0)>0&&uses>=Number(d.usageLimit))throw Error("This promotion has reached its usage limit.");
   if(d.eligibility==="first_time"){
    const phone=normalizeEgyptPhone(order.customer?.phone);
@@ -391,7 +391,7 @@ function openOrderSummaryEditor(order,onSaved){
  '<div class="dew-order-edit-actions"><button type="button" class="btn ghost" id="dewSummaryCancelBottom">Cancel</button><button type="button" class="dew-admin-order-primary" id="dewSummarySave">Save Order Summary</button></div><p class="dew-admin-order-muted" id="dewSummaryError"></p></div>');
  const modeEl=$("#dewSummaryMode"),savedEl=$("#dewSummarySaved"),manualWrap=$("#dewSummaryManualWrap"),savedWrap=$("#dewSummarySavedWrap");
  const updateVisibility=()=>{
-  mode=modeEl.value;selectedId=savedEl.value||selectedId;
+  mode=modeEl.value;selectedId=savedEl.value;
   savedWrap.style.display=mode==="saved"?"block":"none";
   manualWrap.style.display=mode==="manual"?"block":"none";
   $("#dewSummaryManualValueLabel").textContent=$("#dewSummaryManualType").value==="percentage"?"Discount percentage (%)":"Discount amount (EGP)";
