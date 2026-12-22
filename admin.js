@@ -225,7 +225,7 @@ function bindOrderEditor(o,rerender){
  };
  function redrawItems(){
   const holder=root()?.querySelector('.dew-order-inline-tools');if(!holder)return;
-  const wrap=document.createElement('div');wrap.innerHTML=orderEditorMarkup({...o,...draft});const fresh=wrap.firstElementChild;holder.replaceWith(fresh);toggle('items',true);wireItems();
+  const wrap=document.createElement('div');wrap.innerHTML=orderEditorMarkup({...o,...draft});const fresh=wrap.querySelector('[data-edit-panel="items"]'),current=holder.querySelector('[data-edit-panel="items"]');if(current&&fresh)current.replaceWith(fresh);toggle('items',true);wireItems();
  }
  function wireItems(){
   const r=root();if(!r)return;
@@ -245,7 +245,9 @@ function bindOrderEditor(o,rerender){
    if(!line||!confirm('Remove '+(line.name||'this item')+' from the order? This changes stock when saved.'))return;
    draft[group].splice(index,1);redrawItems();
   });
-  r.querySelectorAll('[data-edit-add]').forEach(b=>b.onclick=()=>{const line=makeLine();if(!line){toast('No available products were found.',true);return;}draft[b.dataset.editAdd].push(line);redrawItems();});
+  r.querySelectorAll('[data-edit-add="freeGifts"]').forEach(b=>b.onclick=()=>{const line=makeLine();if(!line){toast('No available products were found.',true);return;}draft.freeGifts.push(line);redrawItems();});
+  r.querySelectorAll('[data-edit-cancel="items"]').forEach(b=>b.onclick=()=>{draft=cloneDraft();rerender();});
+  r.querySelectorAll('[data-edit-save="items"]').forEach(b=>b.onclick=()=>save('items'));
  }
  async function save(kind){
   const r=root();if(!r)return;
