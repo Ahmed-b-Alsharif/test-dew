@@ -181,12 +181,14 @@ function orderFinancialBreakdown(o,money){
  const totalSavings=productSaleDiscount+appliedDiscount+shippingDiscount;
  const method=String(o.discountInfo?.method||(o.promoCode?'code':'')).toLowerCase();
  const discountName=o.promoCode?String(o.promoCode):(o.discountInfo?.title||o.discountInfo?.name||'');
- const discountDetail=discountName?' <small>'+esc(method==='automatic'?'Automatic offer':'Offer')+' · '+esc(discountName)+'</small>':'';
+ const isPromoApplied=!!(o.promoCode||o.discountInfo?.id||o.discountInfo?.discountedLines?.length);
+ const manualDiscountTitle=String(o.manualDiscountTitle||'Manual discount');
  const row=(label,value,kind='')=>'<div class="dew-admin-summary-row '+kind+'"><span>'+label+'</span><b>'+value+'</b></div>';
  let html='<section class="dew-admin-checkout-summary" aria-label="Order price summary"><h4>Order summary <button type="button" class="dew-admin-order-secondary" id="dewEditOrderSummary">Edit</button></h4>';
  html+=row('Subtotal',money(originalItemsTotal),'subtotal');
- const productAndPromoSavings=productSaleDiscount+appliedDiscount;
- if(productAndPromoSavings>0)html+=row('Discounts &amp; offers'+discountDetail,'−'+money(productAndPromoSavings),'saving');
+ if(productSaleDiscount>0)html+=row('Product savings','−'+money(productSaleDiscount),'saving');
+ if(isPromoApplied)html+=row('Promo code · '+esc(discountName||'Applied offer'),'<span class="dew-order-promo-applied">Applied <button type="button" class="dew-order-promo-remove" id="dewRemoveOrderPromo">Remove</button></span>','saving');
+ else if(appliedDiscount>0)html+=row(esc(manualDiscountTitle),'−'+money(appliedDiscount),'saving');
  html+=row('Delivery',deliveryBeforeDiscount>delivery?'<del>'+money(deliveryBeforeDiscount)+'</del> '+(delivery>0?money(delivery):'<strong>Free</strong>'):delivery>0?money(delivery):'Free','delivery');
  html+='<div class="dew-admin-summary-total"><span>Total</span><strong>'+money(o.total)+'</strong></div>';
  if(totalSavings>0)html+='<p class="dew-admin-summary-you-save">You save '+money(totalSavings)+' on this order'+(shippingDiscount>0?' including free delivery':'')+'</p>';
