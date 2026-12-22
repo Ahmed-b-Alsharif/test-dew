@@ -141,6 +141,7 @@ function cairoNowParts(date=new Date()){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
  return Object.fromEntries(parts.filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
 }
+function normalizeEgyptPhone(value){let digits=String(value||"").replace(/\D/g,"");if(digits.startsWith("0020"))digits=digits.slice(2);if(digits.startsWith("0")&&digits.length===11)digits="20"+digits.slice(1);return digits;}
 function discountDateState(d,now=new Date()){
  const p=cairoNowParts(now),current=p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;
  const start=d.startsAt?d.startsAt+"T"+(d.startTime||"00:00"):"";
@@ -649,10 +650,10 @@ async function createOrder(request, env, ctx) {
   const minimumOrder=Math.max(250,Number(settings.minOrder)||0);
   let delivery=Math.max(0,Number(selectedArea.fee)||0);
   const code=clean(body.promoCode).toUpperCase();
-  const customerPhone=phone.replace(/\D/g,"");
+  const customerPhone=normalizeEgyptPhone(phone);
   const priorRows=await env.DB.prepare("SELECT order_json FROM orders").all();
   const priorOrderList=(priorRows.results||[]).map(row=>{try{return JSON.parse(row.order_json)}catch{return null}}).filter(Boolean);
-  const priorOrders=priorOrderList.filter(o=>String(o.customer?.phone||"").replace(/\D/g,"")===customerPhone).length;
+  const priorOrders=priorOrderList.filter(o=>normalizeEgyptPhone(o.customer?.phone)===customerPhone).length;
   const discounts=Array.isArray(catalogue.discounts)?catalogue.discounts:[];
   let promo=code?discounts.find(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===code):null;
   if(code&&!promo)return json({ok:false,error:"That discount code is invalid or inactive."},400);
@@ -661,7 +662,7 @@ async function createOrder(request, env, ctx) {
   if(promo){
     const usedThisDiscount=o=>(!!promo.id&&String(o.discountInfo?.id||"")===String(promo.id))||(!!promo.code&&String(o.promoCode||"").toUpperCase()===String(promo.code).toUpperCase());
     const discountUses=priorOrderList.filter(usedThisDiscount).length;
-    const customerDiscountUses=priorOrderList.filter(o=>String(o.customer?.phone||"").replace(/\D/g,"")===customerPhone&&usedThisDiscount(o)).length;
+    const customerDiscountUses=priorOrderList.filter(o=>normalizeEgyptPhone(o.customer?.phone)===customerPhone&&usedThisDiscount(o)).length;
     const result=calculateDiscount(promo,lines,itemsTotal,delivery,catalogue,{first,last,phone},priorOrders,discountUses,customerDiscountUses);
     if(!result.ok){
       if(promo.method==="automatic")promo=null;
@@ -891,7 +892,9 @@ export default {
             address:typeof o.customer.address==="string"?o.customer.address.slice(0,1000):(previous.customer?.address||""),
             note:previous.customer?.note||""
           }:previous.customer;
-          const amountPaid=o.amountPaid===undefined?Number(previous.amountPaid||0):Math.max(0,Math.min(Number(o.amountPaid)||0,Number(previous.total)||0));
+          const legacyPaid=previous.amountPaid===undefined&&String(previous.paymentStatus||"").toLowerCase()==="paid";
+          const requestedPaid=o.amountPaid===undefined?(legacyPaid?Number(previous.total)||0:Number(previous.amountPaid)||0):Math.max(0,Number(o.amountPaid)||0);
+          const amountPaid=Math.max(0,Math.min(requestedPaid,Number(previous.total)||0));
           const tags=Array.isArray(o.tags)?[...new Set(o.tags.map(x=>String(x).trim().slice(0,32)).filter(Boolean))].slice(0,20):(Array.isArray(previous.tags)?previous.tags:[]);
           const updated={...previous,customer:safeCustomer,area:typeof o.area==="string"?o.area.slice(0,120):previous.area,amountPaid,tags,trackingCarrier:typeof o.trackingCarrier==="string"?o.trackingCarrier.slice(0,80):(previous.trackingCarrier||""),cancelReason:typeof o.cancelReason==="string"?o.cancelReason.slice(0,200):(previous.cancelReason||""),confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
           const incomingLines=Array.isArray(o.lines)?o.lines:null;
@@ -902,6 +905,9 @@ export default {
             const oldLines=Array.isArray(previous.lines)?previous.lines:[];
             const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount);
             const rawLinesChanged=JSON.stringify(incomingLines)!==JSON.stringify(oldLines);
+            if((rawLinesChanged||financialChanged)&&(previous.promoCode||previous.discountInfo?.id||previous.discountInfo?.discountedLines?.length)){
+              return json({ok:false,error:"This order has a promotion applied. Item and Order Summary edits are blocked until its promotion can be recalculated safely."},409);
+            }
             if(rawLinesChanged||financialChanged){
               const normalizeLines=rows=>rows.map(line=>{
                 const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
@@ -927,6 +933,7 @@ export default {
               updated.lines=normalizedLines;updated.itemsTotal=Math.round(itemsTotal*100)/100;updated.originalItemsTotal=Math.round(originalItemsTotal*100)/100;
               updated.productSaleDiscount=Math.round(Math.max(0,originalItemsTotal-itemsTotal)*100)/100;
               updated.delivery=delivery;updated.discount=discount;updated.total=Math.round((itemsTotal+delivery-discount)*100)/100;
+              updated.amountPaid=Math.min(amountPaid,updated.total);
             }
           }
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
