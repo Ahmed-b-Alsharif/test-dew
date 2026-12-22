@@ -455,12 +455,14 @@ function saveOrders(message,targetOrder){
   for(const [key,value] of Object.entries(expected)){
    const wanted=key==='lines'?normalizeLines(value):key==='trackingCarrier'?String(value||'').slice(0,80):value;
    let actual=saved[key],received=key==='lines'?normalizeLines(actual):key==='trackingCarrier'?String(actual||'').slice(0,80):actual;
-   let matches=(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
-   if(key==='trackingCarrier'&&!matches){
+   let matches=key==='amountPaid'||key==='delivery'||key==='discount'||key==='total'
+    ?Number.isFinite(Number(received))&&Number.isFinite(Number(wanted))&&Math.abs(Number(received)-Number(wanted))<0.01
+    :(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
+   if((key==='trackingCarrier'||key==='amountPaid')&&!matches){
     const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()},cache:'no-store'});
     const verifyResult=await verifyResponse.json().catch(()=>({}));
     const latest=Array.isArray(verifyResult.orders)?verifyResult.orders.find(x=>String(x.number)===orderNumber):null;
-    if(latest&&latest[key]!==undefined){saved[key]=latest[key];actual=latest[key];received=String(actual||'').slice(0,80);matches=String(received)===String(wanted||'');}
+    if(latest&&latest[key]!==undefined){saved[key]=latest[key];actual=latest[key];received=key==='trackingCarrier'?String(actual||'').slice(0,80):actual;matches=key==='amountPaid'?Number.isFinite(Number(received))&&Math.abs(Number(received)-Number(wanted))<0.01:String(received||'')===String(wanted||'');}
    }
    if(!matches)throw Error('The '+key+' change could not be verified after saving. Refresh the order and check the saved data before retrying.');
   }
