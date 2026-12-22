@@ -944,7 +944,8 @@ export default {
               }else statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=?").bind(row.delta,now,row.id,row.variantId));
             }
             const updated={...previous,lines,freeGifts,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount,promoCode,discountInfo:discountInfo||(discount>0?{title:"Admin-adjusted discount",method:"admin",amount:discount,shipping:0}:null),total,orderEditUpdatedAt:now};
-            statements.push(env.DB.prepare("UPDATE orders SET total=?,order_json=? WHERE order_number=?").bind(total,JSON.stringify(updated),o.number));
+            statements.push(env.DB.prepare("UPDATE orders SET total=?,order_json=? WHERE order_number=? AND order_json=?").bind(total,JSON.stringify(updated),o.number,result.order_json));
+            statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
             try{await env.DB.batch(statements);}catch(error){console.error("Order edit inventory transaction failed",error);return json({ok:false,error:"There is not enough stock for the edited order, or inventory could not be updated. No changes were saved."},409);}
             const saved=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
             if(!saved)return json({ok:false,error:"The edited order could not be verified after saving."},500);
@@ -991,7 +992,8 @@ export default {
               statements.push(env.DB.prepare("INSERT OR IGNORE INTO inventory_restocks (order_number,stage,created_at) VALUES (?,'reversed',?)").bind(o.number,now));
               statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='reversed' WHERE order_number=? AND stage='done'").bind(o.number));
             }
-            statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number));
+            statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=? AND order_json=?").bind(JSON.stringify(updated),o.number,result.order_json));
+            statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
             try{await env.DB.batch(statements);}catch(error){console.error("Order cancellation/restoration inventory transaction failed",error);return json({ok:false,error:isRestoring?"There is not enough stock to restore this order. No changes were saved.":"Could not restore this order's stock. No changes were saved."},409);}
           }else{
             await env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number).run();
