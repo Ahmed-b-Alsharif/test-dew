@@ -881,7 +881,19 @@ export default {
           }
           const previousConfirmation=previous.confirmationStatus==="Not confirmed"?"Not Yet":previous.confirmationStatus==="Cancelled"?"Canceled":previous.confirmationStatus;
           const confirmationStatus=normalizedRequestedConfirmation||previousConfirmation||"Not Yet";
-          const updated={...previous,confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
+          const safeCustomer=o.customer&&typeof o.customer==="object"?{
+            ...previous.customer,
+            first:typeof o.customer.first==="string"?o.customer.first.slice(0,100):(previous.customer?.first||""),
+            last:typeof o.customer.last==="string"?o.customer.last.slice(0,100):(previous.customer?.last||""),
+            phone:typeof o.customer.phone==="string"?o.customer.phone.slice(0,40):(previous.customer?.phone||""),
+            whatsapp:typeof o.customer.whatsapp==="string"?o.customer.whatsapp.slice(0,40):(previous.customer?.whatsapp||""),
+            email:typeof o.customer.email==="string"?o.customer.email.slice(0,160):(previous.customer?.email||""),
+            address:typeof o.customer.address==="string"?o.customer.address.slice(0,1000):(previous.customer?.address||""),
+            note:previous.customer?.note||""
+          }:previous.customer;
+          const amountPaid=o.amountPaid===undefined?Number(previous.amountPaid||0):Math.max(0,Math.min(Number(o.amountPaid)||0,Number(previous.total)||0));
+          const tags=Array.isArray(o.tags)?[...new Set(o.tags.map(x=>String(x).trim().slice(0,32)).filter(Boolean))].slice(0,20):(Array.isArray(previous.tags)?previous.tags:[]);
+          const updated={...previous,customer:safeCustomer,area:typeof o.area==="string"?o.area.slice(0,120):previous.area,amountPaid,tags,trackingCarrier:typeof o.trackingCarrier==="string"?o.trackingCarrier.slice(0,80):(previous.trackingCarrier||""),cancelReason:typeof o.cancelReason==="string"?o.cancelReason.slice(0,200):(previous.cancelReason||""),confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
             const quantities=new Map();
