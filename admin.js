@@ -354,14 +354,15 @@ function saveOrders(message,targetOrder){
   const stable=value=>JSON.stringify(value===undefined?null:value,(key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(k=>[k,item[k]])):item);
   const normalizeLines=rows=>Array.isArray(rows)?rows.map(line=>({id:String(line.id??''),variantId:String(line.variantId??''),qty:Number(line.qty),unit:Number(line.unit),originalUnit:Number(line.originalUnit??line.unit),total:Math.round(Number(line.unit)*Number(line.qty)*100)/100,name:String(line.name||'Product'),options:line.options||{}})):rows;
   for(const [key,value] of Object.entries(expected)){
-   if(key==='trackingCarrier'&&saved[key]===undefined){
-    const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken(),Cache:'no-store'}});
+   const wanted=key==='lines'?normalizeLines(value):key==='trackingCarrier'?String(value||'').slice(0,80):value;
+   let actual=saved[key],received=key==='lines'?normalizeLines(actual):key==='trackingCarrier'?String(actual||'').slice(0,80):actual;
+   let matches=(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
+   if(key==='trackingCarrier'&&!matches){
+    const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()},cache:'no-store'});
     const verifyResult=await verifyResponse.json().catch(()=>({}));
     const latest=Array.isArray(verifyResult.orders)?verifyResult.orders.find(x=>String(x.number)===orderNumber):null;
-    if(latest&&latest[key]!==undefined)saved[key]=latest[key];
+    if(latest&&latest[key]!==undefined){saved[key]=latest[key];actual=latest[key];received=String(actual||'').slice(0,80);matches=String(received)===String(wanted||'');}
    }
-   const actual=saved[key],wanted=key==='lines'?normalizeLines(value):key==='trackingCarrier'?String(value||'').slice(0,80):value,received=key==='lines'?normalizeLines(actual):key==='trackingCarrier'?String(actual||'').slice(0,80):actual;
-   const matches=(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
    if(!matches)throw Error('The '+key+' change could not be verified after saving. Refresh the order and check the saved data before retrying.');
   }
   Object.assign(targetOrder,saved);
