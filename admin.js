@@ -227,6 +227,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
    const sku=variant?.sku||'';
    return '<div class="dew-admin-order-item"><div class="dew-admin-order-thumb">'+thumb+'</div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||product?.name||'Product')+'</b>'+(options?'<small>'+options+'</small>':'')+(sku?'<small>SKU: '+esc(sku)+'</small>':'')+'<small>Qty '+qty+' · '+money(unit)+' each'+(original>unit?' · Was '+money(original)+' each':'')+'</small>'+(saving>0?'<small class="dew-admin-item-saving">Item savings: −'+money(saving)+'</small>':'')+'</div><div class="dew-admin-order-item-total">'+(saving>0?'<del>'+money(original*qty)+'</del>':'')+'<b>'+money(lineTotal)+'</b><small>Line total</small></div></div>';
  }).join(''):'<p class="note">No item details were saved for this order.</p>';
+ const orderItemsLocked=["Shipped","Delivered","Cancelled"].includes(fulfillmentStatus)||confirmationStatus==="Canceled";
  const customerPhone=customer.phone||'';
  const customerKey=String(customer.phone||'').replace(/\D/g,'');
  const customerOrderHistory=ordersList.filter(x=>String(x.number)!==String(o.number)&&customerKey&&String(x.customer?.phone||'').replace(/\D/g,'')===customerKey);
@@ -244,7 +245,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
   '<header class="dew-admin-order-header"><div class="dew-admin-order-heading"><span class="admin-eyebrow">ORDER DETAILS</span><h2>'+esc(o.number||'Order')+'</h2><p>Placed '+dateLabel+(timeLabel?' at '+timeLabel:'')+'</p></div><div class="dew-admin-order-actions"><button type="button" class="btn" id="'+printId+'">Print / Save PDF</button><button type="button" class="btn ghost" id="'+closeId+'">'+(mode==='native'?'Back to orders':'Close')+'</button></div></header>'+
   '<div class="dew-admin-order-statuses">'+badge(confirmationStatus,confirmationStatus==='Confirmed'?'confirmed':confirmationStatus==='Canceled'?'cancelled':'unconfirmed')+badge(paymentStatus,paymentStatus==='Paid'?'paid':'pending')+badge(fulfillmentStatus,fulfillmentStatus==='Delivered'?'fulfilled':fulfillmentStatus==='Cancelled'?'cancelled':'pending')+'</div>'+
   '<div class="dew-admin-order-layout"><main class="dew-admin-order-main">'+
-   '<section class="dew-admin-order-card"><div class="dew-admin-order-card-head"><h3>Items ordered</h3><span>'+lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0)+' total items</span></div><div class="dew-admin-order-items">'+itemRows+'</div>'+orderFinancialBreakdown(o,money)+'</section>'+
+   '<section class="dew-admin-order-card"><div class="dew-admin-order-card-head"><h3>Items ordered</h3><span>'+lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0)+' total items</span><button type="button" class="dew-admin-order-secondary" id="dewEditOrderItems" '+(orderItemsLocked?'disabled title="Items are locked for shipped or cancelled orders"':'')+'>Edit items &amp; pricing</button></div><div class="dew-admin-order-items">'+itemRows+'</div>'+orderFinancialBreakdown(o,money)+'</section>'+
    (customerNote?'<section class="dew-admin-order-card"><h3>Customer note</h3><p class="dew-admin-order-note">'+esc(customerNote)+'</p></section>':'')+
    '<section class="dew-admin-order-card"><h3>Internal notes</h3><p class="dew-admin-order-muted">Private notes for your team. Customers cannot see these.</p><textarea id="orderNote" rows="4" placeholder="Add a note about this order...">'+esc(o.note||'')+'</textarea><button type="button" class="dew-admin-order-secondary" id="'+saveNoteId+'">Save note</button></section>'+
    waHtml+
@@ -256,6 +257,42 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
    '<section class="dew-admin-order-card"><h3>Tags</h3><input id="dewOrderTags" value="'+esc((Array.isArray(o.tags)?o.tags:[]).join(', '))+'" placeholder="VIP, Repeat customer, Urgent"><small class="dew-admin-order-muted">Separate tags with commas.</small><button type="button" class="dew-admin-order-secondary" id="dewSaveTags">Save tags</button></section>'+
    '<button type="button" class="dew-admin-order-delete" id="'+deleteId+'">Delete order</button>'+
   '</aside></div></div>';
+}
+
+function openOrderItemsEditor(order,onSaved){
+ const locked=["Shipped","Delivered","Cancelled"].includes(String(order.fulfillmentStatus||""))||order.confirmationStatus==="Canceled";
+ if(locked){toast("Items on shipped or cancelled orders cannot be edited.",true);return;}
+ const money=value=>egp(Number(value||0));
+ const products=(D?.products||[]).filter(p=>p&&p.id&&p.visible!==false);
+ const productOptions=products.flatMap(p=>(Array.isArray(p.variants)&&p.variants.length?p.variants:[{id:"",options:{},price:p.price,salePrice:p.salePrice}]).map(v=>{
+  const optionText=v.options&&Object.values(v.options).length?" · "+Object.values(v.options).join(" / "):"";
+  return '<option value="'+esc(encodeURIComponent(p.id)+"|"+encodeURIComponent(v.id||""))+'">'+esc(p.name+optionText)+'</option>';
+ })).join("");
+ let draft=(Array.isArray(order.lines)?order.lines:[]).map(line=>({...line,qty:Number(line.qty)||1,unit:Number(line.unit)||0,originalUnit:Number(line.originalUnit??line.unit)||0}));
+ const rowHtml=(line,index)=>'<div class="dew-order-edit-row" data-order-edit-row="'+index+'"><div class="dew-order-edit-product"><b>'+esc(line.name||"Product")+'</b><small>'+esc(line.options&&Object.keys(line.options).length?Object.values(line.options).join(" / "):"")+'</small></div><label>Qty<input type="number" min="1" max="99" step="1" data-edit-qty value="'+esc(line.qty)+'"></label><label>Unit price (EGP)<input type="number" min="0" step="0.01" data-edit-price value="'+esc(line.unit)+'"></label><label class="dew-order-edit-gift"><input type="checkbox" data-edit-gift '+(Number(line.unit)===0?'checked':'')+'> Free gift</label><button type="button" data-edit-remove="'+index+'" aria-label="Remove item">Remove</button></div>';
+ const draw=()=>{
+  const host=$("#dewOrderEditRows");if(!host)return;
+  host.innerHTML=draft.map(rowHtml).join("")||'<p class="dew-admin-order-muted">No items. Add a product to continue.</p>';
+  host.querySelectorAll("[data-edit-remove]").forEach(button=>button.onclick=()=>{const index=Number(button.dataset.editRemove);if(!confirm("Remove this item from the order?"))return;draft.splice(index,1);draw();});
+  host.querySelectorAll("[data-edit-gift]").forEach((checkbox,index)=>checkbox.onchange=()=>{const row=checkbox.closest("[data-order-edit-row]");const price=row.querySelector("[data-edit-price]");price.value=checkbox.checked?"0":String(draft[index].originalUnit||draft[index].unit||0);});
+ };
+ modal('<div class="dew-order-editor"><header><div><span class="admin-eyebrow">ORDER EDITOR</span><h2>Edit items &amp; pricing</h2><p>Changes update inventory and the order total. Shipped and cancelled orders are locked.</p></div><button type="button" class="btn ghost" id="dewOrderEditCancel">Cancel</button></header><div class="dew-order-edit-rows" id="dewOrderEditRows"></div><div class="dew-order-edit-add"><select id="dewOrderAddProduct"><option value="">Choose a product to add</option>'+productOptions+'</select><label><input type="checkbox" id="dewOrderAddAsGift"> Add as free gift</label><button type="button" class="dew-admin-order-secondary" id="dewOrderAddItem">＋ Add item</button></div><div class="dew-order-edit-money"><label>Delivery fee (EGP)<input id="dewOrderEditDelivery" type="number" min="0" step="0.01" value="'+esc(order.delivery??0)+'"></label><label>Order discount (EGP)<input id="dewOrderEditDiscount" type="number" min="0" step="0.01" value="'+esc(order.discount??0)+'"></label></div><div class="dew-order-edit-total" id="dewOrderEditTotal"></div><div class="dew-order-edit-actions"><button type="button" class="btn ghost" id="dewOrderEditCancelBottom">Cancel</button><button type="button" class="dew-admin-order-primary" id="dewOrderEditSave">Save item &amp; price changes</button></div><p class="dew-admin-order-muted" id="dewOrderEditError"></p></div>');
+ draw();
+ const updateTotal=()=>{let subtotal=0;$("#dewOrderEditRows")?.querySelectorAll("[data-order-edit-row]").forEach(row=>{const qty=Math.max(0,Number(row.querySelector("[data-edit-qty]").value)||0),price=Math.max(0,Number(row.querySelector("[data-edit-price]").value)||0);subtotal+=qty*price;});const delivery=Math.max(0,Number($("#dewOrderEditDelivery").value)||0),discount=Math.max(0,Number($("#dewOrderEditDiscount").value)||0);$("#dewOrderEditTotal").textContent="New total: "+money(Math.max(0,subtotal+delivery-discount));};
+ $("#dewOrderEditRows").addEventListener("input",updateTotal);$("#dewOrderEditDelivery").oninput=updateTotal;$("#dewOrderEditDiscount").oninput=updateTotal;updateTotal();
+ const close=()=>closeModal();$("#dewOrderEditCancel").onclick=close;$("#dewOrderEditCancelBottom").onclick=close;
+ $("#dewOrderAddItem").onclick=()=>{const selected=$("#dewOrderAddProduct").value;if(!selected){toast("Choose a product first.",true);return;}const [productId,variantId]=selected.split("|").map(decodeURIComponent);const product=products.find(p=>String(p.id)===productId);if(!product)return;const variant=(product.variants||[]).find(v=>String(v.id||"")===variantId);const original=Number(variant?.price??product.price??0);const unit=$("#dewOrderAddAsGift").checked?0:Number(variant?.salePrice??product.salePrice??original);const options=variant?.options||{};draft.push({id:product.id,variantId:variant?.id||"",name:product.name,options,qty:1,unit,originalUnit:original,total:unit});draw();updateTotal();};
+ $("#dewOrderEditSave").onclick=async()=>{
+  const rows=[...$("#dewOrderEditRows").querySelectorAll("[data-order-edit-row]")];if(!rows.length){$("#dewOrderEditError").textContent="An order must contain at least one item.";return;}
+  const next=[];
+  for(const row of rows){const index=Number(row.dataset.orderEditRow),source=draft[index],qty=Number(row.querySelector("[data-edit-qty]").value),unit=Number(row.querySelector("[data-edit-price]").value);if(!Number.isInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0){$("#dewOrderEditError").textContent="Check each quantity and unit price.";return;}next.push({...source,qty,unit,originalUnit:Math.max(Number(source.originalUnit)||unit,unit),total:Math.round(qty*unit*100)/100});}
+  const delivery=Number($("#dewOrderEditDelivery").value),discount=Number($("#dewOrderEditDiscount").value);if(!Number.isFinite(delivery)||delivery<0||!Number.isFinite(discount)||discount<0){$("#dewOrderEditError").textContent="Delivery and discount must be zero or more.";return;}
+  const previous={lines:order.lines,delivery:order.delivery,discount:order.discount,itemsTotal:order.itemsTotal,originalItemsTotal:order.originalItemsTotal,productSaleDiscount:order.productSaleDiscount,total:order.total};
+  const button=$("#dewOrderEditSave");button.disabled=true;button.textContent="Saving…";$("#dewOrderEditError").textContent="";
+  order.lines=next;order.delivery=delivery;order.discount=discount;
+  try{await saveOrders("Edit items and pricing for "+order.number,order);close();if(typeof onSaved==="function")onSaved();toast("Order items and pricing saved.");}
+  catch(error){Object.assign(order,previous);button.disabled=false;button.textContent="Save item & price changes";$("#dewOrderEditError").textContent=error.message||"Could not save order changes.";}
+ };
 }
 
 function saveOrders(message,targetOrder){
@@ -1379,6 +1416,7 @@ function nativeOrders(){
   const money=value=>egp(Number(value||0));
   $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span></div>'+adminOrderDetailMarkup(o,money,'native')+'</section>';
   $('#dewNativeBackOrders').onclick=renderList;$('#dewNativeCloseOrder').onclick=renderList;$('#dewNativePrintOrder').onclick=()=>printCustomerOrder(o);
+  $('#dewEditOrderItems').onclick=()=>openOrderItemsEditor(o,()=>renderDetail(i));
   const waButton=document.createElement('button');waButton.type='button';waButton.className='dew-admin-order-secondary';waButton.textContent='WhatsApp';$('#dewNativePrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
   bindWhatsAppRetryButtons(o,()=>{const latestIndex=ordersList.findIndex(x=>String(x.number)===String(o.number));if(latestIndex>=0)renderDetail(latestIndex);});
   const saveNativeExtra=async(fields,buttonId,message)=>{const previous={};for(const key of Object.keys(fields)){previous[key]=o[key];o[key]=fields[key];}const button=$(buttonId);if(button){button.disabled=true;button.textContent='Saving…';}try{await saveOrders('Update '+o.number,o);toast(message);renderDetail(i);}catch(e){for(const key of Object.keys(fields)){if(previous[key]===undefined)delete o[key];else o[key]=previous[key];}if(button){button.disabled=false;button.textContent='Save';}toast(e.message||'Could not save order.',true);}};
@@ -1506,6 +1544,7 @@ function orders() {
     const o=ordersList[idx];if(!o)return;
     modal(adminOrderDetailMarkup(o,money,'desktop'));
     $('#dewPrintOrder').onclick=()=>printCustomerOrder(o);
+    $('#dewEditOrderItems').onclick=()=>openOrderItemsEditor(o,()=>openOrder(ordersList.findIndex(x=>String(x.number)===String(o.number))));
     const waButton=document.createElement('button');waButton.type='button';waButton.className='btn';waButton.textContent='WhatsApp confirmation';$('#dewPrintOrder').after(waButton);waButton.onclick=()=>dewOrderWhatsApp(o);
     bindWhatsAppRetryButtons(o,()=>{closeModal();orders();});
     $('#saveOrderNote').onclick=async()=>{const previous=o.note;o.note=$('#orderNote').value.trim();const b=$('#saveOrderNote');b.disabled=true;b.textContent='Saving…';try{await saveOrders('Save note for '+o.number,o);closeModal();toast('Order note saved.');}catch(e){o.note=previous;b.disabled=false;b.textContent='Save note';toast(e.message||'Could not save note.',true);}};
