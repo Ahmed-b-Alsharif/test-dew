@@ -433,8 +433,9 @@ function openOrderSummaryEditor(order,onSaved){
   const effectiveDelivery=Math.max(0,delivery-shipping);
   const newTotal=Math.max(0,Math.round((Number(order.itemsTotal||0)+effectiveDelivery-discount)*100)/100);
   const button=$("#dewSummarySave");button.disabled=true;button.textContent="Saving…";
-  order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0,newTotal);
+  order.amountPaid=Math.min(Math.max(0,Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0),newTotal);
   order.delivery=effectiveDelivery;order.discount=discount;order.shippingDiscount=shipping;order.promoCode=promoCode;order.discountInfo=discountInfo;order.manualDiscountTitle=manualTitle;
+  order.total=newTotal;
   try{await saveOrders("Edit order summary for "+order.number,order);close();if(typeof onSaved==="function")onSaved();toast("Order Summary saved.");}
   catch(error){Object.assign(order,previous);button.disabled=false;button.textContent="Save Order Summary";$("#dewSummaryError").textContent=error.message||"Could not save Order Summary.";}
  };
