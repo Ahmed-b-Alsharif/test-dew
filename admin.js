@@ -291,9 +291,15 @@ function openOrderItemsEditor(order,onSaved){
   const next=[];
   for(const row of rows){const index=Number(row.dataset.orderEditRow),source=draft[index],qty=Number(row.querySelector("[data-edit-qty]").value),unit=Number(row.querySelector("[data-edit-price]").value);if(!Number.isInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0){$("#dewOrderEditError").textContent="Check each quantity and unit price.";return;}next.push({...source,qty,unit,originalUnit:Math.max(Number(source.originalUnit)||unit,unit),total:Math.round(qty*unit*100)/100});}
   const previous={lines:order.lines,itemsTotal:order.itemsTotal,originalItemsTotal:order.originalItemsTotal,productSaleDiscount:order.productSaleDiscount,total:order.total,amountPaid:order.amountPaid};
-  const newSubtotal=next.reduce((sum,line)=>sum+line.unit*line.qty,0);
+  const newSubtotal=Math.round(next.reduce((sum,line)=>sum+line.unit*line.qty,0)*100)/100;
+  const newOriginalSubtotal=Math.round(next.reduce((sum,line)=>sum+Math.max(Number(line.originalUnit)||Number(line.unit)||0,Number(line.unit)||0)*line.qty,0)*100)/100;
+  const newProductSaleDiscount=Math.round(Math.max(0,newOriginalSubtotal-newSubtotal)*100)/100;
   const newTotal=Math.max(0,Math.round((newSubtotal+Number(order.delivery||0)-Number(order.discount||0))*100)/100);
-  order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0,newTotal);
+  order.itemsTotal=newSubtotal;
+  order.originalItemsTotal=newOriginalSubtotal;
+  order.productSaleDiscount=newProductSaleDiscount;
+  order.total=newTotal;
+  order.amountPaid=Math.min(Math.max(0,Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0),newTotal);
   const button=$("#dewOrderEditSave");button.disabled=true;button.textContent="Saving…";$("#dewOrderEditError").textContent="";
   order.lines=next;
   try{await saveOrders("Edit items for "+order.number,order);close();if(typeof onSaved==="function")onSaved();toast("Order items saved.");}
