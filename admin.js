@@ -465,13 +465,7 @@ function saveOrders(message,targetOrder){
    let matches=key==='amountPaid'||key==='delivery'||key==='discount'||key==='total'
     ?Number.isFinite(Number(received))&&Number.isFinite(Number(wanted))&&Math.abs(Number(received)-Number(wanted))<0.01
     :(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
-   if((key==='trackingCarrier'||key==='amountPaid')&&!matches){
-    const verifyResponse=await fetch(ADMIN_API+'/api/orders',{headers:{Authorization:'Bearer '+adminToken()},cache:'no-store'});
-    const verifyResult=await verifyResponse.json().catch(()=>({}));
-    const latest=Array.isArray(verifyResult.orders)?verifyResult.orders.find(x=>String(x.number)===orderNumber):null;
-    if(latest&&latest[key]!==undefined){saved[key]=latest[key];actual=latest[key];received=key==='trackingCarrier'?String(actual||'').slice(0,80):actual;matches=key==='amountPaid'?Number.isFinite(Number(received))&&Math.abs(Number(received)-Number(wanted))<0.01:String(received||'')===String(wanted||'');}
-   }
-   if(!matches)throw Error('The '+key+' change could not be verified after saving. Refresh the order and check the saved data before retrying.');
+   if(!matches)throw Error('The saved server response did not contain the expected '+key+' value. No page refresh was performed; please retry or contact support if it continues.');
   }
   Object.assign(targetOrder,saved);
   const index=ordersList.findIndex(x=>String(x.number)===orderNumber);
