@@ -592,7 +592,7 @@ async function removeOrderPromotion(order,onSaved){
  if(!confirm("Remove the applied promo from this order? The promo discount will be cleared and any free-shipping discount will be restored to the delivery fee."))return;
  const previous={promoCode:order.promoCode,discountInfo:order.discountInfo,shippingDiscount:order.shippingDiscount,delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid,manualDiscountTitle:order.manualDiscountTitle,removePromotion:order.removePromotion};
  const restoredDelivery=Math.max(0,Number(order.delivery||0)+Number(order.shippingDiscount||0));
- order.promoCode="";order.discountInfo=null;order.shippingDiscount=0;order.delivery=restoredDelivery;order.discount=0;order.manualDiscountTitle="Manual discount";order.removePromotion=true;
+ const itemsTotal=Math.max(0,Number(order.itemsTotal)||((Array.isArray(order.lines)?order.lines:[]).reduce((sum,line)=>sum+Math.max(0,Number(line.unit)||0)*Math.max(0,Number(line.qty)||0),0)));const restoredTotal=Math.max(0,Math.round((itemsTotal+restoredDelivery)*100)/100);order.promoCode="";order.discountInfo=null;order.shippingDiscount=0;order.delivery=restoredDelivery;order.discount=0;order.total=restoredTotal;order.amountPaid=Math.min(Math.max(0,Number(order.amountPaid)||0),restoredTotal);order.manualDiscountTitle="Manual discount";order.removePromotion=true;
  try{await saveOrders("Remove promotion from "+order.number,order);delete order.removePromotion;if(typeof onSaved==="function")onSaved();toast("Promo removed. You can now add a manual discount.");}
  catch(error){Object.assign(order,previous);toast(error.message||"Could not remove the promo.",true);}
 }
