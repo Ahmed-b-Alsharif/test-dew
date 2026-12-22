@@ -343,7 +343,7 @@ function saveOrders(message,targetOrder){
  const save=chain.catch(()=>{}).then(async()=>{
   const orderNumber=String(targetOrder.number);
   const expected={};
-  for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','trackingCarrier','cancelReason','note','amountPaid','delivery','discount','itemsTotal','originalItemsTotal','productSaleDiscount','total','area','tags','lines','customer']){
+  for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','trackingCarrier','cancelReason','note','amountPaid','delivery','discount','itemsTotal','originalItemsTotal','productSaleDiscount','total','area','tags','lines','customer','promoCode','discountInfo','shippingDiscount','manualDiscountTitle']){
    if(targetOrder[key]!==undefined)expected[key]=targetOrder[key];
   }
   const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:[targetOrder]})});
@@ -477,6 +477,30 @@ function backToOrders(){
  history.replaceState({dewAdmin:true,tab:'orders'},'',location.pathname+'?'+params.toString()+location.hash);
  tab='orders';render();
 }
+function orderHasPromotion(order){return !!(order?.promoCode||order?.discountInfo?.id||order?.discountInfo?.discountedLines?.length);}
+async function removeOrderPromotion(order,onSaved){
+ if(!orderHasPromotion(order))return;
+ if(!confirm("Remove the applied promo from this order? The promo discount will be cleared and any free-shipping discount will be restored to the delivery fee."))return;
+ const previous={promoCode:order.promoCode,discountInfo:order.discountInfo,shippingDiscount:order.shippingDiscount,delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid,manualDiscountTitle:order.manualDiscountTitle,removePromotion:order.removePromotion};
+ const restoredDelivery=Math.max(0,Number(order.delivery||0)+Number(order.shippingDiscount||0));
+ order.promoCode="";order.discountInfo=null;order.shippingDiscount=0;order.delivery=restoredDelivery;order.discount=0;order.manualDiscountTitle="Manual discount";order.removePromotion=true;
+ try{await saveOrders("Remove promotion from "+order.number,order);delete order.removePromotion;if(typeof onSaved==="function")onSaved();toast("Promo removed. You can now add a manual discount.");}
+ catch(error){Object.assign(order,previous);toast(error.message||"Could not remove the promo.",true);}
+}
+async function removeOrderLine(order,lineIndex,onSaved){
+ const locked=["Shipped","Delivered","Cancelled"].includes(String(order.fulfillmentStatus||""))||order.confirmationStatus==="Canceled";
+ if(locked){toast("Items on shipped or cancelled orders cannot be edited.",true);return;}
+ if(orderHasPromotion(order)){toast("Remove the applied promo before removing an order item.",true);return;}
+ const lines=Array.isArray(order.lines)?order.lines:[],index=Number(lineIndex);
+ if(!Number.isInteger(index)||index<0||index>=lines.length)return;
+ if(lines.length<=1){toast("An order must keep at least one item. You can replace this item instead.",true);return;}
+ const line=lines[index];if(!confirm("Remove "+String(line.name||"this item")+" from order "+order.number+"?"))return;
+ const previous={lines:order.lines,itemsTotal:order.itemsTotal,originalItemsTotal:order.originalItemsTotal,productSaleDiscount:order.productSaleDiscount,discount:order.discount,total:order.total,amountPaid:order.amountPaid};
+ const next=lines.filter((_,i)=>i!==index),itemsTotal=next.reduce((sum,item)=>sum+Math.max(0,Number(item.unit)||0)*Math.max(0,Number(item.qty)||0),0),originalItemsTotal=next.reduce((sum,item)=>sum+Math.max(0,Number(item.originalUnit??item.unit)||0)*Math.max(0,Number(item.qty)||0),0),delivery=Math.max(0,Number(order.delivery)||0),discount=Math.min(Math.max(0,Number(order.discount)||0),itemsTotal+delivery),total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
+ order.lines=next;order.itemsTotal=Math.round(itemsTotal*100)/100;order.originalItemsTotal=Math.round(originalItemsTotal*100)/100;order.productSaleDiscount=Math.round(Math.max(0,originalItemsTotal-itemsTotal)*100)/100;order.discount=discount;order.total=total;order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?previous.total:0))||0,total);
+ try{await saveOrders("Remove item from "+order.number,order);if(typeof onSaved==="function")onSaved();toast("Order item removed and inventory updated.");}
+ catch(error){Object.assign(order,previous);toast(error.message||"Could not remove the order item.",true);}
+}
 function renderOrderPage(orderNumber){
  const index=ordersList.findIndex(x=>String(x.number)===String(orderNumber)),order=ordersList[index];
  if(!order){$('#view').innerHTML='<section class="dew-order-page-missing"><button type="button" class="dew-order-back" id="dewOrderBack">← Back to Orders</button><h2>Order not found</h2><p>This order may have been deleted or is no longer available.</p></section>';$('#dewOrderBack').onclick=backToOrders;return;}
@@ -489,6 +513,8 @@ function renderOrderPage(orderNumber){
  byId('dewEditOrderItems').onclick=()=>openOrderItemsEditor(order,refresh);
  byId('dewAddOrderItem').onclick=()=>{openOrderItemsEditor(order,refresh);setTimeout(()=>byId('dewOrderAddProduct')?.focus(),0);};
  byId('dewEditOrderSummary').onclick=()=>openOrderSummaryEditor(order,refresh);
+ byId('dewRemoveOrderPromo')?.addEventListener('click',()=>removeOrderPromotion(order,refresh));
+ document.querySelectorAll('[data-order-line-remove]').forEach(button=>button.onclick=()=>removeOrderLine(order,button.dataset.orderLineRemove,refresh));
  const waButton=document.createElement('button');waButton.type='button';waButton.className='btn ghost';waButton.textContent='WhatsApp';printButton?.after(waButton);waButton.onclick=()=>dewOrderWhatsApp(order);
  bindWhatsAppRetryButtons(order,refresh);
  const saveExtra=async(fields,buttonId,message)=>{const previous={};for(const key of Object.keys(fields)){previous[key]=order[key];order[key]=fields[key];}const button=byId(buttonId);if(button){button.disabled=true;button.textContent='Saving…';}try{await saveOrders('Update '+order.number,order);toast(message);refresh();}catch(error){for(const key of Object.keys(fields)){if(previous[key]===undefined)delete order[key];else order[key]=previous[key];}if(button){button.disabled=false;button.textContent='Save';}toast(error.message||'Could not save order.',true);}};
