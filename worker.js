@@ -894,6 +894,44 @@ export default {
           const amountPaid=o.amountPaid===undefined?Number(previous.amountPaid||0):Math.max(0,Math.min(Number(o.amountPaid)||0,Number(previous.total)||0));
           const tags=Array.isArray(o.tags)?[...new Set(o.tags.map(x=>String(x).trim().slice(0,32)).filter(Boolean))].slice(0,20):(Array.isArray(previous.tags)?previous.tags:[]);
           const updated={...previous,customer:safeCustomer,area:typeof o.area==="string"?o.area.slice(0,120):previous.area,amountPaid,tags,trackingCarrier:typeof o.trackingCarrier==="string"?o.trackingCarrier.slice(0,80):(previous.trackingCarrier||""),cancelReason:typeof o.cancelReason==="string"?o.cancelReason.slice(0,200):(previous.cancelReason||""),confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
+          const incomingLines=Array.isArray(o.lines)?o.lines:null;
+          let linesChanged=false;
+          let stockDeltas=new Map();
+          if(incomingLines){
+            const oldLines=Array.isArray(previous.lines)?previous.lines:[];
+            const normalizeLines=rows=>rows.map(line=>{
+              const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
+              const qty=Number(line.qty),unit=Number(line.unit),originalUnit=Number(line.originalUnit??line.unit);
+              if(!id||!Number.isSafeInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0||!Number.isFinite(originalUnit)||originalUnit<unit||originalUnit>1000000)throw new Error("Invalid order item data for "+String(o.number)+".");
+              return {...line,id,variantId,qty,unit,originalUnit,total:Math.round(unit*qty*100)/100,name:String(line.name||"Product").slice(0,160)};
+            });
+            let normalizedLines;try{normalizedLines=normalizeLines(incomingLines)}catch(e){return json({ok:false,error:e.message},400)}
+            linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(normalizeLines(oldLines));
+            if(linesChanged){
+              if(["Shipped","Delivered","Cancelled"].includes(String(previous.fulfillmentStatus||""))||previous.confirmationStatus==="Canceled"||updated.fulfillmentStatus==="Cancelled"||updated.confirmationStatus==="Canceled")return json({ok:false,error:"Items on shipped or cancelled orders cannot be edited."},409);
+              const totals=new Map();
+              for(const line of oldLines.concat(normalizedLines)){
+                const key=String(line.id??"")+"::"+String(line.variantId??"");
+                const entry=totals.get(key)||{productId:String(line.id??""),variantId:String(line.variantId??""),qty:0};
+                entry.qty+=(normalizedLines.includes(line)?1:0);
+                totals.set(key,entry);
+              }
+              const oldQty=new Map(),newQty=new Map();
+              for(const line of oldLines){const key=String(line.id??"")+"::"+String(line.variantId??"");oldQty.set(key,(oldQty.get(key)||0)+Math.max(0,Number(line.qty)||0));}
+              for(const line of normalizedLines){const key=String(line.id)+"::"+String(line.variantId);newQty.set(key,(newQty.get(key)||0)+line.qty);}
+              for(const key of new Set([...oldQty.keys(),...newQty.keys()])){
+                const delta=(newQty.get(key)||0)-(oldQty.get(key)||0);
+                if(delta){const [productId,variantId]=key.split("::");stockDeltas.set(key,{productId,variantId,delta});}
+              }
+              const itemsTotal=normalizedLines.reduce((sum,line)=>sum+line.unit*line.qty,0);
+              const originalItemsTotal=normalizedLines.reduce((sum,line)=>sum+line.originalUnit*line.qty,0);
+              const delivery=Math.max(0,Math.min(100000,Number(o.delivery??previous.delivery)||0));
+              const discount=Math.max(0,Math.min(itemsTotal+delivery,Number(o.discount??previous.discount)||0));
+              updated.lines=normalizedLines;updated.itemsTotal=Math.round(itemsTotal*100)/100;updated.originalItemsTotal=Math.round(originalItemsTotal*100)/100;
+              updated.productSaleDiscount=Math.round(Math.max(0,originalItemsTotal-itemsTotal)*100)/100;
+              updated.delivery=delivery;updated.discount=discount;updated.total=Math.round((itemsTotal+delivery-discount)*100)/100;
+            }
+          }
           const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
           if(isNewCancellation){
             const quantities=new Map();
@@ -915,6 +953,16 @@ export default {
             statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='done' WHERE order_number=? AND stage='restocking'").bind(o.number));
             statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number));
             await env.DB.batch(statements);
+          }else if(linesChanged){
+            await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
+            const now=new Date().toISOString(),statements=[];
+            for(const item of stockDeltas.values()){
+              if(item.delta>0)statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?").bind(item.delta,now,item.productId,item.variantId,item.delta));
+              else statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=?").bind(Math.abs(item.delta),now,item.productId,item.variantId));
+              statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
+            }
+            statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number));
+            try{await env.DB.batch(statements)}catch(e){console.error("Order item/inventory update failed",e);return json({ok:false,error:"Items could not be saved because inventory could not be updated safely. Refresh the order and check stock."},409)}
           }else{
             await env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number).run();
           }
