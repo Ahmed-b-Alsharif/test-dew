@@ -195,7 +195,7 @@ function orderFinancialBreakdown(o,money){
  return html;
 }
 function orderEditorMarkup(o){
- const products=(D?.products||[]).filter(p=>p&&p.visible!==false);
+ const products=(D?.products||[]).filter(Boolean);
  const options=products.flatMap(p=>{
   const variants=Array.isArray(p.variants)?p.variants:[];
   if(variants.length)return variants.map(v=>({value:String(p.id)+"::"+String(v.id),label:p.name+" · "+Object.values(v.options||{}).join(" / "),price:Number(v.salePrice)>0&&Number(v.salePrice)<Number(v.price)?Number(v.salePrice):Number(v.price||0)}));
@@ -214,7 +214,7 @@ function orderEditorMarkup(o){
   '<button type="button" class="dew-admin-order-primary" id="dewSaveOrderEdit">Save item & price changes</button><p class="dew-admin-order-muted" id="dewOrderEditHint">The server checks stock and recalculates the order total before saving.</p></section>';
 }
 function bindOrderEditor(o,rerender){
- const products=(D?.products||[]).filter(p=>p&&p.visible!==false);
+ const products=(D?.products||[]).filter(Boolean);
  const draft={lines:(Array.isArray(o.lines)?o.lines:[]).map(x=>({...x})),freeGifts:(Array.isArray(o.freeGifts)?o.freeGifts:[]).map(x=>({...x})),delivery:Number(o.delivery||0)+Number(o.shippingDiscount||0),discount:Number(o.discount||0),promoCode:o.promoCode||''};
  const editor=()=>document.getElementById('dewOrderEditor');
  const draw=()=>{const old=editor();if(!old)return;const wrap=document.createElement('div');wrap.innerHTML=orderEditorMarkup({...o,...draft,shippingDiscount:0});old.replaceWith(wrap.firstElementChild);wire();};
