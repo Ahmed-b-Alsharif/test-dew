@@ -874,84 +874,6 @@ export default {
           const result=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
           if (!result) return json({ok:false,error:"Order "+String(o.number)+" was not found. Refresh the order list and try again."},404);
           const previous=JSON.parse(result.order_json);
-          if (o.orderEdit && typeof o.orderEdit === "object") {
-            if (previous.fulfillmentStatus === "Cancelled" || previous.confirmationStatus === "Canceled" || previous.confirmationStatus === "Cancelled") return json({ok:false,error:"Restore this cancelled order before editing its items."},409);
-            const catalogue=await getProducts(env);
-            await ensureInventory(env,catalogue);
-            const products=(catalogue.products||[]).filter(Boolean);
-            const normalizeLines=(input,label)=>{
-              if(!Array.isArray(input)||input.length>40)return {error:label+" must contain no more than 40 lines."};
-              const out=[],seen=new Set();
-              for(const item of input){
-                const id=clean(item?.id),variantId=clean(item?.variantId),qty=Number(item?.qty);
-                if(!id||!Number.isSafeInteger(qty)||qty<1||qty>99)return {error:"Check each "+label.toLowerCase()+" product and quantity."};
-                const key=id+"::"+variantId;
-                if(seen.has(key))return {error:"Combine duplicate "+label.toLowerCase()+" products into one line."};
-                seen.add(key);
-                const product=products.find(p=>String(p.id)===id);
-                const variant=product?.variants?.find(v=>String(v.id)===variantId);
-                const hasVariants=Array.isArray(product?.variants)&&product.variants.length>0;
-                if(!product||(hasVariants&&!variant)||(!hasVariants&&variantId))return {error:"A selected product or variant is no longer available. Refresh and try again."};
-                const base=variant?Number(variant.price||0):Number(product.price||0);
-                const sale=variant?Number(variant.salePrice||0):Number(product.salePrice||0);
-                const current=sale>0&&sale<base?sale:base;
-                const unit=item.unit===undefined?current:Number(item.unit);
-                if(!Number.isFinite(unit)||unit<0||unit>1000000)return {error:"Enter a valid price for every line."};
-                const labelText=variant?" · "+Object.values(variant.options||{}).join(" / "):"";
-                out.push({id:product.id,variantId:variant?.id||null,options:variant?.options||{},name:product.name+labelText,qty,unit:Math.round(unit*100)/100,originalUnit:base,total:Math.round(unit*qty*100)/100});
-              }
-              return {lines:out};
-            };
-            const lineResult=normalizeLines(o.orderEdit.lines,"Items");
-            const giftResult=normalizeLines(o.orderEdit.freeGifts||[],"Free gifts");
-            if(lineResult.error||giftResult.error)return json({ok:false,error:lineResult.error||giftResult.error},400);
-            const lines=lineResult.lines,freeGifts=giftResult.lines;
-            if(!lines.length)return json({ok:false,error:"An order must contain at least one purchased product."},400);
-            const itemsTotal=Math.round(lines.reduce((n,l)=>n+l.total,0)*100)/100;
-            const originalItemsTotal=Math.round(lines.reduce((n,l)=>n+l.originalUnit*l.qty,0)*100)/100;
-            const productSaleDiscount=Math.max(0,Math.round((originalItemsTotal-itemsTotal)*100)/100);
-            let delivery=Number(o.orderEdit.delivery),discount=Number(o.orderEdit.discount||0);
-            if(!Number.isFinite(delivery)||delivery<0||delivery>100000||!Number.isFinite(discount)||discount<0||discount>1000000)return json({ok:false,error:"Check the delivery fee and discount amounts."},400);
-            const promoCode=clean(o.orderEdit.promoCode).toUpperCase().slice(0,40);
-            let shippingDiscount=0,discountInfo=null;
-            if(promoCode){
-              const definition=(Array.isArray(catalogue.discounts)?catalogue.discounts:[]).find(d=>d.active&&d.method!=="automatic"&&String(d.code||"").toUpperCase()===promoCode);
-              if(!definition)return json({ok:false,error:"That promo code is invalid or inactive."},400);
-              const priorRows=await env.DB.prepare("SELECT order_json FROM orders").all();
-              const priorList=(priorRows.results||[]).filter(row=>{try{return JSON.parse(row.order_json).number!==o.number}catch{return true}}).map(row=>{try{return JSON.parse(row.order_json)}catch{return null}}).filter(Boolean);
-              const phone=String(previous.customer?.phone||"").replace(/\D/g,"");
-              const priorOrders=priorList.filter(x=>String(x.customer?.phone||"").replace(/\D/g,"")===phone).length;
-              const uses=x=>(!!definition.id&&String(x.discountInfo?.id||"")===String(definition.id))||(!!definition.code&&String(x.promoCode||"").toUpperCase()===promoCode);
-              const result=calculateDiscount(definition,lines,itemsTotal,delivery,catalogue,previous.customer||{},priorOrders,priorList.filter(uses).length,priorList.filter(x=>String(x.customer?.phone||"").replace(/\D/g,"")===phone&&uses(x)).length);
-              if(!result.ok)return json({ok:false,error:result.error},400);
-              discount=result.amount;shippingDiscount=result.shipping;delivery=Math.max(0,delivery-shippingDiscount);
-              discountInfo={id:definition.id||"",title:result.title,kind:result.kind,method:definition.method||"code",amount:result.amount,shipping:result.shipping,discountedLines:result.discountedLines||[]};
-            }
-            if(discount>itemsTotal)return json({ok:false,error:"The discount cannot be greater than the products subtotal."},400);
-            const total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
-            const stockMap=new Map();
-            const addStock=(line,multiplier)=>{const key=String(line.id)+"::"+String(line.variantId||"");const row=stockMap.get(key)||{id:String(line.id),variantId:String(line.variantId||""),delta:0};row.delta+=Number(line.qty)*multiplier;stockMap.set(key,row);};
-            for(const line of [...(Array.isArray(previous.lines)?previous.lines:[]),...(Array.isArray(previous.freeGifts)?previous.freeGifts:[])])addStock(line,1);
-            for(const line of [...lines,...freeGifts])addStock(line,-1);
-            const now=new Date().toISOString(),statements=[];
-            await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
-            for(const row of stockMap.values()){
-              if(!row.delta)continue;
-              if(row.delta<0){
-                const needed=-row.delta;
-                statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?").bind(needed,now,row.id,row.variantId,needed));
-                statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
-              }else statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=?").bind(row.delta,now,row.id,row.variantId));
-            }
-            const updated={...previous,lines,freeGifts,itemsTotal,originalItemsTotal,productSaleDiscount,delivery,discount,shippingDiscount,promoCode,discountInfo:discountInfo||(discount>0?{title:"Admin-adjusted discount",method:"admin",amount:discount,shipping:0}:null),total,orderEditUpdatedAt:now};
-            statements.push(env.DB.prepare("UPDATE orders SET total=?,order_json=? WHERE order_number=? AND order_json=?").bind(total,JSON.stringify(updated),o.number,result.order_json));
-            statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
-            try{await env.DB.batch(statements);}catch(error){console.error("Order edit inventory transaction failed",error);return json({ok:false,error:"There is not enough stock for the edited order, or inventory could not be updated. No changes were saved."},409);}
-            const saved=await env.DB.prepare("SELECT order_json FROM orders WHERE order_number=?").bind(o.number).first();
-            if(!saved)return json({ok:false,error:"The edited order could not be verified after saving."},500);
-            updatedOrders.push(JSON.parse(saved.order_json));
-            continue;
-          }
           const requestedConfirmation=typeof o.confirmationStatus==="string"?o.confirmationStatus.trim():"";
           const normalizedRequestedConfirmation=requestedConfirmation==="Not confirmed"?"Not Yet":requestedConfirmation==="Cancelled"?"Canceled":requestedConfirmation;
           if (normalizedRequestedConfirmation && !["Confirmed","Canceled","Not Yet"].includes(normalizedRequestedConfirmation)) {
@@ -960,41 +882,27 @@ export default {
           const previousConfirmation=previous.confirmationStatus==="Not confirmed"?"Not Yet":previous.confirmationStatus==="Cancelled"?"Canceled":previous.confirmationStatus;
           const confirmationStatus=normalizedRequestedConfirmation||previousConfirmation||"Not Yet";
           const updated={...previous,confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
-          const wasCancelled=previous.fulfillmentStatus==="Cancelled"||["Canceled","Cancelled"].includes(previous.confirmationStatus);
-          const isCancelledNow=updated.fulfillmentStatus==="Cancelled"||["Canceled","Cancelled"].includes(updated.confirmationStatus);
-          const isNewCancellation=!wasCancelled&&isCancelledNow;
-          const isRestoring=wasCancelled&&!isCancelledNow;
-          if(isNewCancellation||isRestoring){
+          const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
+          if(isNewCancellation){
             const quantities=new Map();
-            for(const line of [...(Array.isArray(previous.lines)?previous.lines:[]),...(Array.isArray(previous.freeGifts)?previous.freeGifts:[])]){
+            for(const line of Array.isArray(previous.lines)?previous.lines:[]){
               const productId=String(line.id??""),variantId=String(line.variantId??""),qty=Number(line.qty);
               if(!productId||!Number.isSafeInteger(qty)||qty<1||qty>99)continue;
               const key=productId+"::"+variantId;
               quantities.set(key,{productId,variantId,qty:(quantities.get(key)?.qty||0)+qty});
             }
-            const now=new Date().toISOString(),statements=[];
-            await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
-            if(isNewCancellation){
-              statements.push(env.DB.prepare("INSERT OR IGNORE INTO inventory_restocks (order_number,stage,created_at) VALUES (?,'pending',?)").bind(o.number,now));
-              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='pending' WHERE order_number=? AND stage='reversed'").bind(o.number));
-              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='restocking' WHERE order_number=? AND stage='pending'").bind(o.number));
-              for(const item of quantities.values()){
-                statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=? AND EXISTS (SELECT 1 FROM inventory_restocks WHERE order_number=? AND stage='restocking')")
-                  .bind(item.qty,now,item.productId,item.variantId,o.number));
-              }
-              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='done' WHERE order_number=? AND stage='restocking'").bind(o.number));
-            }else{
-              for(const item of quantities.values()){
-                statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?")
-                  .bind(item.qty,now,item.productId,item.variantId,item.qty));
-                statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
-              }
-              statements.push(env.DB.prepare("INSERT OR IGNORE INTO inventory_restocks (order_number,stage,created_at) VALUES (?,'reversed',?)").bind(o.number,now));
-              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='reversed' WHERE order_number=? AND stage='done'").bind(o.number));
+            const now=new Date().toISOString();
+            const statements=[
+              env.DB.prepare("INSERT OR IGNORE INTO inventory_restocks (order_number,stage,created_at) VALUES (?,'pending',?)").bind(o.number,now),
+              env.DB.prepare("UPDATE inventory_restocks SET stage='restocking' WHERE order_number=? AND stage='pending'").bind(o.number)
+            ];
+            for(const item of quantities.values()){
+              statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=? AND EXISTS (SELECT 1 FROM inventory_restocks WHERE order_number=? AND stage='restocking')")
+                .bind(item.qty,now,item.productId,item.variantId,o.number));
             }
-            statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=? AND order_json=?").bind(JSON.stringify(updated),o.number,result.order_json));
-            statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
-            try{await env.DB.batch(statements);}catch(error){console.error("Order cancellation/restoration inventory transaction failed",error);return json({ok:false,error:isRestoring?"There is not enough stock to restore this order. No changes were saved.":"Could not restore this order's stock. No changes were saved."},409);}
+            statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='done' WHERE order_number=? AND stage='restocking'").bind(o.number));
+            statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number));
+            await env.DB.batch(statements);
           }else{
             await env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number).run();
           }
