@@ -597,6 +597,7 @@ async function createOrder(request, env, ctx) {
   const customer = body.customer || {};
   const first=clean(customer.first), last=clean(customer.last), phone=clean(customer.phone), whatsapp=clean(customer.whatsapp||customer.phone), address=clean(customer.address), note=clean(customer.note).slice(0,500);
   if (!first || !last || phone.replace(/\D/g,"").length < 8 || address.length < 6) return json({ok:false,error:"Please check your delivery details."},400);
+  if (!whatsappChatId(whatsapp)) return json({ok:false,error:"Please enter a valid Egyptian WhatsApp number."},400);
   const catalogue=await getProducts(env);
   await ensureInventory(env,catalogue);
   const settings=catalogue.settings||{};
