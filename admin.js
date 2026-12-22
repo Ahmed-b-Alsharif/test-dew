@@ -258,10 +258,13 @@ function bindOrderEditor(o,rerender){
    draft.delivery=Number(delivery.value);draft.discount=Number(discount.value);draft.promoCode=promo.value.trim();
    if(!Number.isFinite(draft.delivery)||draft.delivery<0||!Number.isFinite(draft.discount)||draft.discount<0){toast('Enter valid delivery and discount amounts.',true);return;}
   }
-  draft.lines.forEach(x=>x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100);
-  draft.freeGifts.forEach(x=>x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100);
+  const payload=cloneDraft();
+  if(kind==='items'){payload.lines=draft.lines.map(x=>({...x}));payload.freeGifts=draft.freeGifts.map(x=>({...x}));}
+  else{payload.delivery=draft.delivery;payload.discount=draft.discount;payload.promoCode=draft.promoCode;}
+  payload.lines.forEach(x=>x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100);
+  payload.freeGifts.forEach(x=>x.total=Math.round(Number(x.unit)*Number(x.qty)*100)/100);
   const button=r.querySelector('[data-edit-save="'+kind+'"]');if(button){button.disabled=true;button.textContent='Saving…';}
-  o.orderEdit={...draft,lines:draft.lines.map(x=>({...x})),freeGifts:draft.freeGifts.map(x=>({...x}))};
+  o.orderEdit=payload;
   try{await saveOrders('Edit '+(kind==='items'?'items and gifts':'order summary')+' for '+o.number,o);delete o.orderEdit;toast(kind==='items'?'Order items and gifts updated.':'Order summary updated.');rerender();}
   catch(e){delete o.orderEdit;if(button){button.disabled=false;button.textContent=kind==='items'?'Save items':'Save summary';}toast(e.message||'Could not save order edits.',true);}
  }
