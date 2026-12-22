@@ -267,7 +267,7 @@ $('#form').onsubmit = async e => {
   const last = $('#lastName').value.trim().replace(/\s+/g,' ');
   const phone = $('#phone').value.trim();
   const whatsapp = $('#whatsappSameAsPhone').checked ? phone : $('#whatsapp').value.trim();
-  const normalizedWhatsApp = whatsapp.replace(/\\D/g,'').replace(/^0020/,'20').replace(/^20/,'0');
+  const normalizedWhatsApp = whatsapp.replace(/\D/g,'').replace(/^0020/,'20').replace(/^20/,'0');
   const normalizedPhone = phone.replace(/\D/g,'').replace(/^0020/,'20').replace(/^20/,'0');
   const city = $('#city').value.trim(), street = $('#street').value.trim(), building = $('#building').value.trim();
   const address = [street,building,city].filter(Boolean).join(', ');
