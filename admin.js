@@ -14,7 +14,7 @@ if (!isNativeApp) {
 function setAdminUrl(nextTab, extra = {}, replace = false) {
   const params = new URLSearchParams(location.search);
   params.set('tab', nextTab);
-  for (const key of ['product', 'new']) params.delete(key);
+  for (const key of ['product', 'new', 'order']) params.delete(key);
   for (const [key, value] of Object.entries(extra)) {
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
   }
@@ -216,7 +216,8 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
  ];
  const waLabel=s=>({sent:'Sent',pending:'Queued',retry:'Retry scheduled',sending:'Sending',failed:'Failed',not_sent:'Not triggered',not_queued:'Not queued'})[s]||s;
  const waHtml='<section class="dew-admin-order-card"><h3>WhatsApp delivery</h3>'+waRows.map(x=>'<div class="dew-admin-detail-pair"><span>'+esc(x.label)+'</span><b>'+esc(waLabel(x.status))+'</b></div>'+(x.error?'<p class="dew-admin-order-muted">Attempts: '+Number(x.attempts)+' · '+esc(x.error)+'</p>':'')+(x.status==='failed'?'<button type="button" class="dew-admin-order-secondary" data-whatsapp-retry="'+x.kind+'">Retry WhatsApp message</button>':'')).join('')+'</section>';
- const itemRows=lines.length?lines.map(line=>{
+ const regularLines=lines.filter(line=>Number(line.unit)>0),giftLines=lines.filter(line=>Number(line.unit)<=0);
+ const itemRows=regularLines.length?regularLines.map(line=>{
    const qty=Math.max(0,Number(line.qty)||0),unit=Math.max(0,Number(line.unit)||0),original=Math.max(unit,Number(line.originalUnit??line.unit)||unit);
    const lineTotal=Number.isFinite(Number(line.total))?Number(line.total):unit*qty;
    const saving=Math.max(0,(original-unit)*qty);
@@ -229,6 +230,7 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
    const sku=variant?.sku||'';
    return '<div class="dew-admin-order-item"><div class="dew-admin-order-thumb">'+thumb+'</div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||product?.name||'Product')+'</b>'+(options?'<small>'+options+'</small>':'')+(sku?'<small>SKU: '+esc(sku)+'</small>':'')+'<small>Qty '+qty+' · '+money(unit)+' each'+(original>unit?' · Was '+money(original)+' each':'')+'</small>'+(saving>0?'<small class="dew-admin-item-saving">Item savings: −'+money(saving)+'</small>':'')+'</div><div class="dew-admin-order-item-total">'+(saving>0?'<del>'+money(original*qty)+'</del>':'')+'<b>'+money(lineTotal)+'</b><small>Line total</small></div></div>';
  }).join(''):'<p class="note">No item details were saved for this order.</p>';
+ const giftRows=giftLines.map(line=>'<div class="dew-admin-order-item"><div class="dew-admin-order-thumb"><span>🎁</span></div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||'Free gift')+'</b><small>Qty: '+Math.max(1,Number(line.qty)||1)+'</small></div><span class="dew-admin-free-badge">FREE</span></div>').join('');
  const orderItemsLocked=["Shipped","Delivered","Cancelled"].includes(fulfillmentStatus)||confirmationStatus==="Canceled";
  const customerPhone=customer.phone||'';
  const customerKey=normalizeEgyptPhone(customer.phone);
@@ -244,10 +246,11 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
  const deleteId=mode==='native'?'dewDeleteNativeOrder':'dewDeleteOrder';
  const saveStatusLabel=mode==='native'?'Save changes':'Save order updates';
  return '<div class="dew-admin-order-detail">'+
-  '<header class="dew-admin-order-header"><div class="dew-admin-order-heading"><span class="admin-eyebrow">ORDER DETAILS</span><h2>'+esc(o.number||'Order')+'</h2><p>Placed '+dateLabel+(timeLabel?' at '+timeLabel:'')+'</p></div><div class="dew-admin-order-actions"><button type="button" class="btn" id="'+printId+'">Print / Save PDF</button><button type="button" class="btn ghost" id="'+closeId+'">'+(mode==='native'?'Back to orders':'Close')+'</button></div></header>'+
+  '<header class="dew-admin-order-header"><div class="dew-admin-order-heading"><span class="admin-eyebrow">ORDER DETAILS</span><h2>Order #'+esc(o.number||'')+'</h2><p>Placed '+dateLabel+(timeLabel?' at '+timeLabel:'')+'</p></div><div class="dew-admin-order-actions"><button type="button" class="btn" id="'+printId+'">Print / Save PDF</button><button type="button" class="btn ghost" id="'+closeId+'">'+'Back to Orders'+'</button></div></header>'+
   '<div class="dew-admin-order-statuses">'+badge(confirmationStatus,confirmationStatus==='Confirmed'?'confirmed':confirmationStatus==='Canceled'?'cancelled':'unconfirmed')+badge(paymentStatus,paymentStatus==='Paid'?'paid':'pending')+badge(fulfillmentStatus,fulfillmentStatus==='Delivered'?'fulfilled':fulfillmentStatus==='Cancelled'?'cancelled':'pending')+'</div>'+
-  '<div class="dew-admin-order-layout"><main class="dew-admin-order-main">'+
-   '<section class="dew-admin-order-card"><div class="dew-admin-order-card-head"><h3>Items ordered</h3><span>'+lines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0)+' total items</span><button type="button" class="dew-admin-order-secondary" id="dewEditOrderItems" '+(orderItemsLocked?'disabled title="Items are locked for shipped or cancelled orders"':'')+'>Edit</button><button type="button" class="dew-admin-order-secondary" id="dewAddOrderItem" '+(orderItemsLocked?'disabled':'')+'>＋ Add item</button></div><div class="dew-admin-order-items">'+itemRows+'</div>'+orderFinancialBreakdown(o,money)+'</section>'+
+  '<div class="dew-order-contact-strip"><div><span>Customer</span><b>'+esc([customer.first,customer.last].filter(Boolean).join(' ')||'Guest customer')+'</b><small>'+esc(customerPhone||'No phone number')+'</small></div><div><span>Delivery</span><b>'+esc(area)+'</b><small>'+esc(address==='No delivery address supplied'?'Address not supplied':address)+'</small></div></div>'+
+   '<div class="dew-admin-order-layout"><main class="dew-admin-order-main">'+
+   '<section class="dew-admin-order-card"><div class="dew-admin-order-card-head"><h3>Order Items ('+regularLines.length+')</h3><span>'+regularLines.reduce((n,line)=>n+Math.max(0,Number(line.qty)||0),0)+' total items</span><button type="button" class="dew-admin-order-secondary" id="dewEditOrderItems" '+(orderItemsLocked?'disabled title="Items are locked for shipped or cancelled orders"':'')+'>Edit</button><button type="button" class="dew-admin-order-secondary" id="dewAddOrderItem" '+(orderItemsLocked?'disabled':'')+'>＋ Add Item</button></div><div class="dew-admin-order-items">'+itemRows+'</div></section>'+orderFinancialBreakdown(o,money)+(giftRows?'<section class="dew-admin-order-card dew-admin-free-gifts"><h3>🎁 Free Gifts ('+giftLines.length+')</h3>'+giftRows+'</section>':'')+
    (customerNote?'<section class="dew-admin-order-card"><h3>Customer note</h3><p class="dew-admin-order-note">'+esc(customerNote)+'</p></section>':'')+
    '<section class="dew-admin-order-card"><h3>Internal notes</h3><p class="dew-admin-order-muted">Private notes for your team. Customers cannot see these.</p><textarea id="orderNote" rows="4" placeholder="Add a note about this order...">'+esc(o.note||'')+'</textarea><button type="button" class="dew-admin-order-secondary" id="'+saveNoteId+'">Save note</button></section>'+
    waHtml+
@@ -440,11 +443,46 @@ function render() {
       </main>
       ${mobileNav}
     </div>`;
-  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'orders' && tab === 'orders' && document.querySelector('.dew-native-order-detail')) { orders(); return; } navigateAdmin(b.dataset.t); });
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'orders' && tab === 'orders' && new URLSearchParams(location.search).has('order')) { backToOrders(); return; } navigateAdmin(b.dataset.t); });
   $('#out').onclick=async()=>{if(themeEditorDirty){if(!confirm('You have unsaved theme changes. Sign out and discard them?'))return;themeEditorDiscard();}const token=adminToken();try{await fetch(ADMIN_API+'/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch{}try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}D=null;showLogin()};
   const routeParams = new URLSearchParams(location.search);
-  if (tab === 'products' && (routeParams.has('product') || routeParams.get('new') === '1')) productForm(routeParams.get('product') || '');
+  if (tab === 'orders' && routeParams.has('order')) renderOrderPage(routeParams.get('order'));
+  else if (tab === 'products' && (routeParams.has('product') || routeParams.get('new') === '1')) productForm(routeParams.get('product') || '');
   else ({ overview, homepage, pages, products, catalogs, media, orders, customers, discounts, offer, store, help, more })[tab]();
+}
+function openOrderPage(orderNumber){
+ const params=new URLSearchParams(location.search);params.set('tab','orders');params.set('order',String(orderNumber));
+ history.pushState({dewAdmin:true,tab:'orders',order:String(orderNumber),dewOrderPage:true},'',location.pathname+'?'+params.toString()+location.hash);
+ tab='orders';render();
+}
+function backToOrders(){
+ const params=new URLSearchParams(location.search);
+ if(history.state?.dewOrderPage){history.back();return;}
+ params.set('tab','orders');params.delete('order');
+ history.replaceState({dewAdmin:true,tab:'orders'},'',location.pathname+'?'+params.toString()+location.hash);
+ tab='orders';render();
+}
+function renderOrderPage(orderNumber){
+ const index=ordersList.findIndex(x=>String(x.number)===String(orderNumber)),order=ordersList[index];
+ if(!order){$('#view').innerHTML='<section class="dew-order-page-missing"><button type="button" class="dew-order-back" id="dewOrderBack">← Back to Orders</button><h2>Order not found</h2><p>This order may have been deleted or is no longer available.</p></section>';$('#dewOrderBack').onclick=backToOrders;return;}
+ const native=isNativeApp||isMobileAdmin(),mode=native?'native':'desktop',money=value=>egp(Number(value||0));
+ $('#view').innerHTML='<section class="dew-order-page-shell"><div class="dew-order-page-top"><button type="button" class="dew-order-back" id="dewOrderBack">← Back to Orders</button><div class="dew-order-page-top-status">'+(order.confirmationStatus==='Confirmed'?'<span class="dew-admin-status-badge confirmed">✓ Confirmed</span>':'<span class="dew-admin-status-badge unconfirmed">'+esc(order.confirmationStatus||'Not Yet')+'</span>')+'</div></div>'+adminOrderDetailMarkup(order,money,mode)+'</section>';
+ const byId=id=>document.getElementById(id);byId('dewOrderBack').onclick=backToOrders;
+ const printButton=byId(native?'dewNativePrintOrder':'dewPrintOrder');if(printButton)printButton.onclick=()=>printCustomerOrder(order);
+ const closeButton=byId(native?'dewNativeCloseOrder':'mCloseBtn');if(closeButton)closeButton.onclick=backToOrders;
+ const refresh=()=>renderOrderPage(order.number);
+ byId('dewEditOrderItems').onclick=()=>openOrderItemsEditor(order,refresh);
+ byId('dewAddOrderItem').onclick=()=>{openOrderItemsEditor(order,refresh);setTimeout(()=>byId('dewOrderAddProduct')?.focus(),0);};
+ byId('dewEditOrderSummary').onclick=()=>openOrderSummaryEditor(order,refresh);
+ const waButton=document.createElement('button');waButton.type='button';waButton.className='btn ghost';waButton.textContent='WhatsApp';printButton?.after(waButton);waButton.onclick=()=>dewOrderWhatsApp(order);
+ bindWhatsAppRetryButtons(order,refresh);
+ const saveExtra=async(fields,buttonId,message)=>{const previous={};for(const key of Object.keys(fields)){previous[key]=order[key];order[key]=fields[key];}const button=byId(buttonId);if(button){button.disabled=true;button.textContent='Saving…';}try{await saveOrders('Update '+order.number,order);toast(message);refresh();}catch(error){for(const key of Object.keys(fields)){if(previous[key]===undefined)delete order[key];else order[key]=previous[key];}if(button){button.disabled=false;button.textContent='Save';}toast(error.message||'Could not save order.',true);}};
+ byId('dewSaveCustomer').onclick=()=>saveExtra({customer:{...(order.customer||{}),first:byId('dewCustomerFirst').value.trim(),last:byId('dewCustomerLast').value.trim(),phone:byId('dewCustomerPhone').value.trim(),whatsapp:byId('dewCustomerWhatsapp').value.trim(),email:byId('dewCustomerEmail').value.trim()}},'dewSaveCustomer','Customer details saved.');
+ byId('dewSaveDelivery').onclick=()=>saveExtra({customer:{...(order.customer||{}),address:byId('dewOrderAddress').value.trim()},area:byId('dewOrderArea').value.trim()},'dewSaveDelivery','Delivery details saved.');
+ byId('dewSaveTags').onclick=()=>saveExtra({tags:byId('dewOrderTags').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,20)},'dewSaveTags','Order tags saved.');
+ byId(native?'dewSaveNativeOrder':'dewSaveOrderStatus').onclick=async()=>{const fields={paymentStatus:byId('dewOrderPayment').value,fulfillmentStatus:byId('dewOrderFulfillment').value,trackingNumber:byId('dewOrderTracking').value.trim(),confirmationStatus:byId('dewOrderConfirmation').value,amountPaid:Math.max(0,Number(byId('dewOrderAmountPaid').value)||0),trackingCarrier:byId('dewOrderCarrier').value.trim(),cancelReason:byId('dewOrderCancelReason').value.trim()},previous={};for(const key of Object.keys(fields)){previous[key]=order[key];order[key]=fields[key];}const button=byId(native?'dewSaveNativeOrder':'dewSaveOrderStatus');button.disabled=true;button.textContent='Saving…';try{await saveOrders('Update '+order.number,order);toast('Order updated.');refresh();}catch(error){Object.assign(order,previous);button.disabled=false;button.textContent=native?'Save changes':'Save order updates';toast(error.message||'Could not update order.',true);}};
+ byId(native?'saveNativeOrderNote':'saveOrderNote').onclick=async()=>{const old=order.note;order.note=byId('orderNote').value.trim();const button=byId(native?'saveNativeOrderNote':'saveOrderNote');button.disabled=true;button.textContent='Saving…';try{await saveOrders('Save note for '+order.number,order);toast('Order note saved.');refresh();}catch(error){order.note=old;button.disabled=false;button.textContent='Save note';toast(error.message||'Could not save note.',true);}};
+ byId(native?'dewDeleteNativeOrder':'dewDeleteOrder').onclick=async()=>{if(!confirm('Delete this order record? This cannot be undone.'))return;const button=byId(native?'dewDeleteNativeOrder':'dewDeleteOrder');button.disabled=true;try{const response=await fetch(ADMIN_API+'/api/orders/'+encodeURIComponent(order.number),{method:'DELETE',headers:{Authorization:'Bearer '+adminToken()}}),result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Could not delete order.');ordersList.splice(index,1);toast('Order deleted.');backToOrders();}catch(error){button.disabled=false;toast(error.message||'Could not delete order.',true);}};
 }
 function modal(html) { $('#modal').innerHTML = html; $('#ov').classList.add('open'); }
 function closeModal() { $('#ov').classList.remove('open'); }
@@ -1442,6 +1480,7 @@ function nativeOrders(){
  }
  function renderDetail(i){
   const o=ordersList[i];if(!o)return;
+  openOrderPage(o.number);return;
   const money=value=>egp(Number(value||0));
   $('#view').innerHTML='<section class="dew-native-order-detail"><div class="dew-native-detail-nav"><button id="dewNativeBackOrders">‹ Orders</button><span>Order details</span></div>'+adminOrderDetailMarkup(o,money,'native')+'</section>';
   $('#dewNativeBackOrders').onclick=renderList;$('#dewNativeCloseOrder').onclick=renderList;$('#dewNativePrintOrder').onclick=()=>printCustomerOrder(o);
@@ -1573,6 +1612,7 @@ function orders() {
 
   function openOrder(idx){
     const o=ordersList[idx];if(!o)return;
+    openOrderPage(o.number);return;
     modal(adminOrderDetailMarkup(o,money,'desktop'));
     $('#dewPrintOrder').onclick=()=>printCustomerOrder(o);
     $('#dewEditOrderItems').onclick=()=>openOrderItemsEditor(o,()=>openOrder(ordersList.findIndex(x=>String(x.number)===String(o.number))));
