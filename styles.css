@@ -5448,3 +5448,26 @@ body:has(.collections-page-header) .logo{filter:none!important}
  .dew-order-page-shell .dew-admin-order-card-head .dew-admin-order-secondary{min-width:0;padding:7px 9px;font-size:11px}
  .dew-order-page-shell .dew-admin-order-item{align-items:flex-start}
 }
+
+
+/* Order detail promo and per-item actions */
+.dew-order-line-remove{flex:0 0 30px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #f0d8d5;border-radius:8px;background:#fff5f4;color:#b33b32;font-size:20px;line-height:1;cursor:pointer}
+.dew-order-line-remove:hover{background:#ffe9e6;border-color:#e8bcb7}
+.dew-order-line-remove:disabled{opacity:.35;cursor:not-allowed}
+.dew-order-promo-applied{display:inline-flex;align-items:center;gap:9px;color:#246b4b}
+.dew-order-promo-remove{border:0;background:transparent;color:#b33b32;text-decoration:underline;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;padding:3px 0}
+.dew-order-promo-remove:hover{color:#84251f}
+.dew-summary-promo-box{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;margin:4px 0 15px;border:1px solid #e4ebe5;border-radius:10px;background:#f8faf8}
+.dew-summary-promo-box>div{display:grid;gap:4px;min-width:0}
+.dew-summary-promo-box b{font-size:12px;color:#28483b}
+.dew-summary-promo-box small{font-size:11px;color:#738078;overflow-wrap:anywhere}
+.dew-summary-promo-box button{flex:0 0 auto}
+.dew-order-summary-editor .dew-order-edit-money{grid-template-columns:1fr 1fr}
+.dew-order-summary-editor .dew-summary-discount-title{grid-column:1/-1}
+.dew-order-summary-editor input:disabled{background:#f0f3f0;color:#8b958e;cursor:not-allowed}
+@media(max-width:650px){
+ .dew-order-line-remove{width:32px;height:32px;flex-basis:32px}
+ .dew-summary-promo-box{align-items:flex-start}
+ .dew-order-summary-editor .dew-order-edit-money{grid-template-columns:1fr}
+ .dew-order-summary-editor .dew-summary-discount-title{grid-column:auto}
+}

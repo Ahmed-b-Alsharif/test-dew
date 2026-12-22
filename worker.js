@@ -905,10 +905,21 @@ export default {
             const oldLines=Array.isArray(previous.lines)?previous.lines:[];
             const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount);
             const rawLinesChanged=JSON.stringify(incomingLines)!==JSON.stringify(oldLines);
-            if((rawLinesChanged||financialChanged)&&(previous.promoCode||previous.discountInfo?.id||previous.discountInfo?.discountedLines?.length)){
-              return json({ok:false,error:"This order has a promotion applied. Item and Order Summary edits are blocked until its promotion can be recalculated safely."},409);
+            const hadPromotion=!!(previous.promoCode||previous.discountInfo?.id||previous.discountInfo?.discountedLines?.length);
+            const removePromotion=o.removePromotion===true&&hadPromotion;
+            const promotionChanged=removePromotion;
+            if((rawLinesChanged||financialChanged)&&hadPromotion&&!removePromotion){
+              return json({ok:false,error:"Remove the applied promotion before changing items or the Order Summary."},409);
             }
-            if(rawLinesChanged||financialChanged){
+            if(removePromotion){
+              updated.promoCode="";
+              updated.discountInfo=null;
+              updated.shippingDiscount=0;
+              updated.manualDiscountTitle=String(o.manualDiscountTitle||"").slice(0,80);
+            }else if(typeof o.manualDiscountTitle==="string"){
+              updated.manualDiscountTitle=o.manualDiscountTitle.slice(0,80);
+            }
+            if(rawLinesChanged||financialChanged||promotionChanged){
               const normalizeLines=rows=>rows.map(line=>{
                 const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
                 const qty=Number(line.qty),unit=Number(line.unit),originalUnit=Number(line.originalUnit??line.unit);
@@ -929,10 +940,13 @@ export default {
               const itemsTotal=normalizedLines.reduce((sum,line)=>sum+line.unit*line.qty,0);
               const originalItemsTotal=normalizedLines.reduce((sum,line)=>sum+line.originalUnit*line.qty,0);
               const delivery=Math.max(0,Math.min(100000,Number(o.delivery??previous.delivery)||0));
-              const discount=Math.max(0,Math.min(itemsTotal+delivery,Number(o.discount??previous.discount)||0));
+              const requestedDiscount=Number(o.discount??(removePromotion?0:previous.discount))||0;
+              if(!Number.isFinite(requestedDiscount)||requestedDiscount<0||requestedDiscount>itemsTotal+delivery)return json({ok:false,error:"Manual discount must be between 0 and the order subtotal plus delivery."},400);
+              const discount=Math.round(Math.min(itemsTotal+delivery,requestedDiscount)*100)/100;
               updated.lines=normalizedLines;updated.itemsTotal=Math.round(itemsTotal*100)/100;updated.originalItemsTotal=Math.round(originalItemsTotal*100)/100;
               updated.productSaleDiscount=Math.round(Math.max(0,originalItemsTotal-itemsTotal)*100)/100;
               updated.delivery=delivery;updated.discount=discount;updated.total=Math.round((itemsTotal+delivery-discount)*100)/100;
+              updated.shippingDiscount=0;
               updated.amountPaid=Math.min(amountPaid,updated.total);
             }
           }

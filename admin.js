@@ -181,12 +181,14 @@ function orderFinancialBreakdown(o,money){
  const totalSavings=productSaleDiscount+appliedDiscount+shippingDiscount;
  const method=String(o.discountInfo?.method||(o.promoCode?'code':'')).toLowerCase();
  const discountName=o.promoCode?String(o.promoCode):(o.discountInfo?.title||o.discountInfo?.name||'');
- const discountDetail=discountName?' <small>'+esc(method==='automatic'?'Automatic offer':'Offer')+' · '+esc(discountName)+'</small>':'';
+ const isPromoApplied=!!(o.promoCode||o.discountInfo?.id||o.discountInfo?.discountedLines?.length);
+ const manualDiscountTitle=String(o.manualDiscountTitle||'Manual discount');
  const row=(label,value,kind='')=>'<div class="dew-admin-summary-row '+kind+'"><span>'+label+'</span><b>'+value+'</b></div>';
  let html='<section class="dew-admin-checkout-summary" aria-label="Order price summary"><h4>Order summary <button type="button" class="dew-admin-order-secondary" id="dewEditOrderSummary">Edit</button></h4>';
  html+=row('Subtotal',money(originalItemsTotal),'subtotal');
- const productAndPromoSavings=productSaleDiscount+appliedDiscount;
- if(productAndPromoSavings>0)html+=row('Discounts &amp; offers'+discountDetail,'−'+money(productAndPromoSavings),'saving');
+ if(productSaleDiscount>0)html+=row('Product savings','−'+money(productSaleDiscount),'saving');
+ if(isPromoApplied)html+=row('Promo code · '+esc(discountName||'Applied offer'),'<span class="dew-order-promo-applied">'+(appliedDiscount>0?'−'+money(appliedDiscount):'Applied')+' <button type="button" class="dew-order-promo-remove" id="dewRemoveOrderPromo">Remove</button></span>','saving');
+ else if(appliedDiscount>0)html+=row(esc(manualDiscountTitle),'−'+money(appliedDiscount),'saving');
  html+=row('Delivery',deliveryBeforeDiscount>delivery?'<del>'+money(deliveryBeforeDiscount)+'</del> '+(delivery>0?money(delivery):'<strong>Free</strong>'):delivery>0?money(delivery):'Free','delivery');
  html+='<div class="dew-admin-summary-total"><span>Total</span><strong>'+money(o.total)+'</strong></div>';
  if(totalSavings>0)html+='<p class="dew-admin-summary-you-save">You save '+money(totalSavings)+' on this order'+(shippingDiscount>0?' including free delivery':'')+'</p>';
@@ -216,8 +218,9 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
  ];
  const waLabel=s=>({sent:'Sent',pending:'Queued',retry:'Retry scheduled',sending:'Sending',failed:'Failed',not_sent:'Not triggered',not_queued:'Not queued'})[s]||s;
  const waHtml='<section class="dew-admin-order-card"><h3>WhatsApp delivery</h3>'+waRows.map(x=>'<div class="dew-admin-detail-pair"><span>'+esc(x.label)+'</span><b>'+esc(waLabel(x.status))+'</b></div>'+(x.error?'<p class="dew-admin-order-muted">Attempts: '+Number(x.attempts)+' · '+esc(x.error)+'</p>':'')+(x.status==='failed'?'<button type="button" class="dew-admin-order-secondary" data-whatsapp-retry="'+x.kind+'">Retry WhatsApp message</button>':'')).join('')+'</section>';
+ const orderItemsLocked=["Shipped","Delivered","Cancelled"].includes(fulfillmentStatus)||confirmationStatus==="Canceled";
  const regularLines=lines.filter(line=>Number(line.unit)>0),giftLines=lines.filter(line=>Number(line.unit)<=0);
- const itemRows=regularLines.length?regularLines.map(line=>{
+ const itemRows=regularLines.length?regularLines.map(line=>{ const lineIndex=lines.indexOf(line);
    const qty=Math.max(0,Number(line.qty)||0),unit=Math.max(0,Number(line.unit)||0),original=Math.max(unit,Number(line.originalUnit??line.unit)||unit);
    const lineTotal=Number.isFinite(Number(line.total))?Number(line.total):unit*qty;
    const saving=Math.max(0,(original-unit)*qty);
@@ -228,10 +231,9 @@ function adminOrderDetailMarkup(o,money,mode='desktop'){
    const thumb=imageUrl?'<img src="'+esc(imageUrl)+'" alt="" loading="lazy">':'<span>'+esc((line.name||'P').trim()[0]||'P')+'</span>';
    const options=line.options&&Object.keys(line.options).length?Object.entries(line.options).map(([k,v])=>esc(k)+': '+esc(v)).join(' · '):'';
    const sku=variant?.sku||'';
-   return '<div class="dew-admin-order-item"><div class="dew-admin-order-thumb">'+thumb+'</div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||product?.name||'Product')+'</b>'+(options?'<small>'+options+'</small>':'')+(sku?'<small>SKU: '+esc(sku)+'</small>':'')+'<small>Qty '+qty+' · '+money(unit)+' each'+(original>unit?' · Was '+money(original)+' each':'')+'</small>'+(saving>0?'<small class="dew-admin-item-saving">Item savings: −'+money(saving)+'</small>':'')+'</div><div class="dew-admin-order-item-total">'+(saving>0?'<del>'+money(original*qty)+'</del>':'')+'<b>'+money(lineTotal)+'</b><small>Line total</small></div></div>';
+   return '<div class="dew-admin-order-item"><div class="dew-admin-order-thumb">'+thumb+'</div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||product?.name||'Product')+'</b>'+(options?'<small>'+options+'</small>':'')+(sku?'<small>SKU: '+esc(sku)+'</small>':'')+'<small>Qty '+qty+' · '+money(unit)+' each'+(original>unit?' · Was '+money(original)+' each':'')+'</small>'+(saving>0?'<small class="dew-admin-item-saving">Item savings: −'+money(saving)+'</small>':'')+'</div><div class="dew-admin-order-item-total">'+(saving>0?'<del>'+money(original*qty)+'</del>':'')+'<b>'+money(lineTotal)+'</b><small>Line total</small></div><button type="button" class="dew-order-line-remove" data-order-line-remove="'+lineIndex+'" aria-label="Remove '+esc(line.name||'item')+'" '+(orderItemsLocked?'disabled':'')+'>×</button></div>';
  }).join(''):'<p class="note">No item details were saved for this order.</p>';
- const giftRows=giftLines.map(line=>'<div class="dew-admin-order-item"><div class="dew-admin-order-thumb"><span>🎁</span></div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||'Free gift')+'</b><small>Qty: '+Math.max(1,Number(line.qty)||1)+'</small></div><span class="dew-admin-free-badge">FREE</span></div>').join('');
- const orderItemsLocked=["Shipped","Delivered","Cancelled"].includes(fulfillmentStatus)||confirmationStatus==="Canceled";
+ const giftRows=giftLines.map(line=>'<div class="dew-admin-order-item"><div class="dew-admin-order-thumb"><span>🎁</span></div><div class="dew-admin-order-item-copy"><b>'+esc(line.name||'Free gift')+'</b><small>Qty: '+Math.max(1,Number(line.qty)||1)+'</small></div><span class="dew-admin-free-badge">FREE</span><button type="button" class="dew-order-line-remove" data-order-line-remove="'+lines.indexOf(line)+'" aria-label="Remove free gift" '+(orderItemsLocked?'disabled':'')+'>×</button></div>').join('');
  const customerPhone=customer.phone||'';
  const customerKey=normalizeEgyptPhone(customer.phone);
  const customerOrderHistory=ordersList.filter(x=>String(x.number)!==String(o.number)&&customerKey&&normalizeEgyptPhone(x.customer?.phone)===customerKey);
@@ -305,20 +307,33 @@ function openOrderItemsEditor(order,onSaved){
 function openOrderSummaryEditor(order,onSaved){
  const locked=["Shipped","Delivered","Cancelled"].includes(String(order.fulfillmentStatus||""))||order.confirmationStatus==="Canceled";
  if(locked){toast("Order Summary is locked for shipped or cancelled orders.",true);return;}
- if(order.promoCode||order.discountInfo?.id||order.discountInfo?.discountedLines?.length){toast("This order has a promotion applied. Summary editing is paused to prevent an incorrect offer total.",true);return;}
- const money=value=>egp(Number(value||0)),previous={delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid};
- modal('<div class="dew-order-editor"><header><div><span class="admin-eyebrow">ORDER SUMMARY</span><h2>Edit order summary</h2><p>These changes are separate from item editing.</p></div><button type="button" class="btn ghost" id="dewSummaryCancel">Cancel</button></header><div class="dew-order-edit-money"><label>Delivery fee (EGP)<input id="dewSummaryDelivery" type="number" min="0" step="0.01" value="'+esc(order.delivery??0)+'"></label><label>Order discount (EGP)<input id="dewSummaryDiscount" type="number" min="0" step="0.01" value="'+esc(order.discount??0)+'"></label></div><div class="dew-order-edit-total" id="dewSummaryTotal"></div><div class="dew-order-edit-actions"><button type="button" class="btn ghost" id="dewSummaryCancelBottom">Cancel</button><button type="button" class="dew-admin-order-primary" id="dewSummarySave">Save Order Summary</button></div><p class="dew-admin-order-muted" id="dewSummaryError"></p></div>');
- const update=()=>{const delivery=Math.max(0,Number($("#dewSummaryDelivery").value)||0),discount=Math.max(0,Number($("#dewSummaryDiscount").value)||0);$("#dewSummaryTotal").textContent="New total: "+money(Math.max(0,Number(order.itemsTotal||0)+delivery-discount));};
- $("#dewSummaryDelivery").oninput=update;$("#dewSummaryDiscount").oninput=update;update();
+ const hasPromo=!!(order.promoCode||order.discountInfo?.id||order.discountInfo?.discountedLines?.length);
+ const money=value=>egp(Number(value||0));
+ const previous={delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid,promoCode:order.promoCode,discountInfo:order.discountInfo,shippingDiscount:order.shippingDiscount,manualDiscountTitle:order.manualDiscountTitle,removePromotion:order.removePromotion};
+ let removePromo=false;
+ const currentDelivery=Number(order.delivery||0),restoredDelivery=currentDelivery+Number(order.shippingDiscount||0);
+ const currentManualDiscount=hasPromo?0:Number(order.discount||0);
+ modal('<div class="dew-order-editor dew-order-summary-editor"><header><div><span class="admin-eyebrow">ORDER SUMMARY</span><h2>Edit order summary</h2><p>Manage the applied promo code, manual discount and delivery fee.</p></div><button type="button" class="btn ghost" id="dewSummaryCancel">Cancel</button></header>'+
+ '<section class="dew-summary-promo-box"><div><b>Promo code</b><small id="dewSummaryPromoLabel">'+(hasPromo?esc(order.promoCode||order.discountInfo?.title||"Automatic offer"):"No promo code applied")+'</small></div><button type="button" class="dew-admin-order-secondary" id="dewSummaryRemovePromo" '+(!hasPromo?'disabled':'')+'>Remove promo</button></section>'+
+ '<div class="dew-order-edit-money"><label>Delivery fee (EGP)<input id="dewSummaryDelivery" type="number" min="0" step="0.01" value="'+esc(hasPromo?currentDelivery:currentDelivery)+'"></label>'+
+ '<label>Manual discount (EGP)<input id="dewSummaryDiscount" type="number" min="0" step="0.01" value="'+esc(currentManualDiscount)+'" '+(hasPromo?'disabled':'')+'></label>'+
+ '<label class="dew-summary-discount-title">Discount label<input id="dewSummaryDiscountTitle" type="text" maxlength="80" value="'+esc(hasPromo?"Manual discount":order.manualDiscountTitle||"Manual discount")+'" '+(hasPromo?'disabled':'')+'></label></div>'+
+ '<div class="dew-order-edit-total" id="dewSummaryTotal"></div><div class="dew-order-edit-actions"><button type="button" class="btn ghost" id="dewSummaryCancelBottom">Cancel</button><button type="button" class="dew-admin-order-primary" id="dewSummarySave">Save Order Summary</button></div><p class="dew-admin-order-muted" id="dewSummaryError"></p></div>');
+ const update=()=>{const delivery=Math.max(0,Number($("#dewSummaryDelivery").value)||0),discount=hasPromo&&!removePromo?Number(order.discount||0):Math.max(0,Number($("#dewSummaryDiscount").value)||0);$("#dewSummaryTotal").textContent="New total: "+money(Math.max(0,Number(order.itemsTotal||0)+delivery-discount));};
+ $("#dewSummaryDelivery").oninput=update;$("#dewSummaryDiscount").oninput=update;
+ $("#dewSummaryRemovePromo").onclick=()=>{if(!hasPromo)return;removePromo=true;$("#dewSummaryPromoLabel").textContent="Promo will be removed when you save";$("#dewSummaryRemovePromo").disabled=true;$("#dewSummaryDelivery").value=restoredDelivery.toFixed(2);$("#dewSummaryDiscount").disabled=false;$("#dewSummaryDiscountTitle").disabled=false;$("#dewSummaryDiscount").value="0";update();};
+ update();
  const close=()=>closeModal();$("#dewSummaryCancel").onclick=close;$("#dewSummaryCancelBottom").onclick=close;
  $("#dewSummarySave").onclick=async()=>{
-  const delivery=Number($("#dewSummaryDelivery").value),discount=Number($("#dewSummaryDiscount").value);
+  const delivery=Number($("#dewSummaryDelivery").value),discount=hasPromo&&!removePromo?Number(order.discount||0):Number($("#dewSummaryDiscount").value),title=$("#dewSummaryDiscountTitle").value.trim()||"Manual discount";
   if(!Number.isFinite(delivery)||delivery<0||!Number.isFinite(discount)||discount<0||discount>Number(order.itemsTotal||0)+delivery){$("#dewSummaryError").textContent="Enter a valid delivery fee and a discount no greater than the order subtotal plus delivery.";return;}
+  if(hasPromo&&!removePromo&&(delivery!==currentDelivery||discount!==Number(order.discount||0))){$("#dewSummaryError").textContent="Remove the promo code before changing delivery or adding a manual discount.";return;}
   const button=$("#dewSummarySave");button.disabled=true;button.textContent="Saving…";
   const newTotal=Math.max(0,Math.round((Number(order.itemsTotal||0)+delivery-discount)*100)/100);
   order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0,newTotal);
-  order.delivery=delivery;order.discount=discount;
-  try{await saveOrders("Edit order summary for "+order.number,order);close();if(typeof onSaved==="function")onSaved();toast("Order Summary saved.");}
+  order.delivery=delivery;order.discount=discount;order.manualDiscountTitle=title;
+  if(removePromo){order.promoCode="";order.discountInfo=null;order.shippingDiscount=0;order.removePromotion=true;}
+  try{await saveOrders("Edit order summary for "+order.number,order);delete order.removePromotion;close();if(typeof onSaved==="function")onSaved();toast("Order Summary saved.");}
   catch(error){Object.assign(order,previous);button.disabled=false;button.textContent="Save Order Summary";$("#dewSummaryError").textContent=error.message||"Could not save Order Summary.";}
  };
 }
@@ -328,7 +343,7 @@ function saveOrders(message,targetOrder){
  const save=chain.catch(()=>{}).then(async()=>{
   const orderNumber=String(targetOrder.number);
   const expected={};
-  for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','trackingCarrier','cancelReason','note','amountPaid','delivery','discount','itemsTotal','originalItemsTotal','productSaleDiscount','total','area','tags','lines','customer']){
+  for(const key of ['confirmationStatus','paymentStatus','fulfillmentStatus','trackingNumber','trackingCarrier','cancelReason','note','amountPaid','delivery','discount','itemsTotal','originalItemsTotal','productSaleDiscount','total','area','tags','lines','customer','promoCode','discountInfo','shippingDiscount','manualDiscountTitle']){
    if(targetOrder[key]!==undefined)expected[key]=targetOrder[key];
   }
   const response=await fetch(ADMIN_API+'/api/orders',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken()},body:JSON.stringify({orders:[targetOrder]})});
@@ -462,6 +477,30 @@ function backToOrders(){
  history.replaceState({dewAdmin:true,tab:'orders'},'',location.pathname+'?'+params.toString()+location.hash);
  tab='orders';render();
 }
+function orderHasPromotion(order){return !!(order?.promoCode||order?.discountInfo?.id||order?.discountInfo?.discountedLines?.length);}
+async function removeOrderPromotion(order,onSaved){
+ if(!orderHasPromotion(order))return;
+ if(!confirm("Remove the applied promo from this order? The promo discount will be cleared and any free-shipping discount will be restored to the delivery fee."))return;
+ const previous={promoCode:order.promoCode,discountInfo:order.discountInfo,shippingDiscount:order.shippingDiscount,delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid,manualDiscountTitle:order.manualDiscountTitle,removePromotion:order.removePromotion};
+ const restoredDelivery=Math.max(0,Number(order.delivery||0)+Number(order.shippingDiscount||0));
+ order.promoCode="";order.discountInfo=null;order.shippingDiscount=0;order.delivery=restoredDelivery;order.discount=0;order.manualDiscountTitle="Manual discount";order.removePromotion=true;
+ try{await saveOrders("Remove promotion from "+order.number,order);delete order.removePromotion;if(typeof onSaved==="function")onSaved();toast("Promo removed. You can now add a manual discount.");}
+ catch(error){Object.assign(order,previous);toast(error.message||"Could not remove the promo.",true);}
+}
+async function removeOrderLine(order,lineIndex,onSaved){
+ const locked=["Shipped","Delivered","Cancelled"].includes(String(order.fulfillmentStatus||""))||order.confirmationStatus==="Canceled";
+ if(locked){toast("Items on shipped or cancelled orders cannot be edited.",true);return;}
+ if(orderHasPromotion(order)){toast("Remove the applied promo before removing an order item.",true);return;}
+ const lines=Array.isArray(order.lines)?order.lines:[],index=Number(lineIndex);
+ if(!Number.isInteger(index)||index<0||index>=lines.length)return;
+ if(lines.length<=1){toast("An order must keep at least one item. You can replace this item instead.",true);return;}
+ const line=lines[index];if(!confirm("Remove "+String(line.name||"this item")+" from order "+order.number+"?"))return;
+ const previous={lines:order.lines,itemsTotal:order.itemsTotal,originalItemsTotal:order.originalItemsTotal,productSaleDiscount:order.productSaleDiscount,discount:order.discount,total:order.total,amountPaid:order.amountPaid};
+ const next=lines.filter((_,i)=>i!==index),itemsTotal=next.reduce((sum,item)=>sum+Math.max(0,Number(item.unit)||0)*Math.max(0,Number(item.qty)||0),0),originalItemsTotal=next.reduce((sum,item)=>sum+Math.max(0,Number(item.originalUnit??item.unit)||0)*Math.max(0,Number(item.qty)||0),0),delivery=Math.max(0,Number(order.delivery)||0),discount=Math.min(Math.max(0,Number(order.discount)||0),itemsTotal+delivery),total=Math.max(0,Math.round((itemsTotal+delivery-discount)*100)/100);
+ order.lines=next;order.itemsTotal=Math.round(itemsTotal*100)/100;order.originalItemsTotal=Math.round(originalItemsTotal*100)/100;order.productSaleDiscount=Math.round(Math.max(0,originalItemsTotal-itemsTotal)*100)/100;order.discount=discount;order.total=total;order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?previous.total:0))||0,total);
+ try{await saveOrders("Remove item from "+order.number,order);if(typeof onSaved==="function")onSaved();toast("Order item removed and inventory updated.");}
+ catch(error){Object.assign(order,previous);toast(error.message||"Could not remove the order item.",true);}
+}
 function renderOrderPage(orderNumber){
  const index=ordersList.findIndex(x=>String(x.number)===String(orderNumber)),order=ordersList[index];
  if(!order){$('#view').innerHTML='<section class="dew-order-page-missing"><button type="button" class="dew-order-back" id="dewOrderBack">← Back to Orders</button><h2>Order not found</h2><p>This order may have been deleted or is no longer available.</p></section>';$('#dewOrderBack').onclick=backToOrders;return;}
@@ -474,6 +513,8 @@ function renderOrderPage(orderNumber){
  byId('dewEditOrderItems').onclick=()=>openOrderItemsEditor(order,refresh);
  byId('dewAddOrderItem').onclick=()=>{openOrderItemsEditor(order,refresh);setTimeout(()=>byId('dewOrderAddProduct')?.focus(),0);};
  byId('dewEditOrderSummary').onclick=()=>openOrderSummaryEditor(order,refresh);
+ byId('dewRemoveOrderPromo')?.addEventListener('click',()=>removeOrderPromotion(order,refresh));
+ document.querySelectorAll('[data-order-line-remove]').forEach(button=>button.onclick=()=>removeOrderLine(order,button.dataset.orderLineRemove,refresh));
  const waButton=document.createElement('button');waButton.type='button';waButton.className='btn ghost';waButton.textContent='WhatsApp';printButton?.after(waButton);waButton.onclick=()=>dewOrderWhatsApp(order);
  bindWhatsAppRetryButtons(order,refresh);
  const saveExtra=async(fields,buttonId,message)=>{const previous={};for(const key of Object.keys(fields)){previous[key]=order[key];order[key]=fields[key];}const button=byId(buttonId);if(button){button.disabled=true;button.textContent='Saving…';}try{await saveOrders('Update '+order.number,order);toast(message);refresh();}catch(error){for(const key of Object.keys(fields)){if(previous[key]===undefined)delete order[key];else order[key]=previous[key];}if(button){button.disabled=false;button.textContent='Save';}toast(error.message||'Could not save order.',true);}};
