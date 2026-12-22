@@ -958,8 +958,11 @@ export default {
           const previousConfirmation=previous.confirmationStatus==="Not confirmed"?"Not Yet":previous.confirmationStatus==="Cancelled"?"Canceled":previous.confirmationStatus;
           const confirmationStatus=normalizedRequestedConfirmation||previousConfirmation||"Not Yet";
           const updated={...previous,confirmationStatus,paymentStatus:o.paymentStatus||previous.paymentStatus,fulfillmentStatus:o.fulfillmentStatus||previous.fulfillmentStatus,trackingNumber:o.trackingNumber??previous.trackingNumber,note:o.note??previous.note??""};
-          const isNewCancellation=previous.fulfillmentStatus!=="Cancelled"&&updated.fulfillmentStatus==="Cancelled";
-          if(isNewCancellation){
+          const wasCancelled=previous.fulfillmentStatus==="Cancelled"||["Canceled","Cancelled"].includes(previous.confirmationStatus);
+          const isCancelledNow=updated.fulfillmentStatus==="Cancelled"||["Canceled","Cancelled"].includes(updated.confirmationStatus);
+          const isNewCancellation=!wasCancelled&&isCancelledNow;
+          const isRestoring=wasCancelled&&!isCancelledNow;
+          if(isNewCancellation||isRestoring){
             const quantities=new Map();
             for(const line of [...(Array.isArray(previous.lines)?previous.lines:[]),...(Array.isArray(previous.freeGifts)?previous.freeGifts:[])]){
               const productId=String(line.id??""),variantId=String(line.variantId??""),qty=Number(line.qty);
@@ -967,18 +970,28 @@ export default {
               const key=productId+"::"+variantId;
               quantities.set(key,{productId,variantId,qty:(quantities.get(key)?.qty||0)+qty});
             }
-            const now=new Date().toISOString();
-            const statements=[
-              env.DB.prepare("INSERT OR IGNORE INTO inventory_restocks (order_number,stage,created_at) VALUES (?,'pending',?)").bind(o.number,now),
-              env.DB.prepare("UPDATE inventory_restocks SET stage='restocking' WHERE order_number=? AND stage='pending'").bind(o.number)
-            ];
-            for(const item of quantities.values()){
-              statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=? AND EXISTS (SELECT 1 FROM inventory_restocks WHERE order_number=? AND stage='restocking')")
-                .bind(item.qty,now,item.productId,item.variantId,o.number));
+            const now=new Date().toISOString(),statements=[];
+            await env.DB.prepare("CREATE TABLE IF NOT EXISTS inventory_abort (id INTEGER PRIMARY KEY CHECK (id = 0))").run();
+            if(isNewCancellation){
+              statements.push(env.DB.prepare("INSERT OR IGNORE INTO inventory_restocks (order_number,stage,created_at) VALUES (?,'pending',?)").bind(o.number,now));
+              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='pending' WHERE order_number=? AND stage='reversed'").bind(o.number));
+              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='restocking' WHERE order_number=? AND stage='pending'").bind(o.number));
+              for(const item of quantities.values()){
+                statements.push(env.DB.prepare("UPDATE inventory SET stock=stock+?,updated_at=? WHERE product_id=? AND variant_id=? AND EXISTS (SELECT 1 FROM inventory_restocks WHERE order_number=? AND stage='restocking')")
+                  .bind(item.qty,now,item.productId,item.variantId,o.number));
+              }
+              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='done' WHERE order_number=? AND stage='restocking'").bind(o.number));
+            }else{
+              for(const item of quantities.values()){
+                statements.push(env.DB.prepare("UPDATE inventory SET stock=stock-?,updated_at=? WHERE product_id=? AND variant_id=? AND stock>=?")
+                  .bind(item.qty,now,item.productId,item.variantId,item.qty));
+                statements.push(env.DB.prepare("INSERT INTO inventory_abort (id) SELECT 1 WHERE changes()=0"));
+              }
+              statements.push(env.DB.prepare("INSERT OR IGNORE INTO inventory_restocks (order_number,stage,created_at) VALUES (?,'reversed',?)").bind(o.number,now));
+              statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='reversed' WHERE order_number=? AND stage='done'").bind(o.number));
             }
-            statements.push(env.DB.prepare("UPDATE inventory_restocks SET stage='done' WHERE order_number=? AND stage='restocking'").bind(o.number));
             statements.push(env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number));
-            await env.DB.batch(statements);
+            try{await env.DB.batch(statements);}catch(error){console.error("Order cancellation/restoration inventory transaction failed",error);return json({ok:false,error:isRestoring?"There is not enough stock to restore this order. No changes were saved.":"Could not restore this order's stock. No changes were saved."},409);}
           }else{
             await env.DB.prepare("UPDATE orders SET order_json=? WHERE order_number=?").bind(JSON.stringify(updated),o.number).run();
           }
