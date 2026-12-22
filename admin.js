@@ -187,7 +187,7 @@ function orderFinancialBreakdown(o,money){
  let html='<section class="dew-admin-checkout-summary" aria-label="Order price summary"><h4>Order summary <button type="button" class="dew-admin-order-secondary" id="dewEditOrderSummary">Edit</button></h4>';
  html+=row('Subtotal',money(originalItemsTotal),'subtotal');
  if(productSaleDiscount>0)html+=row('Product savings','−'+money(productSaleDiscount),'saving');
- if(isPromoApplied)html+=row('Promo code · '+esc(discountName||'Applied offer'),'<span class="dew-order-promo-applied">Applied <button type="button" class="dew-order-promo-remove" id="dewRemoveOrderPromo">Remove</button></span>','saving');
+ if(isPromoApplied)html+=row('Promo code · '+esc(discountName||'Applied offer'),'<span class="dew-order-promo-applied">'+(appliedDiscount>0?'−'+money(appliedDiscount):'Applied')+' <button type="button" class="dew-order-promo-remove" id="dewRemoveOrderPromo">Remove</button></span>','saving');
  else if(appliedDiscount>0)html+=row(esc(manualDiscountTitle),'−'+money(appliedDiscount),'saving');
  html+=row('Delivery',deliveryBeforeDiscount>delivery?'<del>'+money(deliveryBeforeDiscount)+'</del> '+(delivery>0?money(delivery):'<strong>Free</strong>'):delivery>0?money(delivery):'Free','delivery');
  html+='<div class="dew-admin-summary-total"><span>Total</span><strong>'+money(o.total)+'</strong></div>';
