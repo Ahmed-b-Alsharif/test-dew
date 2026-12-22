@@ -556,10 +556,13 @@ function render() {
         <a class="admin-brand" href="./"><span class="admin-mark">dew</span><span><b>Dew Skincare</b><small>STORE ADMIN</small></span></a>
         <div class="side-caption">STORE MANAGEMENT</div>
         <nav class="admin-nav">${tabs.map(([k,n]) => `<button class="side-link ${tab===k?'active':''}" data-t="${k}"><span class="side-dot"></span><span>${n}</span>${k==='orders'&&ordersList.length?`<i>${ordersList.length}</i>`:''}</button>`).join('')}</nav>
+        <div class="admin-sidebar-actions">
+          <a class="admin-view-store" href="https://dewskincaree.com/" target="_blank" rel="noopener noreferrer">View storefront ↗</a>
+          <button class="admin-signout" id="out" type="button">Sign out</button>
+        </div>
         <div class="sidebar-bottom"><span class="status-dot"></span><span><b>Store connected</b><small>GitHub sync enabled</small></span></div>
       </aside>
       <main class="admin-main">
-        <header class="admin-topbar"><div><h1>${tab==='more'?'Menu':(names[tab]||'Overview')}</h1></div><div class="top-actions"><a class="admin-view-store" href="https://dewskincaree.com/" target="_blank" rel="noopener noreferrer">View storefront ↗</a><button class="admin-signout" id="out">Sign out</button></div></header>
         <section class="admin-content" id="view"></section>
       </main>
       ${mobileNav}
