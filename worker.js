@@ -921,7 +921,7 @@ export default {
           if(incomingLines){
             if(incomingLines.length>100)return json({ok:false,error:"An order can contain at most 100 item lines."},400);
             const oldLines=Array.isArray(previous.lines)?previous.lines:[];
-            const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount);
+            const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount)||Number(o.shippingDiscount??previous.shippingDiscount)!==Number(previous.shippingDiscount)||Number(o.total??previous.total)!==Number(previous.total);
             const rawLinesChanged=JSON.stringify(incomingLines)!==JSON.stringify(oldLines);
             const hadPromotion=!!(previous.promoCode||previous.discountInfo?.id||previous.discountInfo?.discountedLines?.length);
             const removePromotion=o.removePromotion===true&&hadPromotion;
