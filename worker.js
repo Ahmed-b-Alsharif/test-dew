@@ -898,15 +898,17 @@ export default {
           let linesChanged=false;
           let stockDeltas=new Map();
           if(incomingLines){
+            if(incomingLines.length>100)return json({ok:false,error:"An order can contain at most 100 item lines."},400);
             const oldLines=Array.isArray(previous.lines)?previous.lines:[];
             const normalizeLines=rows=>rows.map(line=>{
               const id=String(line.id??"").trim(),variantId=String(line.variantId??"");
               const qty=Number(line.qty),unit=Number(line.unit),originalUnit=Number(line.originalUnit??line.unit);
-              if(!id||!Number.isSafeInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0||!Number.isFinite(originalUnit)||originalUnit<unit||originalUnit>1000000)throw new Error("Invalid order item data for "+String(o.number)+".");
+              if(!id||id.length>100||variantId.length>100||!Number.isSafeInteger(qty)||qty<1||qty>99||!Number.isFinite(unit)||unit<0||unit>1000000||!Number.isFinite(originalUnit)||originalUnit<unit||originalUnit>1000000)throw new Error("Invalid order item data for "+String(o.number)+".");
               return {...line,id,variantId,qty,unit,originalUnit,total:Math.round(unit*qty*100)/100,name:String(line.name||"Product").slice(0,160)};
             });
             let normalizedLines;try{normalizedLines=normalizeLines(incomingLines)}catch(e){return json({ok:false,error:e.message},400)}
-            linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(normalizeLines(oldLines));
+            let previousNormalized;try{previousNormalized=normalizeLines(oldLines)}catch(e){return json({ok:false,error:"This order contains legacy item data that cannot be safely edited. Please contact support."},409)}
+            linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(previousNormalized);
             const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount);
             if(linesChanged||financialChanged){
               if(linesChanged&&(["Shipped","Delivered","Cancelled"].includes(String(previous.fulfillmentStatus||""))||previous.confirmationStatus==="Canceled"||updated.fulfillmentStatus==="Cancelled"||updated.confirmationStatus==="Canceled"))return json({ok:false,error:"Items on shipped or cancelled orders cannot be edited."},409);
