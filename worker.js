@@ -919,10 +919,10 @@ export default {
               if(!definition)return json({ok:false,error:"That promo code is invalid or inactive."},400);
               const priorRows=await env.DB.prepare("SELECT order_json FROM orders").all();
               const priorList=(priorRows.results||[]).filter(row=>{try{return JSON.parse(row.order_json).number!==o.number}catch{return true}}).map(row=>{try{return JSON.parse(row.order_json)}catch{return null}}).filter(Boolean);
-              const phone=String(previous.customer?.phone||"").replace(/\\D/g,"");
-              const priorOrders=priorList.filter(x=>String(x.customer?.phone||"").replace(/\\D/g,"")===phone).length;
+              const phone=String(previous.customer?.phone||"").replace(/\D/g,"");
+              const priorOrders=priorList.filter(x=>String(x.customer?.phone||"").replace(/\D/g,"")===phone).length;
               const uses=x=>(!!definition.id&&String(x.discountInfo?.id||"")===String(definition.id))||(!!definition.code&&String(x.promoCode||"").toUpperCase()===promoCode);
-              const result=calculateDiscount(definition,lines,itemsTotal,delivery,catalogue,previous.customer||{},priorOrders,priorList.filter(uses).length,priorList.filter(x=>String(x.customer?.phone||"").replace(/\\D/g,"")===phone&&uses(x)).length);
+              const result=calculateDiscount(definition,lines,itemsTotal,delivery,catalogue,previous.customer||{},priorOrders,priorList.filter(uses).length,priorList.filter(x=>String(x.customer?.phone||"").replace(/\D/g,"")===phone&&uses(x)).length);
               if(!result.ok)return json({ok:false,error:result.error},400);
               discount=result.amount;shippingDiscount=result.shipping;delivery=Math.max(0,delivery-shippingDiscount);
               discountInfo={id:definition.id||"",title:result.title,kind:result.kind,method:definition.method||"code",amount:result.amount,shipping:result.shipping,discountedLines:result.discountedLines||[]};
