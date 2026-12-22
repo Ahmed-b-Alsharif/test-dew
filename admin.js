@@ -217,7 +217,7 @@ function bindOrderEditor(o,rerender){
  const products=(D?.products||[]).filter(p=>p&&p.visible!==false);
  const draft={lines:(Array.isArray(o.lines)?o.lines:[]).map(x=>({...x})),freeGifts:(Array.isArray(o.freeGifts)?o.freeGifts:[]).map(x=>({...x})),delivery:Number(o.delivery||0)+Number(o.shippingDiscount||0),discount:Number(o.discount||0),promoCode:o.promoCode||''};
  const editor=()=>document.getElementById('dewOrderEditor');
- const draw=()=>{const old=editor();if(!old)return;const wrap=document.createElement('div');wrap.innerHTML=orderEditorMarkup({...o,...draft});old.replaceWith(wrap.firstElementChild);wire();};
+ const draw=()=>{const old=editor();if(!old)return;const wrap=document.createElement('div');wrap.innerHTML=orderEditorMarkup({...o,...draft,shippingDiscount:0});old.replaceWith(wrap.firstElementChild);wire();};
  const makeLine=()=>{
   const p=products[0];if(!p)return null;const v=Array.isArray(p.variants)?p.variants[0]:null;
   const base=Number(v?.price??p.price??0),sale=Number(v?.salePrice??p.salePrice??0),unit=sale>0&&sale<base?sale:base;
