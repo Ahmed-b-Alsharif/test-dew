@@ -304,7 +304,7 @@ function openOrderSummaryEditor(order,onSaved){
  const locked=["Shipped","Delivered","Cancelled"].includes(String(order.fulfillmentStatus||""))||order.confirmationStatus==="Canceled";
  if(locked){toast("Order Summary is locked for shipped or cancelled orders.",true);return;}
  const money=value=>egp(Number(value||0));
- const savedDiscounts=(D?.discounts||[]).filter(d=>d&&d.active!==false&&d.discountKind!=="buy_x_get_y"&&d.type!=="buy_x_get_y");
+ const savedDiscounts=(D?.discounts||[]).filter(d=>d&&(d.active!==false||String(d.id)===String(order.discountInfo?.id||""))&&d.discountKind!=="buy_x_get_y"&&d.type!=="buy_x_get_y");
  const previous={delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid,promoCode:order.promoCode,discountInfo:order.discountInfo,shippingDiscount:order.shippingDiscount,manualDiscountTitle:order.manualDiscountTitle};
  const baseDelivery=Math.max(0,Number(order.delivery||0)+Number(order.shippingDiscount||0));
  const currentId=String(order.discountInfo?.id||"");
