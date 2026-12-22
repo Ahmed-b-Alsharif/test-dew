@@ -303,33 +303,133 @@ function openOrderItemsEditor(order,onSaved){
 function openOrderSummaryEditor(order,onSaved){
  const locked=["Shipped","Delivered","Cancelled"].includes(String(order.fulfillmentStatus||""))||order.confirmationStatus==="Canceled";
  if(locked){toast("Order Summary is locked for shipped or cancelled orders.",true);return;}
- const hasPromo=!!(order.promoCode||order.discountInfo?.id||order.discountInfo?.discountedLines?.length);
  const money=value=>egp(Number(value||0));
- const previous={delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid,promoCode:order.promoCode,discountInfo:order.discountInfo,shippingDiscount:order.shippingDiscount,manualDiscountTitle:order.manualDiscountTitle,removePromotion:order.removePromotion};
- let removePromo=false;
- const currentDelivery=Number(order.delivery||0),restoredDelivery=currentDelivery+Number(order.shippingDiscount||0);
- const currentManualDiscount=hasPromo?0:Number(order.discount||0);
- modal('<div class="dew-order-editor dew-order-summary-editor"><header><div><span class="admin-eyebrow">ORDER SUMMARY</span><h2>Edit order summary</h2><p>Manage the applied promo code, manual discount and delivery fee.</p></div><button type="button" class="btn ghost" id="dewSummaryCancel">Cancel</button></header>'+
- '<section class="dew-summary-promo-box"><div><b>Promo code</b><small id="dewSummaryPromoLabel">'+(hasPromo?esc(order.promoCode||order.discountInfo?.title||"Automatic offer"):"No promo code applied")+'</small></div><button type="button" class="dew-admin-order-secondary" id="dewSummaryRemovePromo" '+(!hasPromo?'disabled':'')+'>Remove promo</button></section>'+
- '<div class="dew-order-edit-money"><label>Delivery fee (EGP)<input id="dewSummaryDelivery" type="number" min="0" step="0.01" value="'+esc(hasPromo?currentDelivery:currentDelivery)+'"></label>'+
- '<label>Manual discount (EGP)<input id="dewSummaryDiscount" type="number" min="0" step="0.01" value="'+esc(currentManualDiscount)+'" '+(hasPromo?'disabled':'')+'></label>'+
- '<label class="dew-summary-discount-title">Discount label<input id="dewSummaryDiscountTitle" type="text" maxlength="80" value="'+esc(hasPromo?"Manual discount":order.manualDiscountTitle||"Manual discount")+'" '+(hasPromo?'disabled':'')+'></label></div>'+
- '<div class="dew-order-edit-total" id="dewSummaryTotal"></div><div class="dew-order-edit-actions"><button type="button" class="btn ghost" id="dewSummaryCancelBottom">Cancel</button><button type="button" class="dew-admin-order-primary" id="dewSummarySave">Save Order Summary</button></div><p class="dew-admin-order-muted" id="dewSummaryError"></p></div>');
- const update=()=>{const delivery=Math.max(0,Number($("#dewSummaryDelivery").value)||0),discount=hasPromo&&!removePromo?Number(order.discount||0):Math.max(0,Number($("#dewSummaryDiscount").value)||0);$("#dewSummaryTotal").textContent="New total: "+money(Math.max(0,Number(order.itemsTotal||0)+delivery-discount));};
- $("#dewSummaryDelivery").oninput=update;$("#dewSummaryDiscount").oninput=update;
- $("#dewSummaryRemovePromo").onclick=()=>{if(!hasPromo)return;removePromo=true;$("#dewSummaryPromoLabel").textContent="Promo will be removed when you save";$("#dewSummaryRemovePromo").disabled=true;$("#dewSummaryDelivery").value=restoredDelivery.toFixed(2);$("#dewSummaryDiscount").disabled=false;$("#dewSummaryDiscountTitle").disabled=false;$("#dewSummaryDiscount").value="0";update();};
- update();
+ const savedDiscounts=(D?.discounts||[]).filter(d=>d&&d.active!==false&&d.discountKind!=="buy_x_get_y"&&d.type!=="buy_x_get_y");
+ const previous={delivery:order.delivery,discount:order.discount,total:order.total,amountPaid:order.amountPaid,promoCode:order.promoCode,discountInfo:order.discountInfo,shippingDiscount:order.shippingDiscount,manualDiscountTitle:order.manualDiscountTitle};
+ const baseDelivery=Math.max(0,Number(order.delivery||0)+Number(order.shippingDiscount||0));
+ const currentId=String(order.discountInfo?.id||"");
+ const currentSaved=savedDiscounts.find(d=>currentId&&String(d.id)===currentId);
+ const currentIsManual=!!(order.discountInfo?.method==="manual"||(!currentSaved&&Number(order.discount||0)>0&&!order.promoCode));
+ let mode=currentSaved?"saved":currentIsManual?"manual":"none";
+ let selectedId=currentSaved?String(currentSaved.id):"";
+ const existingManualType=order.discountInfo?.valueType||"fixed";
+ const existingManualValue=existingManualType==="percentage"&&Number(order.discountInfo?.percentage)>0?Number(order.discountInfo.percentage):Number(order.discount||0);
+ const dateState=d=>{
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+  const get=k=>parts.find(p=>p.type===k)?.value||"00";
+  const now=get("year")+"-"+get("month")+"-"+get("day")+"T"+get("hour")+":"+get("minute");
+  const start=d.startsAt?d.startsAt+"T"+(d.startTime||"00:00"):"";
+  const end=d.endsAt?d.endsAt+"T"+(d.endTime||"23:59"):"";
+  return (!start||now>=start)&&(!end||now<=end);
+ };
+ const discountBase=d=>{
+  const lines=Array.isArray(order.lines)?order.lines:[];
+  if(Number(d.minSpend||0)>Number(order.itemsTotal||0))throw Error("This promotion requires a minimum spend of "+money(d.minSpend)+".");
+  if(Number(d.minQuantity||0)>lines.reduce((n,l)=>n+Math.max(0,Number(l.qty)||0),0))throw Error("This promotion requires more items in the order.");
+  if(!dateState(d))throw Error("This promotion is outside its active dates.");
+  const uses=ordersList.filter(o=>(d.id&&String(o.discountInfo?.id||"")===String(d.id))||(d.code&&String(o.promoCode||"").toUpperCase()===String(d.code).toUpperCase())).length;
+  if(Number(d.usageLimit||0)>0&&uses>=Number(d.usageLimit))throw Error("This promotion has reached its usage limit.");
+  if(d.eligibility==="first_time"){
+   const phone=normalizeEgyptPhone(order.customer?.phone);
+   const prior=ordersList.filter(o=>String(o.number)!==String(order.number)&&phone&&normalizeEgyptPhone(o.customer?.phone)===phone).length;
+   if(prior>0)throw Error("This promotion is for first-time customers only.");
+  }
+  if(d.onePerCustomer){
+   const phone=normalizeEgyptPhone(order.customer?.phone);
+   const prior=ordersList.filter(o=>String(o.number)!==String(order.number)&&phone&&normalizeEgyptPhone(o.customer?.phone)===phone&&((d.id&&String(o.discountInfo?.id||"")===String(d.id))||(d.code&&String(o.promoCode||"").toUpperCase()===String(d.code).toUpperCase()))).length;
+   if(prior>0)throw Error("This customer has already used this promotion.");
+  }
+  if(d.discountKind==="free_shipping"||d.type==="free_shipping"){
+   if(Number(d.shippingLimit||0)>0&&baseDelivery>Number(d.shippingLimit))throw Error("This promotion does not apply to this delivery fee.");
+   return {amount:0,shipping:baseDelivery,discountedLines:[],kind:"free_shipping"};
+  }
+  const productMatches=(line)=>{
+   const ids=Array.isArray(d.productIds)?d.productIds.map(String):[];
+   const cids=Array.isArray(d.collectionIds)?d.collectionIds.map(String):[];
+   if(d.scope!=="products"||(!ids.length&&!cids.length))return true;
+   const product=(D?.products||[]).find(p=>String(p.id)===String(line.id));
+   if(!product)return false;
+   return ids.includes(String(line.id))||cids.some(cid=>String(product.catalog)===cid||(D?.catalogs||[]).some(c=>String(c.id)===cid&&(c.productIds||[]).map(String).includes(String(line.id))));
+  };
+  const eligible=lines.filter(productMatches);
+  const base=eligible.reduce((n,l)=>n+Math.max(0,Number(l.unit)||0)*Math.max(0,Number(l.qty)||0),0);
+  if(d.discountKind==="amount_off_products"&&d.scope==="products"&&!base)throw Error("This order has no items eligible for this promotion.");
+  const value=Math.max(0,Number(d.value)||0),kind=d.valueType||((d.type==="fixed")?"fixed":"percentage");
+  const amount=kind==="fixed"?Math.min(base,value):Math.round(base*Math.min(100,value)/100*100)/100;
+  return {amount:Math.min(Number(order.itemsTotal||0),amount),shipping:0,discountedLines:eligible.map(l=>String(l.id)+":"+String(l.variantId||"")),kind:d.discountKind||d.type||"amount_off_order"};
+ };
+ const selected=()=>savedDiscounts.find(d=>String(d.id)===selectedId);
+ const preview=()=>{
+  let discount=0,shipping=0,label="No discount";
+  if(mode==="saved"){
+   const d=selected();if(d){const result=discountBase(d);discount=result.amount;shipping=result.shipping;label=d.code||d.title||"Saved promotion";}
+  }else if(mode==="manual"){
+   const value=Math.max(0,Number($("#dewSummaryManualValue")?.value)||0),kind=$("#dewSummaryManualType")?.value||"fixed";
+   discount=kind==="percentage"?Math.round(Number(order.itemsTotal||0)*Math.min(100,value)/100*100)/100:Math.min(Number(order.itemsTotal||0),value);
+   label=$("#dewSummaryManualCode")?.value.trim()||"Manual discount";
+  }
+  const delivery=Math.max(0,baseDelivery-shipping),total=Math.max(0,Math.round((Number(order.itemsTotal||0)+delivery-discount)*100)/100);
+  $("#dewSummaryTotal").textContent="New total: "+money(total);
+  $("#dewSummaryDiscountPreview").textContent=discount>0?"Discount: −"+money(discount):shipping>0?"Free delivery":"No discount applied";
+  $("#dewSummarySelectedLabel").textContent=label;
+ };
+ const options=savedDiscounts.map(d=>{
+  const kind=d.discountKind||d.type||"";
+  const isSupported=["amount_off_order","amount_off_products","free_shipping","percentage","fixed"].includes(kind)||["percentage","fixed","free_shipping"].includes(d.type);
+  const valueLabel=kind==="free_shipping"||d.type==="free_shipping"?"Free delivery":(d.valueType||d.type)==="fixed"?money(d.value)+" off":String(d.value||0)+"% off";
+  return '<option value="'+esc(d.id)+'" '+(String(d.id)===selectedId?'selected':'')+' '+(!isSupported?'disabled':'')+'>'+esc((d.code||d.title||"Saved promotion")+" · "+valueLabel+(!isSupported?" · Not supported for order edits":""))+'</option>';
+ }).join("");
+ const currentManualCode=order.promoCode&&!currentSaved?order.promoCode:"";
+ const manualInitialValue=currentIsManual?(existingManualType==="percentage"?Number(order.discountInfo?.percentage||0):Number(order.discount||0)):0;
+ modal('<div class="dew-order-editor dew-order-summary-editor"><header><div><span class="admin-eyebrow">ORDER SUMMARY</span><h2>Edit order summary</h2><p>Choose a saved promotion or add a one-time manual discount.</p></div><button type="button" class="btn ghost" id="dewSummaryCancel">Cancel</button></header>'+
+ '<section class="dew-summary-promo-box"><div class="dew-summary-promo-copy"><b>Promotion</b><small id="dewSummarySelectedLabel">Select a saved promotion or add a manual discount</small></div><button type="button" class="dew-admin-order-secondary" id="dewSummaryRemovePromo">Remove discount</button></section>'+
+ '<div class="dew-summary-form"><label class="dew-summary-field"><span>Discount source</span><select id="dewSummaryMode"><option value="none" '+(mode==="none"?'selected':'')+'>No discount</option><option value="saved" '+(mode==="saved"?'selected':'')+'>Choose saved promotion</option><option value="manual" '+(mode==="manual"?'selected':'')+'>Add manual discount</option></select></label>'+
+ '<div id="dewSummarySavedWrap"><label class="dew-summary-field"><span>Saved promotions</span><select id="dewSummarySaved"><option value="">Choose a saved promotion</option>'+options+'</select></label><p class="dew-admin-order-muted">Only active promotions are listed. Buy X Get Y offers are not applied from this order editor.</p></div>'+
+ '<div id="dewSummaryManualWrap"><div class="dew-summary-manual-grid"><label class="dew-summary-field"><span>Discount name or code (optional)</span><input id="dewSummaryManualCode" type="text" maxlength="80" placeholder="e.g. MANUAL10" value="'+esc(currentManualCode)+'"></label><label class="dew-summary-field"><span>Discount type</span><select id="dewSummaryManualType"><option value="fixed" '+(existingManualType!=="percentage"?'selected':'')+'>Fixed amount (EGP)</option><option value="percentage" '+(existingManualType==="percentage"?'selected':'')+'>Percentage (%)</option></select></label><label class="dew-summary-field"><span id="dewSummaryManualValueLabel">Discount value</span><input id="dewSummaryManualValue" type="number" min="0" step="0.01" value="'+esc(manualInitialValue)+'"></label></div></div></div>'+
+ '<div class="dew-order-edit-money dew-summary-delivery-grid"><label>Delivery fee (EGP)<input id="dewSummaryDelivery" type="number" min="0" step="0.01" value="'+esc(baseDelivery)+'"></label></div>'+
+ '<div class="dew-summary-preview"><span id="dewSummaryDiscountPreview">No discount applied</span><strong id="dewSummaryTotal"></strong></div>'+
+ '<div class="dew-order-edit-actions"><button type="button" class="btn ghost" id="dewSummaryCancelBottom">Cancel</button><button type="button" class="dew-admin-order-primary" id="dewSummarySave">Save Order Summary</button></div><p class="dew-admin-order-muted" id="dewSummaryError"></p></div>');
+ const modeEl=$("#dewSummaryMode"),savedEl=$("#dewSummarySaved"),manualWrap=$("#dewSummaryManualWrap"),savedWrap=$("#dewSummarySavedWrap");
+ const updateVisibility=()=>{
+  mode=modeEl.value;selectedId=savedEl.value||selectedId;
+  savedWrap.style.display=mode==="saved"?"block":"none";
+  manualWrap.style.display=mode==="manual"?"block":"none";
+  $("#dewSummaryManualValueLabel").textContent=$("#dewSummaryManualType").value==="percentage"?"Discount percentage (%)":"Discount amount (EGP)";
+  try{preview();$("#dewSummaryError").textContent="";}catch(error){$("#dewSummaryError").textContent=error.message;}
+ };
+ modeEl.onchange=()=>{mode=modeEl.value;updateVisibility();};
+ savedEl.onchange=()=>{selectedId=savedEl.value;updateVisibility();};
+ ["dewSummaryManualCode","dewSummaryManualType","dewSummaryManualValue","dewSummaryDelivery"].forEach(id=>$("#"+id).addEventListener("input",updateVisibility));
+ $("#dewSummaryManualType").onchange=updateVisibility;
+ $("#dewSummaryRemovePromo").onclick=()=>{mode="none";modeEl.value="none";savedEl.value="";selectedId="";updateVisibility();};
  const close=()=>closeModal();$("#dewSummaryCancel").onclick=close;$("#dewSummaryCancelBottom").onclick=close;
+ updateVisibility();
  $("#dewSummarySave").onclick=async()=>{
-  const delivery=Number($("#dewSummaryDelivery").value),discount=hasPromo&&!removePromo?Number(order.discount||0):Number($("#dewSummaryDiscount").value),title=$("#dewSummaryDiscountTitle").value.trim()||"Manual discount";
-  if(!Number.isFinite(delivery)||delivery<0||!Number.isFinite(discount)||discount<0||discount>Number(order.itemsTotal||0)+delivery){$("#dewSummaryError").textContent="Enter a valid delivery fee and a discount no greater than the order subtotal plus delivery.";return;}
-  if(hasPromo&&!removePromo&&(delivery!==currentDelivery||discount!==Number(order.discount||0))){$("#dewSummaryError").textContent="Remove the promo code before changing delivery or adding a manual discount.";return;}
+  const delivery=Number($("#dewSummaryDelivery").value);
+  if(!Number.isFinite(delivery)||delivery<0){$("#dewSummaryError").textContent="Enter a valid delivery fee.";return;}
+  let discount=0,shipping=0,promoCode="",discountInfo=null,manualTitle="";
+  try{
+   if(mode==="saved"){
+    const d=selected();if(!d)throw Error("Choose a saved promotion.");
+    const result=discountBase(d);discount=result.amount;shipping=result.shipping;
+    promoCode=d.method==="automatic"?"":String(d.code||"");
+    discountInfo={id:String(d.id||""),title:d.title||d.code||"Promotion",kind:result.kind,method:d.method||"code",amount:discount,shipping,discountedLines:result.discountedLines||[]};
+   }else if(mode==="manual"){
+    const value=Number($("#dewSummaryManualValue").value),kind=$("#dewSummaryManualType").value,code=$("#dewSummaryManualCode").value.trim();
+    if(!Number.isFinite(value)||value<=0||(kind==="percentage"&&value>100))throw Error(kind==="percentage"?"Enter a percentage from 0 to 100.":"Enter a discount amount greater than zero.");
+    discount=kind==="percentage"?Math.round(Number(order.itemsTotal||0)*value/100*100)/100:Math.min(Number(order.itemsTotal||0),value);
+    promoCode=code.toUpperCase();
+    manualTitle=code||"Manual discount";
+    discountInfo={id:"",title:manualTitle,kind:"manual",method:"manual",valueType:kind,percentage:kind==="percentage"?value:0,amount:discount,shipping:0,discountedLines:[]};
+   }
+  }catch(error){$("#dewSummaryError").textContent=error.message||"Check the selected discount.";return;}
+  if(discount>Number(order.itemsTotal||0))discount=Number(order.itemsTotal||0);
+  const effectiveDelivery=Math.max(0,delivery-shipping);
+  const newTotal=Math.max(0,Math.round((Number(order.itemsTotal||0)+effectiveDelivery-discount)*100)/100);
   const button=$("#dewSummarySave");button.disabled=true;button.textContent="Saving…";
-  const newTotal=Math.max(0,Math.round((Number(order.itemsTotal||0)+delivery-discount)*100)/100);
   order.amountPaid=Math.min(Number(order.amountPaid??(order.paymentStatus==="Paid"?order.total:0))||0,newTotal);
-  order.delivery=delivery;order.discount=discount;order.manualDiscountTitle=title;
-  if(removePromo){order.promoCode="";order.discountInfo=null;order.shippingDiscount=0;order.removePromotion=true;}
-  try{await saveOrders("Edit order summary for "+order.number,order);delete order.removePromotion;close();if(typeof onSaved==="function")onSaved();toast("Order Summary saved.");}
+  order.delivery=effectiveDelivery;order.discount=discount;order.shippingDiscount=shipping;order.promoCode=promoCode;order.discountInfo=discountInfo;order.manualDiscountTitle=manualTitle;
+  try{await saveOrders("Edit order summary for "+order.number,order);close();if(typeof onSaved==="function")onSaved();toast("Order Summary saved.");}
   catch(error){Object.assign(order,previous);button.disabled=false;button.textContent="Save Order Summary";$("#dewSummaryError").textContent=error.message||"Could not save Order Summary.";}
  };
 }
