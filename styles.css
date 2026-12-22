@@ -5486,7 +5486,7 @@ body:has(.collections-page-header) .logo{filter:none!important}
 .dew-order-payment-method span{color:#78857d}
 .dew-order-payment-method b{color:#284638}
 .dew-order-payment-editor .dew-admin-order-field{display:grid;gap:6px;margin:12px 0;color:#53645a;font-size:12px;font-weight:650}
-.dew-order-payment-editor input,.dew-order-payment-editor select{width:100%;min-height:42px;box-sizing:border-box;border:1px solid #dce5df;border-radius:9px;padding:10px 11px;background:#fff;color:#263d36;font:13px inherit}
+.dew-order-payment-editor input,.dew-order-payment-editor select{width:100%;min-height:42px;box-sizing:border-box;border:1px solid #dce5df;border-radius:9px;padding:10px 11px;background:#fff;color:#263d36;font-size:13px;font-family:inherit}
 .dew-order-payment-balance{padding:12px 13px;border-radius:9px;background:#f2f6f2;color:#284638;font-size:12px;font-weight:700}
 .dew-order-page-shell .dew-admin-order-bottom-actions{margin-top:2px}
 @media(max-width:760px){
