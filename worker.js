@@ -907,15 +907,9 @@ export default {
             });
             let normalizedLines;try{normalizedLines=normalizeLines(incomingLines)}catch(e){return json({ok:false,error:e.message},400)}
             linesChanged=JSON.stringify(normalizedLines)!==JSON.stringify(normalizeLines(oldLines));
-            if(linesChanged){
-              if(["Shipped","Delivered","Cancelled"].includes(String(previous.fulfillmentStatus||""))||previous.confirmationStatus==="Canceled"||updated.fulfillmentStatus==="Cancelled"||updated.confirmationStatus==="Canceled")return json({ok:false,error:"Items on shipped or cancelled orders cannot be edited."},409);
-              const totals=new Map();
-              for(const line of oldLines.concat(normalizedLines)){
-                const key=String(line.id??"")+"::"+String(line.variantId??"");
-                const entry=totals.get(key)||{productId:String(line.id??""),variantId:String(line.variantId??""),qty:0};
-                entry.qty+=(normalizedLines.includes(line)?1:0);
-                totals.set(key,entry);
-              }
+            const financialChanged=Number(o.delivery??previous.delivery)!==Number(previous.delivery)||Number(o.discount??previous.discount)!==Number(previous.discount);
+            if(linesChanged||financialChanged){
+              if(linesChanged&&(["Shipped","Delivered","Cancelled"].includes(String(previous.fulfillmentStatus||""))||previous.confirmationStatus==="Canceled"||updated.fulfillmentStatus==="Cancelled"||updated.confirmationStatus==="Canceled"))return json({ok:false,error:"Items on shipped or cancelled orders cannot be edited."},409);
               const oldQty=new Map(),newQty=new Map();
               for(const line of oldLines){const key=String(line.id??"")+"::"+String(line.variantId??"");oldQty.set(key,(oldQty.get(key)||0)+Math.max(0,Number(line.qty)||0));}
               for(const line of normalizedLines){const key=String(line.id)+"::"+String(line.variantId);newQty.set(key,(newQty.get(key)||0)+line.qty);}
