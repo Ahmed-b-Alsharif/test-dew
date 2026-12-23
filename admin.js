@@ -455,11 +455,24 @@ function saveOrders(message,targetOrder){
   const stable=value=>JSON.stringify(value===undefined?null:value,(key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(k=>[k,item[k]])):item);
   const normalizeLines=rows=>Array.isArray(rows)?rows.map(line=>({id:String(line.id??''),variantId:String(line.variantId??''),qty:Number(line.qty),unit:Number(line.unit),originalUnit:Number(line.originalUnit??line.unit),total:Math.round(Number(line.unit)*Number(line.qty)*100)/100,name:String(line.name||'Product'),options:line.options||{}})):rows;
   for(const [key,value] of Object.entries(expected)){
-   const wanted=key==='lines'?normalizeLines(value):key==='trackingCarrier'?String(value||'').slice(0,80):value;
-   let actual=saved[key],received=key==='lines'?normalizeLines(actual):key==='trackingCarrier'?String(actual||'').slice(0,80):actual;
-   let matches=key==='amountPaid'||key==='delivery'||key==='discount'||key==='total'
-    ?Number.isFinite(Number(received))&&Number.isFinite(Number(wanted))&&Math.abs(Number(received)-Number(wanted))<0.01
-    :(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
+   let matches;
+   if(key==='customer'){
+    // The Worker sanitizes customer fields and merges them with the stored record.
+    // Verify only fields explicitly sent by Admin, not extra server-owned fields.
+    const fields={first:100,last:100,phone:40,whatsapp:40,email:160,address:1000};
+    const sent=value&&typeof value==='object'?value:{};
+    const received=saved.customer&&typeof saved.customer==='object'?saved.customer:{};
+    matches=Object.entries(fields).every(([field,maxLength])=>{
+     if(typeof sent[field]!=='string')return true;
+     return String(received[field]??'')===sent[field].slice(0,maxLength);
+    });
+   }else{
+    const wanted=key==='lines'?normalizeLines(value):key==='trackingCarrier'?String(value||'').slice(0,80):value;
+    let actual=saved[key],received=key==='lines'?normalizeLines(actual):key==='trackingCarrier'?String(actual||'').slice(0,80):actual;
+    matches=key==='amountPaid'||key==='delivery'||key==='discount'||key==='total'
+     ?Number.isFinite(Number(received))&&Number.isFinite(Number(wanted))&&Math.abs(Number(received)-Number(wanted))<0.01
+     :(wanted&&typeof wanted==='object')?stable(received)===stable(wanted):String(received??'')===String(wanted??'');
+   }
    if(!matches)throw Error('The saved server response did not contain the expected '+key+' value. No page refresh was performed; please retry or contact support if it continues.');
   }
   Object.assign(targetOrder,saved);
