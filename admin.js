@@ -534,7 +534,21 @@ function toast(msg, bad) {
 
 window.addEventListener('popstate',()=>{const params=new URLSearchParams(location.search);const requested=params.get('tab');const allowed=['overview','homepage','pages','products','catalogs','media','orders','customers','discounts','store','help','more'];tab=allowed.includes(requested)?requested:'overview';q='';render();});
 
-if(isDewIosWebApp&&adminToken()){try{window.parent.postMessage({type:'dew-admin-session',token:adminToken()},'*')}catch{}}
+function showNativeAdminLocked(message='Unlock Dew Admin to continue.'){
+ $('#app').innerHTML=`<div class="login box" style="text-align:center"><h2>Dew Admin</h2><p>${esc(message)}</p><button class="btn red" id="nativeAdminUnlock" style="width:100%;margin-top:12px">Unlock with Face ID</button></div>`;
+ $('#nativeAdminUnlock').onclick=()=>{ $('#nativeAdminUnlock').disabled=true;$('#nativeAdminUnlock').textContent='Waiting for Face ID…';try{window.parent.postMessage({type:'dew-admin-request-unlock'},'*')}catch{} };
+}
+if(isDewIosWebApp){
+ window.addEventListener('message',event=>{
+  if(event.source!==window.parent||!['capacitor://localhost','http://localhost'].includes(event.origin))return;
+  const data=event.data;if(!data||typeof data!=='object')return;
+  if(data.type==='dew-admin-unlock'&&typeof data.token==='string'&&data.token.length>20){setAdminToken(data.token);start();}
+  else if(data.type==='dew-admin-no-session'){setAdminToken('');showLogin();}
+  else if(data.type==='dew-admin-locked'){showNativeAdminLocked(data.message||'Face ID was not completed. Try again to unlock Dew Admin.');}
+ });
+ showNativeAdminLocked('Checking your secure DEW Admin session…');
+ try{window.parent.postMessage({type:'dew-admin-ready'},'*')}catch{}
+}
 
 /* ---------- login ---------- */
 async function start(){
@@ -2095,4 +2109,4 @@ if (isNativeApp) {
   document.addEventListener('touchcancel',()=>{pullActive=false;},{passive:true});
 }
 
-start();
+if(!isDewIosWebApp)start();
