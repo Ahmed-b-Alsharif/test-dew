@@ -539,7 +539,15 @@ if(isDewIosWebApp&&adminToken()){try{window.parent.postMessage({type:'dew-admin-
 /* ---------- login ---------- */
 async function start(){
  if(!adminToken())return showLogin();
- try{await loadData();render()}catch(e){setAdminToken('');showLogin(e.message)}
+ try{await loadData();render()}catch(e){
+  const message=String(e?.message||e||'Could not load Admin data.');
+  if(/session expired|unauthorized/i.test(message)){setAdminToken('');showLogin(message);return;}
+  showAdminLoadError(message);
+ }
+}
+function showAdminLoadError(message){
+ $('#app').innerHTML=`<div class="login box" style="text-align:center"><h2>Dew Admin</h2><p>You're still signed in, but Admin data couldn't be loaded.</p><div class="err">${esc(message)}</div><button class="btn red" id="adminRetry" style="width:100%;margin-top:12px">Try again</button></div>`;
+ $('#adminRetry').onclick=()=>{ $('#adminRetry').disabled=true; $('#adminRetry').textContent='Loading...'; start(); };
 }
 function showLogin(msg){
  $('#app').innerHTML=`<div class="login box" style="text-align:left"><h2 style="text-align:center">Dew Admin</h2><p style="text-align:center">Private store management</p><form id="lf">
@@ -553,7 +561,12 @@ function showLogin(msg){
    const response=await fetch(ADMIN_API+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
    const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok||!result.token)throw Error(result.error||'Sign-in failed.');
    setAdminToken(result.token);$('#adminPass').value='';await loadData();render();
-  }catch(er){setAdminToken('');$('#le').textContent=er.message}
+  }catch(er){
+   const message=String(er?.message||er||'Sign-in failed.');
+   if(adminToken()&&/session expired|unauthorized/i.test(message)){setAdminToken('');}
+   if(adminToken()){showAdminLoadError(message);return;}
+   $('#le').textContent=message;
+  }
  };
 }
 
