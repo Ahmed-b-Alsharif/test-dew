@@ -4,6 +4,8 @@ import { SecureStorage, KeychainAccess } from '@aparajita/capacitor-secure-stora
 const FRAME_ORIGIN = 'https://dewskincaree.com';
 const SESSION_KEY = 'dew_admin_session';
 const frameWindow = () => document.getElementById('dewAdminFrame')?.contentWindow || null;
+try { localStorage.removeItem(SESSION_KEY); } catch {}
+function publishSessionToken(token) { window.dispatchEvent(new CustomEvent('dew-admin-session-token', { detail: { token: token || '' } })); }
 let unlockInProgress = false;
 
 function postToAdmin(type, extra = {}) {
@@ -15,8 +17,10 @@ function postToAdmin(type, extra = {}) {
 async function saveSession(token) {
   if (token) {
     await SecureStorage.set(SESSION_KEY, token, true, false, KeychainAccess.whenUnlockedThisDeviceOnly);
+    publishSessionToken(token);
   } else {
     await SecureStorage.remove(SESSION_KEY, false);
+    publishSessionToken('');
   }
 }
 
@@ -40,6 +44,7 @@ async function unlockAdmin() {
       allowDeviceCredential: true,
       iosFallbackTitle: 'Use iPhone Passcode'
     });
+    publishSessionToken(token);
     postToAdmin('dew-admin-unlock', { token });
   } catch (error) {
     const message = error?.code === 'userCancel'
