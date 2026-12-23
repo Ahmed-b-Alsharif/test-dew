@@ -1,4 +1,5 @@
 import { Preferences } from '@capacitor/preferences';
+import { Browser } from '@capacitor/browser';
 
 const FRAME_ORIGIN = 'https://dewskincaree.com';
 const SESSION_KEY = 'dew_admin_session';
@@ -44,7 +45,19 @@ window.addEventListener('message', async event => {
   const data = event.data;
   if (!data || typeof data !== 'object') return;
 
-  if (data.type === 'dew-admin-session' && typeof data.token === 'string' && data.token.length <= 4096) {
+  if (data.type === 'dew-open-external-url' && typeof data.url === 'string' && data.url.length <= 4096) {
+    try {
+      const externalUrl = new URL(data.url);
+      const allowedHosts = new Set(['api.whatsapp.com', 'wa.me', 'web.whatsapp.com']);
+      if (externalUrl.protocol !== 'https:' || !allowedHosts.has(externalUrl.hostname)) {
+        throw new Error('Blocked an unsupported external link.');
+      }
+      await Browser.open({ url: externalUrl.toString() });
+    } catch (error) {
+      console.error('Could not open the external Dew Admin link.', error);
+      postToAdmin('dew-external-open-error', { message: 'Could not open WhatsApp. Please try again.' });
+    }
+  } else if (data.type === 'dew-admin-session' && typeof data.token === 'string' && data.token.length <= 4096) {
     try {
       await saveSession(data.token);
     } catch (error) {
