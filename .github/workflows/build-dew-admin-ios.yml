@@ -1,6 +1,7 @@
 name: Build Dew Admin iPhone IPA
 # App build uses the user's uploaded DEW logo and responsive iOS-only styling.
 # Rebuild with native Face ID unlock and Keychain-backed Admin sessions.
+# Include the compatibility handshake for already-installed older app versions.
 # Rebuild after native Orders screen update and refresh fix
 # Rebuild after fixing the storefront links in the iPhone admin app.
 # Rebuild after mobile full-width layout, safe-area and device-responsive sizing improvements
