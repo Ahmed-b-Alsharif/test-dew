@@ -51,21 +51,6 @@ jobs:
             </style>
           </head>
           <body>
-            <script>
-              (function(){
-                window.addEventListener('message',function(event){
-                  var frame=document.getElementById('dewAdminFrame');
-                  if(!frame||event.source!==frame.contentWindow||event.origin!=='https://dewskincaree.com')return;
-                  var data=event.data;
-                  if(!data||data.type!=='dew-admin-session'||typeof data.token!=='string'||data.token.length>4096)return;
-                  try{
-                    if(data.token)localStorage.setItem('dew_admin_session',data.token);
-                    else localStorage.removeItem('dew_admin_session');
-                  }catch(error){console.warn('Could not sync DEW Admin session to native notifications.',error);return;}
-                  if(data.token)window.dispatchEvent(new Event('dew-admin-login'));
-                });
-              })();
-            </script>
             <iframe id="dewAdminFrame" title="Dew Admin" src="https://dewskincaree.com/admin.html?dew_app=ios" referrerpolicy="origin"></iframe>
           </body>
           </html>
