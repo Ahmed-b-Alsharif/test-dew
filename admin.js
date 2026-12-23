@@ -914,7 +914,7 @@ async function loadStoreAnalytics(showLoading=true){
     const digits=dewWhatsAppNumber(result.phone);if(!digits)throw Error("No valid WhatsApp number is available for this customer.");const whatsappUrl = new URL("https://api.whatsapp.com/send");
     whatsappUrl.searchParams.set("phone", digits);
     whatsappUrl.searchParams.set("text", message);
-    window.location.href = whatsappUrl.toString();
+    dewOpenExternalUrl(whatsappUrl.toString());
     button.textContent="Opening WhatsApp…";
    }catch(error){toast(error.message||"Could not prepare the WhatsApp message.",true);button.disabled=false;button.textContent="WhatsApp";}
   }));
@@ -1505,6 +1505,14 @@ function catForm(id) {
 
 
 function dewWhatsAppNumber(value){let digits=String(value||"").replace(/[^0-9]/g,"");if(digits.startsWith("0020"))digits="20"+digits.slice(4);else if(digits.startsWith("0"))digits="20"+digits.slice(1);else if(/^1[0125][0-9]{8}$/.test(digits))digits="20"+digits;return /^201[0125][0-9]{8}$/.test(digits)?digits:"";}
+function dewOpenExternalUrl(url) {
+    const target = String(url || "");
+    if (isDewIosWebApp && window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "dew-open-external-url", url: target }, "https://dewskincaree.com");
+        return;
+    }
+    window.open(target, "_blank", "noopener,noreferrer");
+}
 function dewOpenWhatsApp(phone, message) {
     const digits = dewWhatsAppNumber(phone);
     if (!digits) {
@@ -1514,7 +1522,7 @@ function dewOpenWhatsApp(phone, message) {
     const url = new URL("https://api.whatsapp.com/send");
     url.searchParams.set("phone", digits);
     url.searchParams.set("text", message);
-    window.open(url.toString(), "_blank", "noopener,noreferrer");
+    dewOpenExternalUrl(url.toString());
 }
 
 function dewOrderWhatsApp(o){const c=o.customer||{},name=[c.first,c.last].filter(Boolean).join(" ")||"عميلتنا العزيزة";const lines=(Array.isArray(o.lines)?o.lines:[]).map(x=>"• "+(x.name||"منتج")+" × "+Number(x.qty||0)).join("\n")||"تفاصيل المنتجات غير متاحة";const address=[c.address,o.area].filter(Boolean).join("، ");const message="أهلاً "+name+" 💚\n\nشكراً لطلبك من DEW Skincare! ✨\n\nدي تفاصيل طلبك:\n🧾 رقم الطلب: "+(o.number||"—")+"\n\n🛍️ المنتجات:\n"+lines+"\n\n💰 إجمالي الطلب: "+egp(Number(o.total||0))+"\n📍 عنوان التوصيل: "+(address||"غير مسجل")+"\n\nعلشان نبدأ تجهيز طلبك، ياريت تردّي بكلمة تأكيد 💚\nلو محتاجة تعدّلي أي تفاصيل، ابعتي لنا قبل التأكيد.\n\nشكراً لاختيارك DEW Skincare 🌿";dewOpenWhatsApp(c.whatsapp||c.phone,message);}
