@@ -60,7 +60,7 @@ jobs:
 
           cd dew-iphone-app
           npm init -y
-          npm install --save-exact @capacitor/core@8.6.0 @capacitor/ios@8.6.0 @capacitor/local-notifications@8.0.0 @aparajita/capacitor-secure-storage@8.0.1
+          npm install --save-exact @capacitor/core@8.6.0 @capacitor/ios@8.6.0 @capacitor/local-notifications@8.0.0 @capacitor/preferences@8.0.0
           npm install --save-dev --save-exact @capacitor/cli@8.6.0
           npx cap init "Dew Admin" "com.dewskincare.admin" --web-dir=www
           cat > capacitor.config.json <<'CONFIG'
