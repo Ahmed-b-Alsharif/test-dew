@@ -35,7 +35,12 @@ async function ensureAdminTables(env){
 }
 async function validAdminSession(request,env){
  const token=bearer(request);if(!token)return false;await ensureAdminTables(env);
- const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(await digest(token),Date.now()).first();return !!row;
+ const tokenHash=await digest(token),now=Date.now();
+ const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,now).first();
+ if(!row)return false;
+ // Rolling 30-day session: keep the Admin session alive while the owner continues using it.
+ await env.DB.prepare("UPDATE admin_sessions SET expires_at=? WHERE token_hash=?").bind(now+ADMIN_SESSION_MS,tokenHash).run();
+ return true;
 }
 async function authorized(request,env){
  return await validAdminSession(request,env);
