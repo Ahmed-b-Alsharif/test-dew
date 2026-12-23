@@ -53,9 +53,9 @@ jobs:
           <body>
             <script>
               (function(){
-                var frameWindow=null;
                 window.addEventListener('message',function(event){
-                  if(!frameWindow||event.source!==frameWindow||event.origin!=='https://dewskincaree.com')return;
+                  var frame=document.getElementById('dewAdminFrame');
+                  if(!frame||event.source!==frame.contentWindow||event.origin!=='https://dewskincaree.com')return;
                   var data=event.data;
                   if(!data||data.type!=='dew-admin-session'||typeof data.token!=='string'||data.token.length>4096)return;
                   try{
@@ -63,10 +63,6 @@ jobs:
                     else localStorage.removeItem('dew_admin_session');
                   }catch(error){console.warn('Could not sync DEW Admin session to native notifications.',error);return;}
                   if(data.token)window.dispatchEvent(new Event('dew-admin-login'));
-                });
-                window.addEventListener('DOMContentLoaded',function(){
-                  var frame=document.getElementById('dewAdminFrame');
-                  frameWindow=frame.contentWindow;
                 });
               })();
             </script>
