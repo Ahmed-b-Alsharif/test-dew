@@ -2,7 +2,8 @@ const $ = s => document.querySelector(s);
 let D = null, SHA = null, BASE_PRODUCTS_CONTENT = null, ordersList = [], ordersSHA = null, imageLibrary = [], welcomeLeads = [], welcomeLeadsError = '', productionCostMap = {}, productionCostsAvailable = false, productionCostsError = '', tab = (() => { try { const requested=new URLSearchParams(location.search).get('tab'); return ['overview','homepage','pages','products','catalogs','media','orders','customers','discounts','offer','store','help','more'].includes(requested)?requested:'overview'; } catch { return 'overview'; } })(), q = '', chain = Promise.resolve(), themeEditorDirty = false, themeEditorDiscard = () => {};
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
 const catName = id => (D.catalogs.find(c => c.id === id) || {}).name || '-';
-const isNativeApp = (() => { try { return location.protocol === 'capacitor:' || !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
+const isDewIosWebApp = (() => { try { return new URLSearchParams(location.search).get('dew_app') === 'ios' && window.parent !== window; } catch { return false; } })();
+const isNativeApp = (() => { try { return isDewIosWebApp || location.protocol === 'capacitor:' || !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
 
 const isMobileAdmin = () => { try { return window.matchMedia('(max-width: 699px)').matches; } catch { return false; } };
 if (isNativeApp || isMobileAdmin()) document.documentElement.classList.add('dew-native-app');
@@ -43,8 +44,15 @@ const dec = b => { const bin = atob(b.replace(/\n/g, '')); const u = new Uint8Ar
 
 /* ---------- Secure admin API ---------- */
 const ADMIN_API='https://dew-orders-api.aalshari.workers.dev', ADMIN_SESSION_KEY='dew_admin_session';
-try { localStorage.removeItem(ADMIN_SESSION_KEY); localStorage.removeItem('dew_gh'); localStorage.removeItem('dew_orders_api_key'); sessionStorage.removeItem('dew_gh'); } catch {}
-function adminToken(){try{return sessionStorage.getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}
+try { if(!isDewIosWebApp)localStorage.removeItem(ADMIN_SESSION_KEY); localStorage.removeItem('dew_gh'); localStorage.removeItem('dew_orders_api_key'); sessionStorage.removeItem('dew_gh'); } catch {}
+function adminToken(){try{return (isDewIosWebApp?localStorage:sessionStorage).getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}
+function setAdminToken(token){
+ try{
+  const store=isDewIosWebApp?localStorage:sessionStorage;
+  if(token)store.setItem(ADMIN_SESSION_KEY,token);else store.removeItem(ADMIN_SESSION_KEY);
+ }catch{}
+ if(isDewIosWebApp){try{window.parent.postMessage({type:'dew-admin-session',token:token||''},'*')}catch{}}
+}
 async function gh(method,path,body){
  const cleanPath=String(path||'').split('?')[0],url=ADMIN_API+'/api/admin/github?path='+encodeURIComponent(cleanPath);
  const headers={Authorization:'Bearer '+adminToken(),Accept:'application/vnd.github+json'};
@@ -526,10 +534,12 @@ function toast(msg, bad) {
 
 window.addEventListener('popstate',()=>{const params=new URLSearchParams(location.search);const requested=params.get('tab');const allowed=['overview','homepage','pages','products','catalogs','media','orders','customers','discounts','store','help','more'];tab=allowed.includes(requested)?requested:'overview';q='';render();});
 
+if(isDewIosWebApp&&adminToken()){try{window.parent.postMessage({type:'dew-admin-session',token:adminToken()},'*')}catch{}}
+
 /* ---------- login ---------- */
 async function start(){
  if(!adminToken())return showLogin();
- try{await loadData();render()}catch(e){try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}showLogin(e.message)}
+ try{await loadData();render()}catch(e){setAdminToken('');showLogin(e.message)}
 }
 function showLogin(msg){
  $('#app').innerHTML=`<div class="login box" style="text-align:left"><h2 style="text-align:center">Dew Admin</h2><p style="text-align:center">Private store management</p><form id="lf">
@@ -542,8 +552,8 @@ function showLogin(msg){
   try{
    const response=await fetch(ADMIN_API+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
    const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok||!result.token)throw Error(result.error||'Sign-in failed.');
-   sessionStorage.setItem(ADMIN_SESSION_KEY,result.token);$('#adminPass').value='';await loadData();render();
-  }catch(er){try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}$('#le').textContent=er.message}
+   setAdminToken(result.token);$('#adminPass').value='';await loadData();render();
+  }catch(er){setAdminToken('');$('#le').textContent=er.message}
  };
 }
 
@@ -576,7 +586,7 @@ function render() {
       ${mobileNav}
     </div>`;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'orders' && tab === 'orders' && new URLSearchParams(location.search).has('order')) { backToOrders(); return; } navigateAdmin(b.dataset.t); });
-  $('#out').onclick=async()=>{if(themeEditorDirty){if(!confirm('You have unsaved theme changes. Sign out and discard them?'))return;themeEditorDiscard();}const token=adminToken();try{await fetch(ADMIN_API+'/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch{}try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}D=null;showLogin()};
+  $('#out').onclick=async()=>{if(themeEditorDirty){if(!confirm('You have unsaved theme changes. Sign out and discard them?'))return;themeEditorDiscard();}const token=adminToken();try{await fetch(ADMIN_API+'/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch{}setAdminToken('');D=null;showLogin()};
   const routeParams = new URLSearchParams(location.search);
   if (tab === 'orders' && routeParams.has('order')) renderOrderPage(routeParams.get('order'));
   else if (tab === 'products' && (routeParams.has('product') || routeParams.get('new') === '1')) productForm(routeParams.get('product') || '');
