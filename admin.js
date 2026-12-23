@@ -44,12 +44,14 @@ const dec = b => { const bin = atob(b.replace(/\n/g, '')); const u = new Uint8Ar
 
 /* ---------- Secure admin API ---------- */
 const ADMIN_API='https://dew-orders-api.aalshari.workers.dev', ADMIN_SESSION_KEY='dew_admin_session';
-let nativeAdminSessionToken='';
+let nativeAdminSessionToken='', nativeAdminBridgeReady=false, nativeAdminLegacyFallback=false;
 try { if(!isDewIosWebApp)localStorage.removeItem(ADMIN_SESSION_KEY); localStorage.removeItem('dew_gh'); localStorage.removeItem('dew_orders_api_key'); sessionStorage.removeItem('dew_gh'); } catch {}
-function adminToken(){try{return isDewIosWebApp?nativeAdminSessionToken:(sessionStorage.getItem(ADMIN_SESSION_KEY)||'')}catch{return ''}}
+function adminToken(){try{return isDewIosWebApp?(nativeAdminSessionToken||(nativeAdminLegacyFallback?(localStorage.getItem(ADMIN_SESSION_KEY)||''):'')):(sessionStorage.getItem(ADMIN_SESSION_KEY)||'')}catch{return ''}}
 function setAdminToken(token){
- if(isDewIosWebApp)nativeAdminSessionToken=token||'';
- else{try{if(token)sessionStorage.setItem(ADMIN_SESSION_KEY,token);else sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}}
+ if(isDewIosWebApp){
+  nativeAdminSessionToken=token||'';
+  if(nativeAdminLegacyFallback){try{if(token)localStorage.setItem(ADMIN_SESSION_KEY,token);else localStorage.removeItem(ADMIN_SESSION_KEY)}catch{}}
+ }else{try{if(token)sessionStorage.setItem(ADMIN_SESSION_KEY,token);else sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}}
  if(isDewIosWebApp){try{window.parent.postMessage({type:'dew-admin-session',token:token||''},'*')}catch{}}
 }
 async function gh(method,path,body){
@@ -541,12 +543,20 @@ if(isDewIosWebApp){
  window.addEventListener('message',event=>{
   if(event.source!==window.parent||!['capacitor://localhost','http://localhost'].includes(event.origin))return;
   const data=event.data;if(!data||typeof data!=='object')return;
-  if(data.type==='dew-admin-unlock'&&typeof data.token==='string'&&data.token.length>20){setAdminToken(data.token);start();}
+  if(data.type==='dew-admin-native-auth-supported'){nativeAdminBridgeReady=true;return;}
+  else if(data.type==='dew-admin-unlock'&&typeof data.token==='string'&&data.token.length>20){setAdminToken(data.token);start();}
   else if(data.type==='dew-admin-no-session'){setAdminToken('');showLogin();}
   else if(data.type==='dew-admin-locked'){showNativeAdminLocked(data.message||'Face ID was not completed. Try again to unlock Dew Admin.');}
  });
  showNativeAdminLocked('Checking your secure DEW Admin session…');
  try{window.parent.postMessage({type:'dew-admin-ready'},'*')}catch{}
+ // Compatibility for an older installed IPA: keep its existing web-storage login working until the new native Face ID build is installed.
+ setTimeout(()=>{
+  if(nativeAdminBridgeReady)return;
+  nativeAdminLegacyFallback=true;
+  try{nativeAdminSessionToken=localStorage.getItem(ADMIN_SESSION_KEY)||''}catch{nativeAdminSessionToken=''}
+  start();
+ },1800);
 }
 
 /* ---------- login ---------- */
