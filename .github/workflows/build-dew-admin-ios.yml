@@ -88,6 +88,8 @@ jobs:
           if(!h.includes('dew-order-alerts.js')) h=h.replace('</body>','<script src="dew-order-alerts.js"></script><script src="dew-native-auth.js"></script></body>');
           fs.writeFileSync(p,h);
           NODE
+          # Copy the generated native bridge scripts into the iOS app bundle.
+          npx cap sync ios
           mkdir -p ios/App/App/Assets.xcassets/AppIcon.appiconset
           cp ../ios-assets/Contents.json ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
           cp ../ios-assets/shopify-sales.caf ios/App/App/shopify-sales.caf
