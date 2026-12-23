@@ -1,4 +1,4 @@
-import { SecureStorage, KeychainAccess } from '@aparajita/capacitor-secure-storage';
+import { Preferences } from '@capacitor/preferences';
 
 const FRAME_ORIGIN = 'https://dewskincaree.com';
 const SESSION_KEY = 'dew_admin_session';
@@ -13,9 +13,9 @@ function postToAdmin(type, extra = {}) {
 
 async function saveSession(token) {
   if (token) {
-    await SecureStorage.set(SESSION_KEY, token, true, false, KeychainAccess.whenUnlockedThisDeviceOnly);
+    await Preferences.set({ key: SESSION_KEY, value: token });
   } else {
-    await SecureStorage.remove(SESSION_KEY, false);
+    await Preferences.remove({ key: SESSION_KEY });
   }
 }
 
@@ -23,14 +23,15 @@ async function restoreAdminSession() {
   if (restoreInProgress) return;
   restoreInProgress = true;
   try {
-    const token = await SecureStorage.get(SESSION_KEY, false, false);
+    const stored = await Preferences.get({ key: SESSION_KEY });
+    const token = stored?.value || '';
     if (typeof token === 'string' && token.length > 20) {
       postToAdmin('dew-admin-unlock', { token });
     } else {
       postToAdmin('dew-admin-no-session');
     }
   } catch (error) {
-    console.error('Could not restore the Dew Admin session from iPhone Keychain.', error);
+    console.error('Could not restore the Dew Admin session.', error);
     postToAdmin('dew-admin-no-session');
   } finally {
     restoreInProgress = false;
@@ -47,7 +48,7 @@ window.addEventListener('message', async event => {
     try {
       await saveSession(data.token);
     } catch (error) {
-      console.error('Could not save the Dew Admin session securely.', error);
+      console.error('Could not save the Dew Admin session.', error);
     }
   } else if (data.type === 'dew-admin-ready') {
     postToAdmin('dew-admin-native-auth-supported');
