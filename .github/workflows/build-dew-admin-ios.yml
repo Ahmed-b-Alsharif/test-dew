@@ -80,6 +80,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string 'Face ID protects access to your private Dew Admin account.'" ios/App/App/Info.plist || /usr/libexec/PlistBuddy -c "Set :NSFaceIDUsageDescription 'Face ID protects access to your private Dew Admin account.'" ios/App/App/Info.plist
           npm install --no-save sharp esbuild
           cp ../ios-assets/local-order-alerts.js ./local-order-alerts.js
+          cp ../native-admin-auth.js ./native-admin-auth.js
           npx esbuild local-order-alerts.js --bundle --platform=browser --format=iife --outfile=www/dew-order-alerts.js
           npx esbuild native-admin-auth.js --bundle --platform=browser --format=iife --outfile=www/dew-native-auth.js
           node - <<'NODE'
