@@ -65,6 +65,7 @@ window.addEventListener('message', async event => {
     try { await saveSession(data.token); }
     catch (error) { console.error('Could not save the Dew Admin session securely.', error); }
   } else if (data.type === 'dew-admin-ready' || data.type === 'dew-admin-request-unlock') {
+    postToAdmin('dew-admin-native-auth-supported');
     await unlockAdmin();
   }
 });
