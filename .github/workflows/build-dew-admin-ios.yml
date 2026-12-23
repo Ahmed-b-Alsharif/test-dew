@@ -157,3 +157,5 @@ jobs:
           retention-days: 14
 
 # Latest main admin features are bundled at build time; the Theme layout overrides above are app-only.
+
+# Rebuild to include the corrected DEW app icon.
