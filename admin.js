@@ -44,13 +44,12 @@ const dec = b => { const bin = atob(b.replace(/\n/g, '')); const u = new Uint8Ar
 
 /* ---------- Secure admin API ---------- */
 const ADMIN_API='https://dew-orders-api.aalshari.workers.dev', ADMIN_SESSION_KEY='dew_admin_session';
+let nativeAdminSessionToken='';
 try { if(!isDewIosWebApp)localStorage.removeItem(ADMIN_SESSION_KEY); localStorage.removeItem('dew_gh'); localStorage.removeItem('dew_orders_api_key'); sessionStorage.removeItem('dew_gh'); } catch {}
-function adminToken(){try{return (isDewIosWebApp?localStorage:sessionStorage).getItem(ADMIN_SESSION_KEY)||''}catch{return ''}}
+function adminToken(){try{return isDewIosWebApp?nativeAdminSessionToken:(sessionStorage.getItem(ADMIN_SESSION_KEY)||'')}catch{return ''}}
 function setAdminToken(token){
- try{
-  const store=isDewIosWebApp?localStorage:sessionStorage;
-  if(token)store.setItem(ADMIN_SESSION_KEY,token);else store.removeItem(ADMIN_SESSION_KEY);
- }catch{}
+ if(isDewIosWebApp)nativeAdminSessionToken=token||'';
+ else{try{if(token)sessionStorage.setItem(ADMIN_SESSION_KEY,token);else sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch{}}
  if(isDewIosWebApp){try{window.parent.postMessage({type:'dew-admin-session',token:token||''},'*')}catch{}}
 }
 async function gh(method,path,body){
