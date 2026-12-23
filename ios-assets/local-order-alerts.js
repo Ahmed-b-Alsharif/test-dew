@@ -1,16 +1,19 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 const API = 'https://dew-orders-api.aalshari.workers.dev';
-const SESSION_KEY = 'dew_admin_session';
 const SEEN_KEY = 'dew_admin_seen_order_numbers';
 const POLL_MS = 20000;
 let running = false;
 let knownOrders = null;
 let permissionReady = false;
+let activeSessionToken = '';
 
-function sessionToken() {
-  try { return localStorage.getItem(SESSION_KEY) || ''; } catch { return ''; }
-}
+function sessionToken() { return activeSessionToken; }
+
+window.addEventListener('dew-admin-session-token', event => {
+  activeSessionToken = typeof event.detail?.token === 'string' ? event.detail.token : '';
+  if (activeSessionToken) startOrderChecks();
+});
 
 async function prepareNotifications() {
   if (permissionReady) return true;
@@ -109,4 +112,4 @@ window.addEventListener('dew-admin-login', startOrderChecks);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkForOrders();
 });
-if (sessionToken()) startOrderChecks();
+
