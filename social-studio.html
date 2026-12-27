@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#062c30">
+  <title>DEW Social Studio</title>
+  <link rel="stylesheet" href="social-studio.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="social-studio.html"><span class="brand-mark">D</span><span><b>DEW</b><small>SOCIAL STUDIO</small></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav">
+        <button class="nav-link active" data-view="overview"><span>◫</span> Overview</button>
+        <button class="nav-link" data-view="ideas"><span>✳</span> Content ideas</button>
+        <button class="nav-link" data-view="composer"><span>＋</span> Create a post</button>
+        <button class="nav-link" data-view="approvals"><span>✓</span> Approval queue <i id="pending-count">0</i></button>
+        <button class="nav-link" data-view="calendar"><span>▦</span> Calendar</button>
+        <button class="nav-link" data-view="insights"><span>↗</span> Insights</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="approval-lock">🔒 <span><b>Approval-only mode</b><small>Nothing publishes automatically.</small></span></div><div class="profile"><div class="avatar">D</div><span><b>DEW Skincare</b><small>Egypt · Instagram</small></span></div></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="eyebrow">DEW SKINCARE · EGYPT</div><h1 id="page-title">Your content, under control.</h1></div><div class="top-actions"><span class="free-pill">FREE-FIRST WORKSPACE</span><button class="primary" data-go="composer">＋ Create content</button></div></header>
+      <section class="view active" id="view-overview">
+        <div class="welcome"><div><div class="eyebrow light">YOUR SOCIAL GROWTH WORKSPACE</div><h2>Make them stop scrolling.<br><em>Make them remember DEW.</em></h2><p>Egyptian hooks, product-led videos and a human approval step before every post.</p><button class="light-button" data-go="ideas">Explore content ideas <span>→</span></button></div><div class="hero-art"><div class="hero-orbit"></div><div class="hero-bottle"><span>DEW</span><small>SKINCARE</small></div><div class="hero-tag">MADE IN EGYPT ✦</div></div></div>
+        <div class="stats"><article class="stat"><span>Needs your approval</span><b id="stat-pending">0</b><small>Nothing goes live without you</small></article><article class="stat"><span>Approved drafts</span><b id="stat-approved">0</b><small>Ready for manual scheduling</small></article><article class="stat"><span>Planned this week</span><b id="stat-week">0</b><small>Posts in your calendar</small></article><article class="stat"><span>Publishing connection</span><b class="connection">Not connected</b><small>Meta setup required later</small></article></div>
+        <div class="section-head"><div><div class="eyebrow">START HERE</div><h2>Your next best moves</h2></div><span class="muted">A simple weekly rhythm</span></div>
+        <div class="action-grid"><button class="action-card" data-go="ideas"><span class="action-icon">✳</span><b>Find a hook</b><small>Fresh Egyptian-Arabic angles for Reels.</small><span class="card-arrow">→</span></button><button class="action-card" data-go="composer"><span class="action-icon">▶</span><b>Build a Reel</b><small>Mix real product clips with UGC-style scenes.</small><span class="card-arrow">→</span></button><button class="action-card" data-go="approvals"><span class="action-icon">✓</span><b>Review content</b><small>Check every word and visual before approval.</small><span class="card-arrow">→</span></button></div>
+        <div class="notice"><b>Free-first setup</b><span>Use your own phone footage, CapCut Free or Canva Free for editing, and Meta Business Suite for manual scheduling after approval. This workspace does not upload or publish anything.</span></div>
+      </section>
+      <section class="view" id="view-ideas">
+        <div class="section-head"><div><div class="eyebrow">IDEA LAB</div><h2>Hooks that earn the first 3 seconds</h2><p class="muted">Starter concepts in Egyptian Arabic. Adapt claims and offers to the exact product before posting.</p></div></div>
+        <div class="filter-row"><select id="idea-product"><option value="all">All products</option><option value="Lip Balm">Lip balm</option><option value="Sunblock SPF50">Sunblock SPF50</option><option value="Rosemary Hair Kit">Rosemary hair kit</option><option value="Deodorant">Deodorant</option></select><select id="idea-format"><option value="all">All formats</option><option value="Reel">Reel</option><option value="Story">Story</option><option value="Carousel">Carousel</option></select></div>
+        <div class="idea-grid" id="idea-grid"></div>
+      </section>
+      <section class="view" id="view-composer">
+        <div class="section-head"><div><div class="eyebrow">CONTENT BUILDER</div><h2>Build your next post</h2><p class="muted">Create the concept and copy, attach your footage, then send it to your approval queue.</p></div></div>
+        <div class="composer-grid"><form id="post-form" class="panel form-panel">
+          <label>Post name<input id="post-title" required placeholder="e.g. Lip balm — winter routine"></label>
+          <div class="two-col"><label>Product<select id="post-product"><option>Lip Balm</option><option>Sunblock SPF50</option><option>Rosemary Hair Kit</option><option>Deodorant</option><option>Brand story</option></select></label><label>Format<select id="post-format"><option>Reel</option><option>Story</option><option>Carousel</option><option>Photo post</option></select></label></div>
+          <div class="two-col"><label>Campaign goal<select id="post-goal"><option>Sales</option><option>Reach</option><option>Followers</option><option>Engagement</option></select></label><label>Style<select id="post-style"><option>Mixed — product + UGC</option><option>Real product footage</option><option>UGC-style presenter</option></select></label></div>
+          <label>Opening hook (Egyptian Arabic)<textarea id="post-hook" rows="2" placeholder="اكتبي جملة تخلي اللي بيتفرج يكمل..."></textarea></label>
+          <label>Voiceover script (Egyptian Arabic)<textarea id="post-script" rows="4" placeholder="اكتبي الكلام اللي هيتقال في الفيديو..."></textarea></label>
+          <label>Caption<textarea id="post-caption" rows="4" placeholder="الكابشن + الدعوة لاتخاذ إجراء + الهاشتاجات"></textarea></label>
+          <label>Attach video or product photos<input id="post-media" type="file" accept="video/*,image/*" multiple><small class="field-help">Files stay in this browser session for preview; they are not uploaded to a server.</small></label>
+          <div id="media-preview" class="media-preview"><span>No media attached yet</span></div>
+          <div class="two-col"><label>Suggested publish date<input id="post-date" type="date"></label><label>Suggested time<select id="post-time"><option value="20:30">8:30 PM — suggested test</option><option value="12:30">12:30 PM — suggested test</option><option value="18:30">6:30 PM — suggested test</option></select></label></div>
+          <button class="primary wide" type="submit">Send to approval queue <span>→</span></button>
+          <p class="fine-print">Saving a post does not approve or publish it. Your explicit approval is always required.</p>
+        </form>
+        <aside class="panel guide-panel"><div class="eyebrow">MIXED REEL RECIPE</div><h3>Real product. Human feeling. Clear offer.</h3><ol><li><b>0–3 sec</b><span>UGC-style hook, direct to camera.</span></li><li><b>3–8 sec</b><span>Close-up of the real DEW product.</span></li><li><b>8–14 sec</b><span>Texture, application or routine footage.</span></li><li><b>14–20 sec</b><span>Benefit you can substantiate + CTA.</span></li></ol><div class="notice compact"><b>Voice & language</b><span>Egyptian Arabic female voiceover. Add English subtitles only when useful for reach.</span></div><div class="notice compact"><b>Safety check</b><span>No invented skin results, medical promises, fake testimonials or unverified ingredient claims.</span></div></aside></div>
+      </section>
+      <section class="view" id="view-approvals">
+        <div class="section-head"><div><div class="eyebrow">YOUR FINAL CHECK</div><h2>Approval queue</h2><p class="muted">Review the hook, caption, offer and media. Approving only marks it ready for you to schedule manually.</p></div></div>
+        <div id="approval-list" class="post-list"></div>
+      </section>
+      <section class="view" id="view-calendar">
+        <div class="section-head"><div><div class="eyebrow">CONTENT PLAN</div><h2>Publishing calendar</h2><p class="muted">Suggested test windows only. Use your Instagram Insights to learn what works for your audience.</p></div></div>
+        <div id="calendar-list" class="calendar-list"></div>
+      </section>
+      <section class="view" id="view-insights">
+        <div class="section-head"><div><div class="eyebrow">GROWTH LOOP</div><h2>Measure what moves sales</h2><p class="muted">Connect your actual Meta results manually for now. No fabricated reach or sales metrics.</p></div></div>
+        <div class="insight-grid"><article class="panel"><h3>Reach & discovery</h3><p>Track Reel plays, accounts reached and non-follower reach.</p></article><article class="panel"><h3>Audience response</h3><p>Track average watch time, shares, saves, profile visits and follows per post.</p></article><article class="panel"><h3>Sales impact</h3><p>Track DMs, website visits, orders and revenue using a distinct offer code or campaign link.</p></article></div>
+        <div class="notice"><b>Next integration stage</b><span>Meta professional-account connection and Insights API access are not configured in this MVP. We will not ask for your Instagram password or store access tokens in browser code.</span></div>
+      </section>
+      <footer>DEW SOCIAL STUDIO <span>Built for thoughtful growth · Egypt</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="social-studio.js"></script>
+</body></html>
